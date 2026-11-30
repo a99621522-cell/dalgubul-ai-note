@@ -10,6 +10,9 @@ on:
       targets:
         description: "'법정동|낱말,낱말;…'"
         default: "범어동|동대구로50길 121;매호동|천을로23길 81,233-1;범물동|진밭길 14,진밭길 112;두산동|용학로 116;만촌동|달구벌대로526길 50"
+      permit:
+        description: "건축인허가정보에서도 찾기(true — 사용승인 전 건물)"
+        default: "false"
       emd:
         description: "군 지역 읍면 앞 세 자리(쉼표) — 달성군 250,253,256,259,262,265,268,271,274"
         default: ""
@@ -28,4 +31,5 @@ jobs:
           SGG: ${{ inputs.sgg }}
           TG: ${{ inputs.targets }}
           EMD: ${{ inputs.emd }}
-        run: python3 scripts/fetch_bld_register.py --sgg "$SGG" --targets "$TG" --emd "$EMD"
+          PERMIT: ${{ inputs.permit }}
+        run: python3 scripts/fetch_bld_register.py --sgg "$SGG" --targets "$TG" --emd "$EMD" $([ "$PERMIT" = "true" ] && echo --permit)

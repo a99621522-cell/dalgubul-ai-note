@@ -8,8 +8,10 @@
 찾는 법: 시군구코드 + 법정동 이름 → (법정동코드를 모르면 101~150 을 차례로 물어 첫 건물의 지번주소로 동 이름을 알아냄) →
 그 동의 표제부를 넘겨 가며 도로명주소(newPlatPlc)·지번·건물명에 낱말이 든 건물만.
 사용: DATA_GO_KR_KEY=… python3 scripts/fetch_bld_register.py --sgg 27260 --targets '범어동|동대구로50길 121;매호동|233-1;…'
+--permit: 건축인허가정보(건축HUB, https://apis.data.go.kr/1613000/ArchPmsHubService, 운영자 활용신청 2026-12-01)에서도 찾는다 —
+  아직 사용승인 전이라 건축물대장이 없는 건물(공영차고지 관리동·짓는 중인 복합시설)의 허가 때 용도·연면적과 동별·층별 개요.
 """
-import argparse, json, os, sys, time, urllib.parse, urllib.request
+import argparse, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 BASES = ["https://apis.data.go.kr/1613000/BldRgstHubService", "https://apis.data.go.kr/1613000/BldRgstService_v2"]
 UA = {"User-Agent": "daitda-vat (https://vat-daitda.pages.dev)"}
@@ -17,6 +19,33 @@ TITLE = ["platPlc", "newPlatPlc", "bldNm", "dongNm", "mainPurpsCdNm", "etcPurps"
          "strctCdNm", "useAprDay", "pmsDay", "stcnsDay", "mainAtchGbCdNm", "regstrKindCdNm", "mgmBldrgstPk"]
 FLR = ["flrGbCdNm", "flrNo", "flrNoNm", "mainPurpsCdNm", "etcPurps", "area", "mainAtchGbCdNm", "dongNm"]
 BASE = None
+PMS = "https://apis.data.go.kr/1613000/ArchPmsHubService"
+PTITLE = ["platPlc", "newPlatPlc", "bldNm", "archGbCdNm", "mainPurpsCdNm", "etcPurps", "platArea", "archArea", "totArea", "grndFlrCnt", "ugrndFlrCnt",
+          "archPmsDay", "stcnsSchedDay", "realStcnsDay", "useAprDay", "mgmPmsrgstPk"]
+
+
+def pcall(op, params, key):
+    """건축인허가정보 — 응답 꼴은 건축물대장과 같다"""
+    q = {"serviceKey": key, "_type": "json", "type": "json", **params}
+    url = f"{PMS}/{op}?" + urllib.parse.urlencode(q, safe="%")
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                t = r.read().decode("utf-8", "replace")
+            if t.lstrip().startswith("<"):
+                print("[인허가 XML 응답]", t[:300].replace("\n", " "), flush=True); return None
+            j = json.loads(t); h = j.get("response", {}).get("header", {}); b = j.get("response", {}).get("body", {})
+            if h.get("resultCode") not in (None, "00"):
+                print("[인허가 오류]", h, flush=True); return None
+            it = b.get("items") or []
+            if isinstance(it, dict): it = it.get("item") or []
+            if isinstance(it, dict): it = [it]
+            return int(b.get("totalCount") or 0), it
+        except urllib.error.HTTPError as e:
+            print(f"[인허가 HTTP {e.code}] {op}", e.read()[:200].decode("utf-8", "replace"), flush=True); return None
+        except Exception as e:
+            print(f"[인허가 재시도 {i+1}] {e}", flush=True); time.sleep(2 * (i + 1))
+    return None
 
 
 def call(op, params, key):
@@ -47,6 +76,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sgg", default="27260")
     ap.add_argument("--targets", required=True, help="'법정동|낱말,낱말;…' — 낱말은 도로명주소·지번·건물명 가운데 하나에 들면 됨. 법정동 자리에 '*' 면 찾은 모든 동·리에서")
+    ap.add_argument("--permit", action="store_true", help="건축인허가정보에서도 찾기(사용승인 전 건물)")
     ap.add_argument("--emd", default="", help="군 지역 읍면 앞 세 자리(쉼표, 예 250,253,256) — 주면 리 코드(읍면×100+21~60)를 차례로 물어 리 이름을 찾음")
     a = ap.parse_args(); key = os.environ.get("DATA_GO_KR_KEY", "")
     if not key: print("DATA_GO_KR_KEY 없음"); sys.exit(2)
@@ -95,6 +125,28 @@ def main():
                     if it.get("dongNm") and f.get("dongNm") and f.get("dongNm") != it.get("dongNm"): continue
                     print("   ", " | ".join(str(f.get(k) or "") for k in FLR))
         if not hits: print("  찾는 낱말이 든 건물 없음")
+        if not a.permit: continue
+        r = pcall("getApBasisOulnInfo", {"sigunguCd": a.sgg, "bjdongCd": bj, "numOfRows": "1", "pageNo": "1"}, key)
+        if r is None: print("  (건축인허가정보를 쓸 수 없음 — 활용신청 확인)"); continue
+        pn = r[0]; print(f"  -- 건축인허가 {pn}건에서 찾기", flush=True); phits = []
+        for p in range(1, pn // 100 + 2):
+            r = pcall("getApBasisOulnInfo", {"sigunguCd": a.sgg, "bjdongCd": bj, "numOfRows": "100", "pageNo": str(p)}, key)
+            if not r: continue
+            for it in r[1]:
+                s2 = " ".join(str(it.get(k) or "") for k in ("newPlatPlc", "platPlc", "bldNm"))
+                if any(w in s2 for w in words): phits.append(it)
+            time.sleep(0.2)
+        for it in phits:
+            print("\n### 건축인허가 기본개요"); [print(f"  {k}: {it.get(k)}") for k in PTITLE if it.get(k) not in (None, "")]
+            q = {"sigunguCd": a.sgg, "bjdongCd": bj, "platGbCd": it.get("platGbCd") or "0", "bun": it.get("bun") or "", "ji": it.get("ji") or "", "numOfRows": "200", "pageNo": "1"}
+            for op, lab in (("getApDongOulnInfo", "동별개요"), ("getApFlrOulnInfo", "층별개요")):
+                r = pcall(op, q, key)
+                if not r: continue
+                print(f"  -- {lab} {r[0]}줄")
+                for f in r[1]:
+                    if it.get("mgmPmsrgstPk") and f.get("mgmPmsrgstPk") and f.get("mgmPmsrgstPk") != it.get("mgmPmsrgstPk"): continue
+                    print("   ", " | ".join(f"{k}={f.get(k)}" for k in ("dongNm", "flrGbCdNm", "flrNoNm", "mainPurpsCdNm", "etcPurps", "area", "archArea", "totArea") if f.get(k) not in (None, "")))
+        if not phits: print("  건축인허가에도 찾는 낱말이 든 건물 없음")
 
 
 if __name__ == "__main__":

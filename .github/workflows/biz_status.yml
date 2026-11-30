@@ -1,0 +1,27 @@
+name: 계약 업체 사업자 상태 확인(국세청, 로그만)
+
+# 운영자 활용신청 2026-12-01 — 나라장터 계약 업체의 폐업·휴업·간이·면세 여부를 국세청 상태조회로 확인. 저장 없음.
+on:
+  workflow_dispatch:
+    inputs:
+      govs:
+        description: "지자체 키(쉼표)"
+        default: "dalseong,suseong"
+      since:
+        description: "이 달 뒤 계약만(YYYY-MM)"
+        default: "2021-07"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          GOVS: ${{ inputs.govs }}
+          SINCE: ${{ inputs.since }}
+        run: python3 scripts/check_biz_status.py --govs "$GOVS" --since "$SINCE"

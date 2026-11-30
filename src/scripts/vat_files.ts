@@ -63,12 +63,12 @@ export const tableText = (rows: string[][]) => rows.map(r => r.filter(c => c !==
 /** 신고서로 보이는 글자인가(부가가치세 신고서 제목·과세표준 칸) — 엑셀·한글 파일이 신고서인지 매입 목록인지 가를 때 */
 export const looksFiled = (text: string) => /부\s*가\s*가\s*치\s*세/.test(text) && /신\s*고\s*서/.test(text) && /\(\s*9\s*\)|과\s*세\s*표\s*준/.test(text);
 
-export async function readTableFile(file: File): Promise<FileTable> {
+export async function readTableFile(file: File, pick?: RegExp): Promise<FileTable> {   /* pick: 시트 이름 정규식(공사 산출내역서의 '집계표'·'총괄표' 등) — 없으면 첫 시트 */
   const buf = await file.arrayBuffer(); const b = new Uint8Array(buf); const name = file.name;
   if (isDrm(b)) throw new Error('문서보안(DRM)으로 잠긴 파일입니다 — 엑셀로 열어 시트를 복사(Ctrl+A → Ctrl+C)해 붙여넣거나, 문서보안 프로그램에서 「암호 해제(반출)」한 뒤 올리세요');
   if (/\.hwpx?$/i.test(name) || (isOle(b) && oleStream(b, ['FileHeader']))) { const h = await readHwpx(file); const big = [...h.tables].sort((x, y) => y.length - x.length)[0]; if (!big?.length) throw new Error('한글 파일에 표가 없습니다'); return { name, kind: 'hwpx', rows: big }; }   /* 한글로 정리한 매입 목록 — 가장 큰 표 */
-  if (b[0] === 0x50 && b[1] === 0x4b) { const t = await readXlsx(buf); return { name, kind: 'xlsx', ...t }; }
-  if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) { const t = readXls(b); return { name, kind: 'xls', ...t }; }
+  if (b[0] === 0x50 && b[1] === 0x4b) { const t = await readXlsx(buf, pick); return { name, kind: 'xlsx', ...t }; }
+  if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) { const t = readXls(b, pick); return { name, kind: 'xls', ...t }; }
   const text = decodeText(b);
   if (/<table[\s>]/i.test(text.slice(0, 200000))) return { name, kind: 'html', rows: htmlTable(text) };
   return { name, kind: /\.csv$/i.test(name) ? 'csv' : 'text', rows: parseTable(text) };
@@ -92,13 +92,15 @@ function htmlTable(html: string): string[][] {
 /* ── xlsx ── */
 const xmlUnesc = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
 const colIndex = (ref: string) => { let n = 0; for (const ch of ref.replace(/\d+$/, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
-async function readXlsx(buf: ArrayBuffer): Promise<{ sheet?: string; rows: string[][] }> {
+async function readXlsx(buf: ArrayBuffer, pick?: RegExp): Promise<{ sheet?: string; rows: string[][] }> {
   const files = await unzip(buf); const dec = new TextDecoder('utf-8'); const get = (n: string) => { const f = files.find(x => x.name === n); return f ? dec.decode(f.data) : ''; };
   const sst: string[] = []; const ss = get('xl/sharedStrings.xml');
   if (ss) for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) sst.push([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t => xmlUnesc(t[1])).join(''));
   /* 첫 시트: workbook.xml 의 첫 <sheet> → rels 로 경로, 없으면 sheet1.xml */
   let sheetPath = 'xl/worksheets/sheet1.xml', sheetName: string | undefined;
-  const wb = get('xl/workbook.xml'); const first = wb.match(/<sheet\b[^>]*name="([^"]*)"[^>]*r:id="([^"]+)"/) ?? wb.match(/<sheet\b[^>]*r:id="([^"]+)"[^>]*name="([^"]*)"/);
+  const wb = get('xl/workbook.xml'); const tags = [...wb.matchAll(/<sheet\b[^>]*\/?>/g)].map(m => m[0]); const nm = (t: string) => xmlUnesc(/\bname="([^"]*)"/.exec(t)?.[1] ?? '');
+  const tag = (pick && tags.find(t => pick.test(nm(t)))) || tags[0]; const rIdOf = (t?: string) => t ? /\br:id="([^"]+)"/.exec(t)?.[1] : undefined;
+  const first = tag && rIdOf(tag) ? [tag, nm(tag), rIdOf(tag)!] as const : null;
   if (first) { sheetName = xmlUnesc(first[1].startsWith('rId') ? first[2] : first[1]); const rid = first[1].startsWith('rId') ? first[1] : first[2]; const rels = get('xl/_rels/workbook.xml.rels'); const rm = rels.match(new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*Target="([^"]+)"`)) ?? rels.match(new RegExp(`<Relationship\\b[^>]*Target="([^"]+)"[^>]*Id="${rid}"`)); if (rm) sheetPath = (rm[1].startsWith('/') ? rm[1].slice(1) : 'xl/' + rm[1].replace(/^\.\//, '')); }
   const xml = get(sheetPath) || get(files.find(f => /^xl\/worksheets\/sheet\d+\.xml$/.test(f.name))?.name ?? '');
   const rows: string[][] = [];
@@ -119,7 +121,7 @@ async function readXlsx(buf: ArrayBuffer): Promise<{ sheet?: string; rows: strin
 const numStr = (raw: string) => { const n = Number(raw); if (!Number.isFinite(n)) return xmlUnesc(raw); return Number.isInteger(n) ? String(n) : String(Math.round(n * 1e6) / 1e6); };
 
 /* ── xls(BIFF8) ── */
-function readXls(b: Uint8Array): { sheet?: string; rows: string[][] } {
+function readXls(b: Uint8Array, pick?: RegExp): { sheet?: string; rows: string[][] } {
   const wbStream = oleStream(b, ['Workbook', 'Book']); if (!wbStream) throw new Error('xls Workbook 스트림 없음');
   const dv = new DataView(wbStream.buffer, wbStream.byteOffset, wbStream.byteLength); const n = wbStream.byteLength;
   const sst: string[] = []; const sheets: { name: string; off: number }[] = []; let pos = 0; let globalsEnd = -1;
@@ -158,7 +160,7 @@ function readXls(b: Uint8Array): { sheet?: string; rows: string[][] } {
   }
   if (!sheets.length) throw new Error('xls 시트 없음');
   /* 2) 첫 시트 블록의 셀 레코드 */
-  const start = sheets[0].off; const cells = new Map<number, Map<number, string>>(); const put = (r: number, c: number, v: string) => { let row = cells.get(r); if (!row) cells.set(r, (row = new Map())); row.set(c, v); };
+  const sh = (pick && sheets.find(x => pick.test(x.name))) || sheets[0]; const start = sh.off; const cells = new Map<number, Map<number, string>>(); const put = (r: number, c: number, v: string) => { let row = cells.get(r); if (!row) cells.set(r, (row = new Map())); row.set(c, v); };
   const rk = (v: number) => { const frac = v & 2; let x: number; if (v & 1) { x = v >> 2; } else { const b8 = new ArrayBuffer(8); const d8 = new DataView(b8); d8.setUint32(4, (v & 0xfffffffc) >>> 0, true); d8.setUint32(0, 0, true); x = d8.getFloat64(0, true); } return frac ? x / 100 : x; };
   pos = start; let seenBof = false;
   while (pos + 4 <= n) {
@@ -176,7 +178,7 @@ function readXls(b: Uint8Array): { sheet?: string; rows: string[][] } {
   }
   const maxR = Math.max(-1, ...cells.keys()); const rows: string[][] = [];
   for (let r = 0; r <= maxR; r++) { const row = cells.get(r); if (!row) continue; const maxC = Math.max(...row.keys()); const arr: string[] = []; for (let c = 0; c <= maxC; c++) arr.push((row.get(c) ?? '').trim()); if (arr.some(x => x)) rows.push(arr); }
-  void globalsEnd; return { sheet: sheets[0].name, rows };
+  void globalsEnd; return { sheet: sh.name, rows };
 }
 const fmtNum = (x: number) => Number.isInteger(x) ? String(x) : String(Math.round(x * 1e6) / 1e6);
 const latin = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return s; };

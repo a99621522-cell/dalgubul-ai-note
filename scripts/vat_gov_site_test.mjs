@@ -61,6 +61,15 @@ if ((D.presets ?? []).length) { const o0 = await pg.evaluate(() => JSON.parse(lo
   const o1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1'))); const r1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}'));
   const nid = o1.facilities.find(x => x.name === f0.name)?.id;
   ok('G15 예전 설정 → 새 예시 설정으로 바뀜·시설 지정 이어짐', o1.facilities.length === o0.facilities.length && !!o1.preset_sig && r1.biz?.['시험사업']?.fid === nid, `${o1.facilities.length}/${o0.facilities.length} ${o1.preset_sig} ${r1.biz?.['시험사업']?.fid}→${nid}`); }
+/* G16 조성공사 공사 내역서(산출내역서 엑셀·기입표 한글, 값은 지어냄)를 놓으면 토지 공종 확인 시설이 공종별로 나뉘어 청구로 옮겨진다(vat_works.ts, 2026-11-30) */
+if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === false))) { const WX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'works');
+  const land = (D.presets[0].facilities ?? []).filter(f => f.confirmed?.land === false).map(f => f.name);
+  const wf = fs.readdirSync(WX).filter(f => /\.(hwpx|xlsx)$/.test(f)).map(f => ({ name: f, mimeType: 'application/octet-stream', buffer: fs.readFileSync(path.join(WX, f)) }));   /* 한글 파일 이름은 buffer 로(Playwright 가 경로의 한글 이름을 놓치는 일) */
+  await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', wf); await pg.waitForTimeout(5000);
+  const w = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')); const hit = Object.keys(w).filter(k => land.includes(k));
+  const li = await pg.locator('#rf-all-list li', { hasText: '공사 내역서' }).count();
+  ok('G16 공사 내역서 → 본공사 공종 나눔(공제 몫 저장·목록 표시)', hit.length >= 1 && li >= 1 && hit.every(k => w[k].eff > 0 && w[k].eff < 1), `${hit.length}곳 ${hit.map(k => w[k].eff).join(',')} · 목록 ${li}`);
+  await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();
 console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

@@ -16,8 +16,18 @@ DOMAIN = os.environ.get("VWORLD_DOMAIN", "https://vat-dalseong.pages.dev")
 
 
 def get(url: str, params: dict):
+    """https → http, domain 붙임 → 뺌 순서로 — 브이월드가 해외 IP·도메인 검사로 502 를 돌려줄 때가 있다"""
+    for u, pr in ((url, params), (url.replace("https://", "http://"), params), (url.replace("https://", "http://"), {k: v for k, v in params.items() if k != "domain"})):
+        j = get1(u, pr)
+        if "_error" not in j: return j
+        print(f"    ({u.split('/')[2]}{' domain 없이' if 'domain' not in pr else ''}: {j['_error']})", flush=True)
+    return j
+
+
+def get1(url: str, params: dict):
     q = urllib.parse.urlencode(params)
-    for i in range(3):
+    last = ""
+    for i in range(2):
         try:
             with urllib.request.urlopen(urllib.request.Request(f"{url}?{q}", headers=UA), timeout=40) as r:
                 t = r.read().decode("utf-8", "replace")

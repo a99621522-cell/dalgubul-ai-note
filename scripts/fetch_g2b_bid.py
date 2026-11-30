@@ -7,11 +7,13 @@
 토지 관련 매입세액(부가가치세법 시행령 제80조)과 무료 구역 몫을 가른다(운영자 지시 2026-11-30 '조달입찰했을텐데 조달청 자료 찾아보면 되잖아').
 담당자 이름·전화(ntceInsttOfcl*·dminsttOfcl* 등)는 찍지 않는다. 키는 DATA_GO_KR_KEY — 이 API 에 활용신청이 되어 있어야 한다.
 
-사용: DATA_GO_KR_KEY=… python3 scripts/fetch_g2b_bid.py --names 진밭골,제2구민운동장,두산레포츠 --from 2021-09 --to 2022-12 [--kinds 공사,용역,물품] [--files]
+사용: DATA_GO_KR_KEY=… python3 scripts/fetch_g2b_bid.py --names 진밭골,제2구민운동장,두산레포츠 --from 2022-08-01 --to 2022-10-12 [--kinds 공사,용역,물품] [--files]
 """
-import argparse, datetime as dt, json, os, subprocess, sys, time, urllib.parse, urllib.request
+import argparse, datetime as dt, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
-BASE = "https://apis.data.go.kr/1230000/ad/BidPublicInfoService"
+BASES = ["https://apis.data.go.kr/1230000/ad/BidPublicInfoService02", "https://apis.data.go.kr/1230000/ad/BidPublicInfoService"]   # 2026-11 포털 표기는 …02
+BASE = None
+OPV = {}
 OPS = {"공사": "getBidPblancListInfoCnstwkPPSSrch", "용역": "getBidPblancListInfoServcPPSSrch", "물품": "getBidPblancListInfoThngPPSSrch"}
 UA = {"User-Agent": "daitda-vat (https://vat-daitda.pages.dev)"}
 SKIP = ("Ofcl", "Tel", "Email", "Nm" + "Ofcl")   # 사람 이름·전화·전자우편 칸은 찍지 않는다
@@ -19,33 +21,48 @@ SHOW = ["bidNtceNo", "bidNtceOrd", "bidNtceNm", "ntceInsttNm", "dminsttNm", "bid
         "bsisAmt", "opengDt", "bidNtceDtlUrl", "bidNtceUrl", "stdNtceDocUrl", "cnstrtsiteRgnNm", "mainCnsttyNm", "sucsfbidMthdNm"]
 
 
-def call(op, params, key):
+def call1(base, op, params, key):
     q = {"serviceKey": key, "type": "json", **params}
-    url = f"{BASE}/{op}?" + urllib.parse.urlencode(q, safe="%")
-    for i in range(3):
+    url = f"{base}/{op}?" + urllib.parse.urlencode(q, safe="%")
+    for i in range(2):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
                 t = r.read().decode("utf-8", "replace")
             if t.lstrip().startswith("<"):
-                print("[XML 응답]", t[:400], flush=True); return None
+                return ("xml", t[:300].replace("\n", " "))
             j = json.loads(t); b = j.get("response", {}).get("body", {}); h = j.get("response", {}).get("header", {})
             if h.get("resultCode") not in (None, "00"):
-                print("[오류]", h, flush=True); return None
+                return ("err", str(h))
             it = b.get("items") or []
             if isinstance(it, dict): it = it.get("item") or []
             if isinstance(it, dict): it = [it]
-            return {"total": int(b.get("totalCount") or 0), "items": it}
+            return ("ok", {"total": int(b.get("totalCount") or 0), "items": it})
+        except urllib.error.HTTPError as e:
+            return ("http", f"HTTP {e.code}")
         except Exception as e:
-            print(f"[재시도 {i+1}] {e}", flush=True); time.sleep(3 * (i + 1))
+            time.sleep(3 * (i + 1)); last = str(e)
+    return ("net", last)
+
+
+def call(op, params, key):
+    """주소(…02 유무)·오퍼레이션 이름(…02 유무)을 처음 한 번 맞춰 둔다"""
+    global BASE
+    tries = [(BASE, OPV[op])] if BASE and op in OPV else [(b, o) for b in BASES for o in (op, op + "02")]
+    for b, o in tries:
+        k, v = call1(b, o, params, key)
+        if k == "ok":
+            BASE = b; OPV[op] = o; return v
+        print(f"[{k}] {b.rsplit('/', 1)[-1]}/{o}: {v}", flush=True)
     return None
 
 
-def months(frm, to):
-    y, m = map(int, frm.split("-")); y2, m2 = map(int, to.split("-"))
-    while (y, m) <= (y2, m2):
-        yield y, m
-        m += 1
-        if m > 12: y, m = y + 1, 1
+def weeks(frm, to):
+    """조회 기간은 7일까지(2026-11-10 포털 공지) — YYYY-MM 또는 YYYY-MM-DD"""
+    f = dt.date.fromisoformat(frm if len(frm) > 7 else frm + "-01"); e = dt.date.fromisoformat(to) if len(to) > 7 else (dt.date.fromisoformat(to + "-01").replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+    while f <= e:
+        g = min(f + dt.timedelta(days=6), e)
+        yield f, g
+        f = g + dt.timedelta(days=1)
 
 
 def main():
@@ -61,12 +78,13 @@ def main():
     seen = {}
     for kind in [k for k in a.kinds.split(",") if k in OPS]:
         for nm in [n for n in a.names.split(",") if n]:
-            for y, m in months(a.frm, a.to):
-                last = (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)).day
-                p = {"inqryDiv": "1", "inqryBgnDt": f"{y}{m:02d}010000", "inqryEndDt": f"{y}{m:02d}{last}2359", "bidNtceNm": nm, "numOfRows": "100", "pageNo": "1"}
+            for f0, f1 in weeks(a.frm, a.to):
+                p = {"inqryDiv": "1", "inqryBgnDt": f0.strftime("%Y%m%d") + "0000", "inqryEndDt": f1.strftime("%Y%m%d") + "2359", "bidNtceNm": nm, "numOfRows": "100", "pageNo": "1"}
                 if a.inst: p["ntceInsttNm"] = a.inst
                 r = call(OPS[kind], p, key)
-                if r is None: continue
+                if r is None:
+                    if not BASE: print("입찰공고 API 를 쓸 수 없음 — 활용신청 확인"); sys.exit(2)
+                    continue
                 for it in r["items"]:
                     k = (it.get("bidNtceNo"), it.get("bidNtceOrd"))
                     if k in seen: continue

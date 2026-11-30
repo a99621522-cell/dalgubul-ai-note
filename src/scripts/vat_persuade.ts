@@ -172,7 +172,7 @@ function scriptText(D: Data, o: CbIn, pl: Plan): string {
 /** 화면 확인으로 정해진 답(확인 전에는 rules.yml 의 '[확인 후 기재]' 답) */
 function confAnswer(o: CbIn, pl: Plan, id: string): string | null { const cf = o.conf ?? {}; const fs = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.type === 'sports').map(i => i.fac))]; const all = (k: 'seats' | 'lessons' | 'sales', v: string, list: string[]) => list.length > 0 && list.every(f => cf.fac?.[f]?.[k] === v);
   const f2 = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.grade === 2).map(i => i.fac))];
-  if (id === 'Q12' && all('seats', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})에는 관중용 관람석이 없습니다(시설 현황표 붙임).`;
+  if (id === 'Q12' && all('seats', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})은 관람 사업을 하는 경기장이 아니라 생활체육 대관 시설(기타 스포츠시설 운영업)로 운영하며, 사용료를 과세 매출로 신고해 왔습니다(시설 현황·사용료 신고 내역 붙임).`;
   if (id === 'Q14' && all('lessons', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})에는 구가 직영하는 강좌 수강료 수입이 없고, 사용료는 시설 이용료입니다(수입 구분표 붙임).`;
   if (id === 'Q10' && all('sales', 'yes', f2)) return `청구한 시설(${f2.join(', ')})의 사용료는 그 기간 과세 매출로 신고하였습니다(붙임 01 3-1 업종코드, 세입 실적 대사 붙임).`;
   if (id === 'Q20' && cf.apport === 'supply') return '당초 명세서는 공급가액 비율로 나누었고, 총공급가액을 과세표준과 면세공급가액의 합으로 바로잡아 같은 식으로 다시 계산했습니다(붙임 03 2항·04 2항).';

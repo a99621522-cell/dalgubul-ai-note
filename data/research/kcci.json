@@ -3,10 +3,16 @@
  "name": "대한상공회의소 보도자료(정책건의·규제개선)",
  "group": "규제·건의",
  "home": "https://www.korcham.net",
- "fetched": "2026-11-22",
+ "fetched": "2026-11-29",
  "status": "OK",
  "method": "목록 페이지(행)(쪽 6개)",
  "items": [
+  {
+   "title": "전국상의-고용노동부 관계자 간담회",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#전국상의-고용노동부-관계자-간담회",
+   "date": "2026-11-25",
+   "summary": ""
+  },
   {
    "title": "미국 중간선거 이후 통상정책 전망",
    "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#미국-중간선거-이후-통상정책-전망",
@@ -33,13 +39,13 @@
   },
   {
    "title": "‘직장 내 괴롭힘 사건의 실무상 쟁점-고용노동부 개정 ...",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#-직장-내-괴롭힘-사건의-실무상-쟁점-고용노동부-개정-",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#-직장-내-괴롭힘-사건의-실무상-쟁점-고용노동부-개정-",
    "date": "2026-10-21",
    "summary": ""
   },
   {
    "title": "대한상의 지역현장 규제합리화 과제 건의",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#대한상의-지역현장-규제합리화-과제-건의",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#대한상의-지역현장-규제합리화-과제-건의",
    "date": "2026-10-16",
    "summary": ""
   },
@@ -58,8 +64,8 @@
  ],
  "note": "",
  "page_counts": [
-  "1:15/6",
-  "2:13/2",
+  "1:15/5",
+  "2:15/4",
   "3:0/0",
   "4:0/0",
   "5:0/0",

@@ -3,68 +3,92 @@
  "name": "BCG Publications",
  "group": "해외 컨설팅",
  "home": "https://www.bcg.com",
- "fetched": "2026-11-22",
+ "fetched": "2026-11-29",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "Technology Industry",
-   "url": "https://www.bcg.com/industries/technology-media-telecommunications/technology-industry",
-   "date": "2026-11-20",
+   "title": "Climate Change and Sustainability",
+   "url": "https://www.bcg.com/capabilities/climate-change-sustainability/overview",
+   "date": "2026-11-25",
    "summary": ""
   },
   {
-   "title": "How the AI Compute Shortage Will Create Winners and Losers",
-   "url": "https://www.bcg.com/publications/2026/ai-data-center-supply-demand-outlook",
-   "date": "2026-11-20",
+   "title": "From Crisis to Resilience: Africa’s Sustainable Water Opportunity",
+   "url": "https://www.bcg.com/publications/2026/africa-from-crisis-to-resilience-sustainable-water-opportunity",
+   "date": "2026-11-25",
    "summary": ""
   },
   {
-   "title": "Marketing and Sales",
-   "url": "https://www.bcg.com/capabilities/marketing-sales/overview",
-   "date": "2026-11-20",
+   "title": "Coalitions Deliver Progress at COP31 as Consensus Frays",
+   "url": "https://www.bcg.com/publications/2026/cop31-key-takeaways",
+   "date": "2026-11-25",
    "summary": ""
   },
   {
-   "title": "CMOs Are Thinking Big with Agentic AI. They Should Be Thinking Even Bigger.",
-   "url": "https://www.bcg.com/publications/2026/agentic-ai-reshaping-marketing-team",
-   "date": "2026-11-20",
+   "title": "Corporate Finance and Strategy",
+   "url": "https://www.bcg.com/capabilities/corporate-finance-strategy/overview",
+   "date": "2026-11-25",
    "summary": ""
   },
   {
-   "title": "Agribusiness Industry",
-   "url": "https://www.bcg.com/industries/industrial-goods/agribusiness-industry",
-   "date": "2026-11-19",
+   "title": "How Will AI Shake Up Your Growth Strategy?",
+   "url": "https://www.bcg.com/publications/2026/ai-reshaping-corporate-growth-strategy",
+   "date": "2026-11-25",
    "summary": ""
   },
   {
-   "title": "Digitalizing Salmonids Farming: The Why, What and How",
-   "url": "https://www.bcg.com/publications/2026/digitalizing-salmonids-farming-the-why-what-and-how",
-   "date": "2026-11-19",
+   "title": "Technology, Media, and Telecommunications",
+   "url": "https://www.bcg.com/industries/technology-media-telecommunications/overview",
+   "date": "2026-11-25",
    "summary": ""
   },
   {
-   "title": "Cybersecurity and Digital Risk",
-   "url": "https://www.bcg.com/capabilities/digital-technology-data/cybersecurity-digital-risk-management",
-   "date": "2026-11-19",
+   "title": "Elevate Telco Cloud Platforms with Core Network as a Service",
+   "url": "https://www.bcg.com/publications/2026/telco-core-network-as-a-service",
+   "date": "2026-11-25",
    "summary": ""
   },
   {
-   "title": "AI Hacks Make Headlines, but Tech Debt Is the Real Emergency",
-   "url": "https://www.bcg.com/publications/2026/ai-cyber-attacks-technical-debt",
-   "date": "2026-11-19",
+   "title": "Artificial Intelligence",
+   "url": "https://www.bcg.com/capabilities/artificial-intelligence",
+   "date": "2026-11-24",
    "summary": ""
   },
   {
-   "title": "Growth Tech",
-   "url": "https://www.bcg.com/industries/technology-media-telecommunications/growth-tech",
-   "date": "2026-11-19",
+   "title": "The Agentic Leadership Playbook: How CMOs Can Set Their Brands Apart",
+   "url": "https://www.bcg.com/publications/2026/cmos-stand-out-ai-brand-choice",
+   "date": "2026-11-24",
    "summary": ""
   },
   {
-   "title": "How Startup Ecosystems Can Create a Cycle of Entrepreneurial Prosperity",
-   "url": "https://www.bcg.com/publications/2026/cities-build-startup-ecosystems-faster",
-   "date": "2026-11-19",
+   "title": "AI Is Crossing into the Physical World. Here’s Why Japan Is Worth Watching.",
+   "url": "https://www.bcg.com/publications/2026/physical-ai-japan-value-opportunity",
+   "date": "2026-11-24",
+   "summary": ""
+  },
+  {
+   "title": "Insurance Industry",
+   "url": "https://www.bcg.com/industries/insurance/overview",
+   "date": "2026-11-23",
+   "summary": ""
+  },
+  {
+   "title": "The AI-Assisted Insurance Advisor",
+   "url": "https://www.bcg.com/publications/2026/ai-boosts-insurance-advisor-productivity",
+   "date": "2026-11-23",
+   "summary": ""
+  },
+  {
+   "title": "Retail Industry",
+   "url": "https://www.bcg.com/industries/retail/overview",
+   "date": "2026-11-23",
+   "summary": ""
+  },
+  {
+   "title": "Reimagining On-Shelf Availability with Agentic AI",
+   "url": "https://www.bcg.com/publications/2026/agentic-ai-retail-on-shelf-availability",
+   "date": "2026-11-23",
    "summary": ""
   }
  ],

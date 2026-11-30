@@ -3,14 +3,98 @@
  "name": "국가뿌리산업진흥센터(KPIC)",
  "group": "분야 기관",
  "home": "https://www.kpic.re.kr",
- "fetched": "2026-11-22",
- "status": "최근 없음",
- "method": "",
- "items": [],
- "note": "최신 항목 2026-08-25 (최근 70일 밖)",
- "sample_links": [],
- "page_chars": 2848,
- "sample_dates": [],
+ "fetched": "2026-11-29",
+ "status": "OK",
+ "method": "첫 화면",
+ "items": [
+  {
+   "title": "뿌리기업 확인서 신청",
+   "url": "https://www.kpic.re.kr/cert/guide",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "전문기업 지정 신청",
+   "url": "https://www.kpic.re.kr/spec/guide",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "기술 통계 산업 정보",
+   "url": "https://www.kpic.re.kr/industry/survey/overview",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "자주 묻는 질문 (FAQ)",
+   "url": "https://www.kpic.re.kr/news/faq",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "도움 요청 문의",
+   "url": "https://www.kpic.re.kr/news/helpdesk",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "〃 심사 소요 기간 안내 #뿌리기업확인서",
+   "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000011133",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "〃 뿌리기업 확인서 정보 변경 절차와 방법 안내 #뿌리기업확인서",
+   "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000011132",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "〃 확인서 발급 신청 시 신청 구분(신규, 연장) #뿌리기업확인서",
+   "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000011131",
+   "date": "2026-11-23",
+   "summary": "",
+   "excerpt": ""
+  },
+  {
+   "title": "〃 확인서 출력 방법 #뿌리기업확인서",
+   "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000000005",
+   "date": "2026-11-23",
+   "summary": ""
+  },
+  {
+   "title": "뿌리산업 외국인 기술인력 양성대학 선정 계획 공고 2026-11-23",
+   "url": "https://www.kpic.re.kr/business/notice/POST_00000000029549",
+   "date": "2026-11-23",
+   "summary": ""
+  },
+  {
+   "title": "2026년 뿌리산업 특화단지 지원사업 추가 공고 2026-08-25",
+   "url": "https://www.kpic.re.kr/business/notice/POST_00000000026777",
+   "date": "2026-11-23",
+   "summary": ""
+  },
+  {
+   "title": "국가뿌리산업진흥센터 지원사업 안내 국가산업 발전에 기여하는 뿌리산업 기업 지원 사업 분야",
+   "url": "https://www.kpic.re.kr/business/notice",
+   "date": "2026-11-23",
+   "summary": ""
+  },
+  {
+   "title": "사업공고 2026년 소재 부품장비 뿌리 산업 발전 유공 포상 연장 공고 (~5.21.) 2026-04-22",
+   "url": "https://www.kpic.re.kr/business/notice/POST_00000000026736",
+   "date": "2026-11-23",
+   "summary": ""
+  }
+ ],
+ "note": "",
  "areas": [
   "root"
  ]

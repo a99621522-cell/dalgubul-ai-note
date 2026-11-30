@@ -3,10 +3,22 @@
  "name": "中 공업정보화부(MIIT)",
  "group": "해외 정부",
  "home": "https://www.miit.gov.cn",
- "fetched": "2026-11-22",
+ "fetched": "2026-11-29",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "工业和信息化部召开警示教育会",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_26c90e4e304c4f49a598407edb63cbc2.html",
+   "date": "2026-11-27",
+   "summary": ""
+  },
+  {
+   "title": "全国信息通信监管工作座谈会在合肥召开",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_7c717c7d55db4b6a8eff21b4d99059f1.html",
+   "date": "2026-11-27",
+   "summary": ""
+  },
   {
    "title": "亚太空间合作组织理事会第二十次会议在京召开",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_fc21699833274e299e46af1d02f997ca.html",
@@ -137,18 +149,6 @@
    "title": "李乐成主持召开中小企业圆桌会 强调健全主动发现机制 做好对企服务",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_ad9f71a8dd3f4ec4a8b045d02823042a.html",
    "date": "2026-09-20",
-   "summary": ""
-  },
-  {
-   "title": "工业和信息化部召开党组会议和干部大会 学习贯彻习近平总书记重要指示和全国先进制造业大会精神",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_c6aff1cc2d094936aaca2f131389d3f8.html",
-   "date": "2026-09-18",
-   "summary": ""
-  },
-  {
-   "title": "国新办举行国务院政策例行吹风会 介绍加强中小企业回款难问题治理有关工作情况",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_7285ee48244d4f20b0f127c7f013ec11.html",
-   "date": "2026-09-14",
    "summary": ""
   }
  ],

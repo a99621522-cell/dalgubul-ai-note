@@ -3,36 +3,36 @@
  "name": "국회예산정책처(NABO)",
  "group": "국내 연구",
  "home": "https://www.nabo.go.kr",
- "fetched": "2026-11-22",
+ "fetched": "2026-11-29",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "NABO 지역인구전망 2026~2045 N",
+   "title": "NABO 지역인구전망 2026~2045",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9557&key=2509250001",
    "date": "2026-11-18",
    "summary": ""
   },
   {
-   "title": "공적개발원조(ODA) 사업 평가 N",
+   "title": "공적개발원조(ODA) 사업 평가",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9551&key=2509250001",
    "date": "2026-11-16",
    "summary": ""
   },
   {
-   "title": "영화산업 육성정책‧사업 평가 N",
+   "title": "영화산업 육성정책‧사업 평가",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9550&key=2509250001",
    "date": "2026-11-16",
    "summary": ""
   },
   {
-   "title": "친환경자동차 보급지원 사업 평가 N",
+   "title": "친환경자동차 보급지원 사업 평가",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9549&key=2509250001",
    "date": "2026-11-16",
    "summary": ""
   },
   {
-   "title": "치매 지원 정책‧사업 평가 N",
+   "title": "치매 지원 정책‧사업 평가",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9548&key=2509250001",
    "date": "2026-11-16",
    "summary": ""

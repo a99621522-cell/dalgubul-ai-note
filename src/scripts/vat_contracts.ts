@@ -5,7 +5,7 @@
 import { matchMap, matchFacilityName, facilityStatus, bizType, bizTypeRank, claimPeriod, guessCw, type Data, type Org } from './vat_rules';
 
 export type GovMeta = { key: string; name: string; contracts?: { from: string; to: string; rows: number; fetched: string } | null };
-export type Ctr = { k: '공사' | '용역' | '물품'; no: string; nm: string; inst: string; dept: string; dmn: string[]; date: string; tot: number; amt: number; mth: string; lng: string; cls: string; corps: { nm: string; no: string; sh?: string }[]; url: string; fin?: string };
+export type Ctr = { k: '공사' | '용역' | '물품'; no: string; nm: string; inst: string; dept: string; dmn: string[]; date: string; tot: number; amt: number; mth: string; lng: string; cls: string; corps: { nm: string; no: string; sh?: string; st?: string }[]; url: string; fin?: string };
 export type CGov = { key: string; name: string; fetched: string; from: string; to: string; rows: Ctr[] };
 type Asg = { fid: string; use: 'this' | 'multi' | 'admin'; cw?: string };
 export type CtrAsg = { a: Asg | undefined; how: '지정' | '자동' | ''; via?: '지정' | '매핑표' | '이름' };
@@ -16,6 +16,11 @@ const cache = new Map<string, Promise<CGov | null>>();
 export const loadContracts = (gov: string) => { if (!cache.has(gov)) cache.set(gov, fetch(`/vat-expense/contracts-${gov}.json`).then(r => r.ok ? r.json() as Promise<CGov> : null).catch(() => null)); return cache.get(gov)!; };
 const pubAsg = (): Record<string, Asg> => { try { const j = JSON.parse(localStorage.getItem('vat-pub-v1') || 'null'); return j?.asg ?? {}; } catch { return {}; } };
 /** 이 기관의 지자체 키 — 공개 지출 자료 탭에서 고른 것 > 기관 선택 때 고른 것 > 기관 이름 */
+/** 계약 업체 사업자 상태(번호 → '폐업 YYYY-MM-DD'·'휴업'·'면세'·'간이') — 「확인할 것」에 폐업일 뒤 작성 세금계산서를 띄우는 데 */
+export async function bizStatusOf(org: Org | null): Promise<Record<string, string>> {
+  const gov = await govOf(org); if (!gov?.contracts) return {}; const cg = await loadContracts(gov.key); const m: Record<string, string> = {};
+  for (const c of cg?.rows ?? []) for (const p of c.corps) if (p.st && /^\d{10}$/.test(p.no)) m[p.no] = p.st; return m;
+}
 export async function govOf(org: Org | null): Promise<GovMeta | undefined> {
   const metas = await govMetas(); let g = '';
   try { g = JSON.parse(localStorage.getItem('vat-pub-v1') || 'null')?.gov || localStorage.getItem('vat-gov') || ''; } catch { /* */ }
@@ -49,8 +54,9 @@ export async function contractsCtx(D: Data, org: Org | null): Promise<CtrCtx | n
   const rows = cg.rows.map(c => { const { a, how, via } = ctrAssign(org, c, asg); const f = a && org ? org.facilities.find(x => x.id === a.fid) : undefined; const fs = f ? facilityStatus(D, f) : undefined;
     /* 공사 갈래가 도로·부지 토목이면(고른 값 > 짐작) 공제 없음으로 본다 — '파크골프장 진입도로 개설공사'·'임대주택단지간 도시계획도로' */
     const cw = c.k === '공사' ? (a?.cw || guessCw(c.nm)) : undefined; const gc = guessCw(c.nm); const zero = cw === 'c_road' || cw === 'c_land' || cw === 'c_exempt' || (c.k !== '공사' && gc === 'c_road');   /* 도로 확장 타당성·설계 용역도 시설 지출이 아니다 */
-    const taxable = !!a && !zero && (a.fid === 'admin' || a.use !== 'this' || fs === 'taxable' || fs === 'check' || (fs === 'exempt' && typeof f?.share === 'number' && f.share > 0)); const likely = !a && !zero && bizTypeRank(bizType(D, c.nm)) === 0;
-    const sh = f && typeof f.share === 'number' && a?.use === 'this' ? f.share : 1; const est = Math.floor(ctrMoney(c) * 10 / 110 * (taxable ? sh : 1)); const parts = spread(c.date, c.fin, est); const span = parts.length > 1 ? `${parts[0].p}~${parts[parts.length - 1].p}` : '';
+    const exemptCorp = c.corps.length > 0 && c.corps.every(p => p.st === '면세');   /* 면세사업자는 계산서만 — 매입세액 없음(국세청 상태조회, 2026-12-01) */
+    const taxable = !!a && !zero && !exemptCorp && (a.fid === 'admin' || a.use !== 'this' || fs === 'taxable' || fs === 'check' || (fs === 'exempt' && typeof f?.share === 'number' && f.share > 0)); const likely = !a && !zero && bizTypeRank(bizType(D, c.nm)) === 0;
+    const sh = f && typeof f.share === 'number' && a?.use === 'this' ? f.share : 1; const est = exemptCorp ? 0 : Math.floor(ctrMoney(c) * 10 / 110 * (taxable ? sh : 1)); const parts = spread(c.date, c.fin, est); const span = parts.length > 1 ? `${parts[0].p}~${parts[parts.length - 1].p}` : '';
     return parts.map(x => ({ ck: ctrKey(c), span, c, p: x.p, a, how, via, cw, taxable, likely, est: x.est })); }).flat();
   /* 업체 등록번호 → 시설: 그 업체의 시설이 붙은 계약이 모두 같은 시설일 때만(여러 시설과 계약한 업체는 사람이 고른다) */
   const by = new Map<string, { a: Asg; nm: string; nms: string[]; n: number; bad: boolean }>();

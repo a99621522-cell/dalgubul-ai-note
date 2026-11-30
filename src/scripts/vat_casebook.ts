@@ -30,7 +30,7 @@ const days = (to: string, today: string) => Math.round((new Date(to).getTime() -
 const tax = (d: FiledDoc, n: number) => d.cells[n]?.tax ?? null;
 const amt = (d: FiledDoc, n: number) => d.cells[n]?.amt ?? null;
 
-export type CbIn = { org: string; reg: string; today: string; docs: FiledDoc[]; rows: CbRow[]; revText?: Record<string, string>; cand?: CbCand[]; corr?: Map<string, CorrDoc[]>; revByFac?: Record<string, number>; areaFac?: string[]; needArea?: string[]; needLand?: string[]; conf?: Conf; deptByFac?: Record<string, string> };
+export type CbIn = { org: string; reg: string; today: string; docs: FiledDoc[]; rows: CbRow[]; revText?: Record<string, string>; cand?: CbCand[]; corr?: Map<string, CorrDoc[]>; revByFac?: Record<string, number>; areaFac?: string[]; needArea?: string[]; needLand?: string[]; conf?: Conf; deptByFac?: Record<string, string>; bizSt?: Record<string, string> };
 /** 제출 전 확인(화면에서 누름, 2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') — 시설별 관람석·강습료·과세 매출 신고, 당초 안분 기준, 3등급 수정신고를 같이 낼지. 'yes'·'no' 만, 비면 모름 */
 export type Conf = { fac?: Record<string, { seats?: 'yes' | 'no'; lessons?: 'yes' | 'no' | 'split'; sales?: 'yes' | 'no' }>; apport?: 'supply' | 'other'; g3?: 'together' | 'later'; at?: string };   /* revByFac: 시설 이름 → 세입예산 연 수입(원, 기관 설정 메모의 세입예산서 줄) */   /* corr: 신고서 숫자만으로 고친 값(진단의 안분 재계산 등) */
 const short = (n: string) => n.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
@@ -231,6 +231,11 @@ export function caseBook(D: Data, o: CbIn, pick?: (g: Grade) => boolean, lead: S
     for (const f of F) if (typeof f.share === 'number' && f.share < 1) out.push(`「${f.fac}」은 과세 몫 ${Math.round(f.share * 100)}%로 계산했습니다(추정 기본값) — 건축물대장·사용허가서의 면적으로 과세로 쓰는 비율을 확인(시행령 제81조 제4항)`);
     if (c.mode === 'list') { const cl = c.rows.filter(r => r.claim); const noAp = cl.filter(r => !r.apno), mv = cl.filter(r => r.dpay);
       if (mv.length) out.push(`작성일자(승인번호 앞 8자리)와 지출일이 다른 세금계산서 ${mv.length}건 — 과세기간은 작성일자(공급시기)로 넣었습니다: ${mv.slice(0, 3).map(r => `${r.d} 작성 · ${r.dpay} 지출 · ${r.desc.slice(0, 24)}`).join(' / ')}`);
+      const bz = o.bizSt ?? {}; const reg = (r: CbRow) => r.sreg.replace(/\D/g, '');
+      const closed = cl.filter(r => { const m = /^(폐업|휴업)\s*(\d{4}-\d{2}-\d{2})?/.exec(bz[reg(r)] ?? ''); return m && (!m[2] || r.d > m[2]); });
+      if (closed.length) out.push(`공급자가 폐업(휴업)한 뒤 작성된 세금계산서 ${closed.length}건(공제로 옮기는 세액 ${fmt(closed.reduce((n, r) => n + r.claim, 0))}원) — 국세청 사업자 상태조회 기준. 폐업 뒤 발급분은 사실과 다른 세금계산서로 불공제될 수 있어(부가가치세법 제39조 제1항 제2호) 작성일자·공급시기를 확인: ${closed.slice(0, 3).map(r => `${r.d} ${r.sup}(${bz[reg(r)]})`).join(' / ')}`);
+      const exSup = cl.filter(r => bz[reg(r)] === '면세');
+      if (exSup.length) out.push(`면세사업자(국세청 상태조회)가 공급자인 건 ${exSup.length}건 — 면세사업자는 세금계산서가 아니라 계산서를 발급하므로 매입세액이 없습니다. 세액이 적힌 까닭(과세 겸업 등)을 확인: ${exSup.slice(0, 3).map(r => r.sup).join(', ')}`);
       if (noAp.length) out.push(`승인번호가 없는 세금계산서 ${noAp.length}건(공제로 옮기는 세액 ${fmt(noAp.reduce((n, r) => n + r.claim, 0))}원) — 지출 내역의 날짜로 과세기간을 정했습니다. 세무서는 작성일자로 보므로 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입)에서 받은 목록(작성일자·승인번호)을 돌려받기 화면에 올려 다시 받으면 이 줄이 없어집니다(달 끝에 발급·다음 달 지급한 선금·준공금이 엇갈리기 쉬움)`); }
     if (c.mode === 'list' && c.listTax > (tax(c.d, 16) ?? 0) + 1000) out.push(`매입 목록 세액 ${fmt(c.listTax)}원이 신고서 받은 매입세액 (16) ${fmt(tax(c.d, 16) ?? 0)}원보다 ${fmt(c.listTax - (tax(c.d, 16) ?? 0))}원 많습니다 — 신고에 아예 안 들어간 세금계산서가 있다는 뜻입니다. 그 세금계산서의 받는 쪽 번호가 우리 사업자등록번호인지 홈택스 매입 목록으로 확인하고, 맞으면 (10)(16)도 늘립니다(고유번호로 받았으면 공제 어려움, 수정세금계산서 기한 시행령 제70조)`);
     if (c.mode === 'cand') out.push('매입 목록 대신 나라장터 계약 금액으로 짐작한 값입니다 — 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입)에서 이 기간 세금계산서를 받아 돌려받기 화면에 올리면 확정 금액으로 바뀝니다');

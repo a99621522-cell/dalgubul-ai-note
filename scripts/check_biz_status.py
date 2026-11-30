@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """국세청 사업자등록정보 상태조회(공공데이터포털 15081808, https://api.odcloud.kr/api/nts-businessman/v1/status)로
 나라장터 계약(data/vat/contracts/<지자체>.json)의 업체 사업자등록번호가 지금 계속·휴업·폐업인지, 과세 유형(일반·간이·면세)이 무엇인지 확인해
-로그로 찍는다. 저장소 변경 없음(확인용, 운영자 활용신청 2026-12-01).
+로그로 찍는다(운영자 활용신청 2026-12-01). --save 면 계속·일반과세가 아닌 업체만 data/vat/contracts/biz_status.json 에(번호 → 상태·폐업일·과세 유형) — 앱이 면세사업자 계약을 계약 어림에서 빼고, 폐업일 뒤 작성된 세금계산서를 「확인할 것」에 띄운다.
 
 쓰는 곳: 지자체 부가세 돌려받기 — 경정청구로 공제할 세금계산서 가운데 ① 공급 때 이미 폐업한 업체(폐업일 뒤 작성 — 사실과 다른 세금계산서,
 부가가치세법 제39조 제1항 제2호), ② 면세사업자(세금계산서가 아니라 계산서 — 매입세액 없음), ③ 간이과세자(2021-07 뒤 연 매출 4,800만 원 미만은
@@ -35,8 +35,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--govs", default="dalseong,suseong")
     ap.add_argument("--since", default="2021-07", help="이 달 뒤 계약만(경정청구 기간)")
+    ap.add_argument("--save", default="", help="계속·일반과세가 아닌 업체 상태를 이 JSON 에(data/vat/contracts/biz_status.json)")
     a = ap.parse_args(); key = os.environ.get("DATA_GO_KR_KEY", "")
     if not key: print("DATA_GO_KR_KEY 없음"); sys.exit(2)
+    keep = {}
     for g in [x for x in a.govs.split(",") if x]:
         rows = json.load(open(f"data/vat/contracts/{g}.json", encoding="utf-8"))["rows"]
         corp = {}   # 번호 → (상호, [(계약일, 계약명, 금액)])
@@ -65,6 +67,20 @@ def main():
         show("면세사업자(계산서 — 매입세액 없음)", lambda d: "면세" in (d.get("tax_type") or ""))
         show("간이과세자", lambda d: "간이" in (d.get("tax_type") or ""))
         show("국세청에 없는 번호", lambda d: not d.get("b_stt"))
+        for no, d in res.items():
+            s, tx, end = d.get("b_stt") or "", d.get("tax_type") or "", d.get("end_dt") or ""
+            if s == "계속사업자" and "일반과세자" in tx: continue
+            keep[no] = {k: v for k, v in (("s", s.replace("사업자", "").replace("자", "") if s else "미등록"), ("end", f"{end[:4]}-{end[4:6]}-{end[6:8]}" if len(end) == 8 else ""), ("tx", "면세" if "면세" in tx else "간이" if "간이" in tx else "")) if v}
+    if a.save:
+        import datetime
+        old = {}
+        if os.path.exists(a.save):
+            try: old = json.load(open(a.save, encoding="utf-8")).get("rows", {})
+            except Exception: old = {}
+        old.update(keep)
+        json.dump({"v": 1, "checked": datetime.date.today().isoformat(), "source": "국세청 사업자등록정보 상태조회(공공데이터포털 15081808)", "note": "나라장터 계약 업체 가운데 계속·일반과세자가 아닌 곳만 — s 상태(폐업·휴업), end 폐업일, tx 과세 유형(면세·간이)", "rows": dict(sorted(old.items()))},
+                  open(a.save, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+        print(f"\n저장: {a.save} {len(old)}곳")
 
 
 if __name__ == "__main__":

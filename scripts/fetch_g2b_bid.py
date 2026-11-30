@@ -38,7 +38,7 @@ def call1(base, op, params, key):
             if isinstance(it, dict): it = [it]
             return ("ok", {"total": int(b.get("totalCount") or 0), "items": it})
         except urllib.error.HTTPError as e:
-            return ("http", f"HTTP {e.code}")
+            return ("http", f"HTTP {e.code} " + e.read()[:300].decode("utf-8", "replace").replace("\n", " "))
         except Exception as e:
             time.sleep(3 * (i + 1)); last = str(e)
     return ("net", last)

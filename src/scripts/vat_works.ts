@@ -69,6 +69,8 @@ export function worksCalc(lines: WLine[], area: number, wallOk = false): { eff: 
 
 /** 저장 — 시설의 원래 유료 면적 비율(area)은 처음 넣을 때의 share */
 export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = false): Works {
+  /* 주차·차고지 칸을 빌려주는 것이 사업인 시설(공영차고지 등 — 사용허가·임대 과세)은 포장·주차면·차선이 그 과세사업 자체라 '무료 주차장'이 아니라 공제 */
+  if (/^(use_permit|lease)$/.test(f.type)) lines = lines.map(l => l.cls === 'free' && /주차|아스콘|아스팔트|포장|차선|카스토퍼|경계석|보도/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
   const m = worksAll(); const area = m[f.name]?.area ?? (typeof f.share === 'number' ? f.share : 1); const { eff, sums } = worksCalc(lines, area, wallOk);
   const w: Works = { src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines }; m[f.name] = w; worksSave(m); return w;
 }

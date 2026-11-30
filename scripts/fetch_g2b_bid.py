@@ -9,7 +9,7 @@
 
 사용: DATA_GO_KR_KEY=… python3 scripts/fetch_g2b_bid.py --names 진밭골,제2구민운동장,두산레포츠 --from 2022-08-01 --to 2022-10-12 [--kinds 공사,용역,물품] [--files]
 """
-import argparse, datetime as dt, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, re, datetime as dt, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 BASES = ["https://apis.data.go.kr/1230000/ad/BidPublicInfoService02", "https://apis.data.go.kr/1230000/ad/BidPublicInfoService"]   # 2026-11 포털 표기는 …02
 BASE = None
@@ -73,6 +73,7 @@ def main():
     ap.add_argument("--kinds", default="공사,용역,물품")
     ap.add_argument("--inst", default="", help="공고기관 이름(부분) — 비우면 묻지 않고 결과만 거른다")
     ap.add_argument("--files", action="store_true")
+    ap.add_argument("--save", default="", help="첨부 원본을 이 폴더에 받기(워크플로가 아티팩트로 올림, 저장소에는 넣지 않음)")
     a = ap.parse_args(); key = os.environ.get("DATA_GO_KR_KEY", "")
     if not key: print("DATA_GO_KR_KEY 없음"); sys.exit(2)
     seen = {}
@@ -101,6 +102,16 @@ def main():
             if u: docs.append((n, u)); print(f"  첨부{i}: {n} — {u}")
         others = sorted(k for k, v in it.items() if v not in (None, "") and not any(s in k for s in SKIP) and k not in SHOW and not k.startswith("ntceSpec"))
         print("  (그 밖의 칸)", ", ".join(others)[:600])
+        if a.save:
+            d = os.path.join(a.save, f"{no}-{ordn}"); os.makedirs(d, exist_ok=True)
+            for n, u in docs:
+                fn = re.sub(r'[\\/:*?"<>|]', "_", n or "file")
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=120) as r, open(os.path.join(d, fn), "wb") as w:
+                        w.write(r.read())
+                    print(f"  받음: {fn}", flush=True)
+                except Exception as e:
+                    print(f"  받기 실패 {fn}: {e}", flush=True)
         if a.files:
             for n, u in docs:
                 print(f"\n---- 첨부 열기: {n}", flush=True)

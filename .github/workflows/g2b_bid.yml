@@ -20,6 +20,9 @@ on:
       files:
         description: "첨부를 열어 공종 낱말이 든 줄을 찍기(true)"
         default: "true"
+      save:
+        description: "첨부 원본을 아티팩트로 올리기(true, 3일 보관 — 저장소에는 넣지 않음)"
+        default: "true"
 
 permissions:
   contents: read
@@ -41,4 +44,12 @@ jobs:
           TO: ${{ inputs.to }}
           KINDS: ${{ inputs.kinds }}
           FILES: ${{ inputs.files }}
-        run: python3 scripts/fetch_g2b_bid.py --names "$NAMES" --from "$FROM" --to "$TO" --kinds "$KINDS" $([ "$FILES" = "true" ] && echo --files)
+          SAVE: ${{ inputs.save }}
+        run: python3 scripts/fetch_g2b_bid.py --names "$NAMES" --from "$FROM" --to "$TO" --kinds "$KINDS" $([ "$FILES" = "true" ] && echo --files) $([ "$SAVE" = "true" ] && echo --save bid_files)
+      - if: ${{ inputs.save == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bid_files
+          path: bid_files
+          retention-days: 3
+          if-no-files-found: ignore

@@ -46,26 +46,36 @@ def call(op, params, key):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sgg", default="27260")
-    ap.add_argument("--targets", required=True, help="'법정동|낱말,낱말;…' — 낱말은 도로명주소·지번·건물명 가운데 하나에 들면 됨")
+    ap.add_argument("--targets", required=True, help="'법정동|낱말,낱말;…' — 낱말은 도로명주소·지번·건물명 가운데 하나에 들면 됨. 법정동 자리에 '*' 면 찾은 모든 동·리에서")
+    ap.add_argument("--emd", default="", help="군 지역 읍면 앞 세 자리(쉼표, 예 250,253,256) — 주면 리 코드(읍면×100+21~60)를 차례로 물어 리 이름을 찾음")
     a = ap.parse_args(); key = os.environ.get("DATA_GO_KR_KEY", "")
     if not key: print("DATA_GO_KR_KEY 없음"); sys.exit(2)
     want = {}
     for t in a.targets.split(";"):
         if "|" in t: d, w = t.split("|", 1); want.setdefault(d.strip(), []).extend(x.strip() for x in w.split(",") if x.strip())
     codes = {}
-    for c in range(101, 151):
-        r = call("getBrTitleInfo", {"sigunguCd": a.sgg, "bjdongCd": f"{c}00", "numOfRows": "1", "pageNo": "1"}, key)
+    cand = [f"{e}{r:02d}" for e in a.emd.split(",") if e.strip() for r in range(21, 61)] if a.emd else [f"{c}00" for c in range(101, 151)]
+    for i, bj in enumerate(cand):
+        r = call("getBrTitleInfo", {"sigunguCd": a.sgg, "bjdongCd": bj, "numOfRows": "1", "pageNo": "1"}, key)
         if r is None:
-            if c == 101: print("건축물대장 API 를 쓸 수 없음 — 활용신청 확인"); sys.exit(2)
+            if i == 0: print("건축물대장 API 를 쓸 수 없음 — 활용신청 확인"); sys.exit(2)
             continue
         n, it = r
         if not it: continue
         nm = (it[0].get("platPlc") or "").split()
-        dong = next((x for x in nm if x.endswith("동") or x.endswith("가")), "?")
-        codes[dong] = (f"{c}00", n); print(f"법정동 {c}00 = {dong} ({n}동)", flush=True)
+        dong = next((x for x in reversed(nm) if x.endswith(("동", "가", "리")) and not x[0].isdigit()), "?")
+        if a.emd: dong = next((x for x in nm if x.endswith(("읍", "면"))), "") + " " + dong
+        codes[dong.strip()] = (bj, n); print(f"법정동 {bj} = {dong.strip()} ({n}동)", flush=True)
         time.sleep(0.2)
+    jobs = []
     for dong, words in want.items():
-        if dong not in codes: print(f"\n## {dong}: 법정동코드를 못 찾음"); continue
+        if dong == "*": jobs += [(d, words) for d in codes]
+        elif dong in codes: jobs.append((dong, words))
+        else:
+            m = [d for d in codes if d.endswith(dong)]
+            if m: jobs += [(d, words) for d in m]
+            else: print(f"\n## {dong}: 법정동코드를 못 찾음")
+    for dong, words in jobs:
         bj, n = codes[dong]; print(f"\n## {dong}({bj}) 표제부 {n}건에서 {words}", flush=True)
         hits = []
         for p in range(1, n // 100 + 2):

@@ -10,6 +10,9 @@ on:
       targets:
         description: "'법정동|낱말,낱말;…'"
         default: "범어동|동대구로50길 121;매호동|천을로23길 81,233-1;범물동|진밭길 14,진밭길 112;두산동|용학로 116;만촌동|달구벌대로526길 50"
+      emd:
+        description: "군 지역 읍면 앞 세 자리(쉼표) — 달성군 250,253,256,259,262,265,268,271,274"
+        default: ""
 
 permissions:
   contents: read
@@ -24,4 +27,5 @@ jobs:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           SGG: ${{ inputs.sgg }}
           TG: ${{ inputs.targets }}
-        run: python3 scripts/fetch_bld_register.py --sgg "$SGG" --targets "$TG"
+          EMD: ${{ inputs.emd }}
+        run: python3 scripts/fetch_bld_register.py --sgg "$SGG" --targets "$TG" --emd "$EMD"

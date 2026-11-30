@@ -1,0 +1,44 @@
+name: 조달청 입찰공고 찾기(공고명 낱말 → 공고·첨부 설계서)
+
+# 운영자 지시 2026-11-30 '조달입찰했을텐데 조달청 자료 찾아보면 되잖아' — 체육시설 조성공사의 입찰 때 공개된 설계 내역서(공종별 금액)를 찾는다.
+# 저장소에 아무것도 저장하지 않고 로그만(확인용). 키 DATA_GO_KR_KEY 에 「나라장터 입찰공고정보서비스」(15129394) 활용신청이 필요.
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "공고명 낱말(쉼표)"
+        default: "진밭골 생활체육,제2구민운동장,두산레포츠"
+      from:
+        description: "시작 달 YYYY-MM"
+        default: "2021-09"
+      to:
+        description: "끝 달 YYYY-MM"
+        default: "2023-03"
+      kinds:
+        description: "공사,용역,물품"
+        default: "공사,물품"
+      files:
+        description: "첨부를 열어 공종 낱말이 든 줄을 찍기(true)"
+        default: "true"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r scripts/requirements.txt openpyxl xlrd && (sudo apt-get install -y -qq poppler-utils >/dev/null || (sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null))
+      - env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          NAMES: ${{ inputs.names }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          KINDS: ${{ inputs.kinds }}
+          FILES: ${{ inputs.files }}
+        run: python3 scripts/fetch_g2b_bid.py --names "$NAMES" --from "$FROM" --to "$TO" --kinds "$KINDS" $([ "$FILES" = "true" ] && echo --files)

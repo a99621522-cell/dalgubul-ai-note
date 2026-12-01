@@ -11,7 +11,13 @@ export type Stake = Map<string, { tax: number; est: number }>;
 const rx = (s: string) => { try { return new RegExp(s); } catch { return null; } };
 /** 과세 몫 표시 — 면적으로 정함 / 답함 / 조사 기본값(추정) / 없음 */
 function shareLabel(f: OrgFacility, U = '기관'): string {
-  if (f.confirmed?.area && typeof f.share === 'number' && !f.answers?.area) { const m = /\[[^\]]*확인\]\s*([^—]+?)(?:\s*—|$)/.exec(f.note ?? ''); return `과세 몫 ${Math.round(f.share * 1000) / 10}% <span class="vbadge ok">${esc(U)} 확인</span>${m ? ` — ${esc(m[1].trim().slice(0, 90))}` : ' — 기관이 준 면적표로 정함'}`; }
+  if (f.confirmed?.area && typeof f.share === 'number' && !f.answers?.area) {
+    /* 기관이 확인해 준 면적('[날짜 구 확인]'·'[날짜 군 확인]')과 공개 자료(건축물대장·누리집·설계 면적)로 세션이 정한 면적을 가른다(운영자 2026-12-01 '자료 요구하지 말고') */
+    const note = f.note ?? ''; const pct = Math.round(f.share * 1000) / 10;
+    const m = /\[[^\]]*(?:구|군|시|기관) 확인\]\s*([^—]+?)(?:\s*—|$)/.exec(note);
+    if (m) return `과세 몫 ${pct}% <span class="vbadge ok">${esc(U)} 확인</span> — ${esc(m[1].trim().slice(0, 90))}`;
+    return `과세 몫 ${pct}% <span class="vbadge ok">공개 자료로 정함</span> — 건축물대장·관리기관 누리집·설계 면적${/적게 잡/.test(note) ? ', 공개 자료로 셀 수 있는 만큼만(적게 잡음)' : ''}`;
+  }
   const a = f.answers?.area; if (a) return `과세 몫 ${Math.round((f.share ?? 0) * 1000) / 10}% — ${esc(a.label)}`;
   if (typeof f.share !== 'number') return '과세 몫 지정 없음(시설 전체를 한 성격으로 봄)';
   const man = Object.values(f.answers ?? {}).some(x => !x.auto); const pct = Math.round(f.share * 1000) / 10;

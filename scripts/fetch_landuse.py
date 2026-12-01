@@ -9,7 +9,7 @@
 사용: VWORLD_KEY=… python3 scripts/fetch_landuse.py --targets '다사체육공원=다사체육공원 달성군;종합스포츠파크=대구광역시 달성군 현풍읍 성하리 228-32'
   검색어가 '…리|동 번지' 꼴이면 지번 주소 검색, 아니면 장소 이름 검색(첫 결과의 지번 주소로 다시 찾음).
 """
-import argparse, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = {"User-Agent": "daitda-vat (https://vat-daitda.pages.dev)"}
 DOMAIN = os.environ.get("VWORLD_DOMAIN", "https://vat-dalseong.pages.dev")
@@ -35,6 +35,9 @@ def get1(url: str, params: dict):
                 return json.loads(t)
             except Exception:
                 return {"_text": t[:400]}
+        except urllib.error.HTTPError as e:
+            body = e.read()[:400].decode("utf-8", "replace").replace("\n", " ")
+            return {"_error": f"HTTP {e.code} {body}"}
         except Exception as e:
             last = str(e); time.sleep(3 * (i + 1))
     return {"_error": last}
@@ -155,7 +158,8 @@ if __name__ == "__main__" and os.environ.get("LANDUSE_ALT"):
 def park_std(words: str):
     k = os.environ.get("DATA_GO_KR_KEY", "")
     ws = [w for w in words.split(",") if w]
-    for url in ("https://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api", "http://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api"):
+    for url in ("https://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api", "http://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api",
+                "https://apis.data.go.kr/openapi/tn_pubr_public_cty_park_info_api"):
         rows, page, total = [], 1, None
         while True:
             j = get1(url, {"serviceKey": k, "pageNo": str(page), "numOfRows": "1000", "type": "json"})

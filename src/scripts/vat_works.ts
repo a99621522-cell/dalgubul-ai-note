@@ -71,6 +71,8 @@ export function worksCalc(lines: WLine[], area: number, wallOk = false): { eff: 
 export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = false): Works {
   /* 주차·차고지 칸을 빌려주는 것이 사업인 시설(공영차고지 등 — 사용허가·임대 과세)은 포장·주차면·차선이 그 과세사업 자체라 '무료 주차장'이 아니라 공제 */
   if (/^(use_permit|lease)$/.test(f.type)) lines = lines.map(l => l.cls === 'free' && /주차|아스콘|아스팔트|포장|차선|카스토퍼|경계석|보도/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
+  /* 무료 공용 주차장·진입로(예시 설정 parking: common)는 유료·무료 이용자가 함께 쓰는 공용 면적 — 불공제가 아니라 면적 비율(부가가치세 집행기준 40-81-6, 사례의 무료 주차장). 유료 주차장(지자체 직영 = 면세)은 그대로 불공제 */
+  if (f.parking === 'common') lines = lines.map(l => l.cls === 'free' && /주차|아스콘|아스팔트|잔디블|차선|카스토퍼|진입도로/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'common' as WCls } : l);
   const m = worksAll(); const area = m[f.name]?.area ?? (typeof f.share === 'number' ? f.share : 1); const { eff, sums } = worksCalc(lines, area, wallOk);
   const w: Works = { src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines }; m[f.name] = w; worksSave(m); return w;
 }

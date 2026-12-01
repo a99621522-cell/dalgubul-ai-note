@@ -4,6 +4,9 @@ name: 토지이용계획 찾기(브이월드, 로그만)
 on:
   workflow_dispatch:
     inputs:
+      alt:
+        description: "다른 길(공공데이터포털 NSDI·토지이음) — '이름=PNU;…' 를 넣으면 브이월드 대신 이것만"
+        default: ""
       targets:
         description: "'이름=검색어;…' (검색어가 '…리/동 번지'면 지번, 아니면 장소 이름)"
         default: "다사체육공원=다사체육공원;가창체육공원=가창체육공원;화원명곡체육공원=화원명곡체육공원;종합스포츠파크=대구광역시 달성군 현풍읍 성하리 228-32;테크노·화석=대구광역시 달성군 유가읍 상리 971;공영차고지=대구광역시 달성군 화원읍 설화리 425-5;고산구민운동장=대구광역시 수성구 매호동 233-1"
@@ -19,5 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          LANDUSE_ALT: ${{ inputs.alt }}
           TG: ${{ inputs.targets }}
         run: python3 scripts/fetch_landuse.py --targets "$TG"

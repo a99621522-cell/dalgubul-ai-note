@@ -112,5 +112,40 @@ def main():
         if not seen: print("  필지를 못 찾음")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and not os.environ.get("LANDUSE_ALT"):
     main()
+
+
+# ── 다른 길(2026-12-01 — 브이월드가 해외 IP 를 막아 502): 공공데이터포털 게이트웨이의 국토교통부 NSDI API, 토지이음 열람 화면 ──
+ALT = [
+    ("토지이용계획(공공데이터포털)", "https://apis.data.go.kr/1611000/nsdi/LandUseService/attr/getLandUseAttr", "DATA_GO_KR_KEY"),
+    ("토지특성(공공데이터포털)", "https://apis.data.go.kr/1611000/nsdi/LandCharacteristicsService/attr/getLandCharacteristics", "DATA_GO_KR_KEY"),
+    ("토지임야(공공데이터포털)", "https://apis.data.go.kr/1611000/nsdi/eios/LadfrlService/attr/getLadfrlAttr", "DATA_GO_KR_KEY"),
+]
+
+
+def alt(pnus: str):
+    for item in [x for x in pnus.split(";") if x.strip()]:
+        name, _, pnu = item.partition("="); pnu = pnu.strip()
+        print(f"\n## {name} PNU {pnu}", flush=True)
+        for lab, url, env in ALT:
+            k = os.environ.get(env, "")
+            if not k: print(f"  {lab}: 키 없음"); continue
+            p = {"serviceKey": k, "pnu": pnu, "format": "json", "numOfRows": "100", "pageNo": "1"}
+            if "LandCharacteristics" in url: p["stdrYear"] = "2025"
+            j = get1(url, p)
+            print(f"  [{lab}] {json.dumps(j, ensure_ascii=False)[:900]}", flush=True)
+        for u in (f"https://www.eum.go.kr/web/ar/lu/luLandDet.jsp?selGbn=umd&isNoScr=script&mode=search&pnu={pnu}",
+                  f"https://www.eum.go.kr/web/ar/lu/luLandDetUseGYAjax.jsp?pnu={pnu}"):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
+                    t = r.read().decode("utf-8", "replace")
+                txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t))
+                hit = [m.group(0) for m in re.finditer(r".{0,40}(공원|체육시설|체육공원|도시계획시설|용도지역|지목).{0,60}", txt)][:12]
+                print(f"  [토지이음 {u.split('/')[-1][:24]}] {len(t)}자 · " + " ‖ ".join(hit), flush=True)
+            except Exception as e:
+                print(f"  [토지이음] {e}", flush=True)
+
+
+if __name__ == "__main__" and os.environ.get("LANDUSE_ALT"):
+    alt(os.environ["LANDUSE_ALT"])

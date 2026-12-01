@@ -163,7 +163,7 @@ def park_std(words: str):
         rows, page, total = [], 1, None
         while True:
             j = get1(url, {"serviceKey": k, "pageNo": str(page), "numOfRows": "1000", "type": "json"})
-            body = ((j.get("response") or {}).get("body") or {}) if isinstance(j, dict) else {}
+            body = ((j.get("response") or j).get("body") or {}) if isinstance(j, dict) else {}
             if not body:
                 print(f"  [{url.split('//')[0]}] 응답: {json.dumps(j, ensure_ascii=False)[:500]}", flush=True); break
             it = body.get("items") or []

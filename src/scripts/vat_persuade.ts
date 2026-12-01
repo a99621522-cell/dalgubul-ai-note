@@ -25,7 +25,7 @@ export function confItems(D: Data, o: CbIn): ConfItem[] {
     if (!open) continue;
     if (type === 'sports' && (xs.some(i => i.grade === 2) || xs.some(i => /관람석|강습료/.test(i.why)))) {
       out.push({ id: `seats|${f}`, q: `${f} — 관중이 경기를 보는 관람석이 있나요?`, opts: [['no', '없음'], ['yes', '있음']], v: c.seats });
-      if (c.lessons !== 'split') out.push({ id: `lessons|${f}`, q: `${f} — 구가 직접 여는 강좌의 수강료 수입이 있나요?`, opts: [['no', '없음'], ['yes', '있음']], v: c.lessons }); }
+      if (c.lessons !== 'split') out.push({ id: `lessons|${f}`, q: `${f} — 구가 직접 여는 강좌의 수강료를 시설 이용료와 따로 받나요?`, opts: [['no', '따로 받지 않음(조례상 부가세 포함 이용료)'], ['yes', '따로 받음']], v: c.lessons }); }
     if (!seen.has(f)) { seen.add(f); out.push({ id: `sales|${f}`, q: `${f} — 이 시설 사용료를 지난 부가세 신고 때 매출로 넣었나요?`, opts: [['yes', '넣었음'], ['no', '안 넣었음']], v: c.sales }); } }
   if (iss.some(i => i.fac === '(신고서 숫자로 다시 계산)')) out.push({ id: 'apport', q: '같이 쓴 지출의 부가세를 나눌 때 매출 금액 비율로 나눴나요?(지난 신고서 뒤쪽 명세서의 3번 표)', opts: [['supply', '매출 금액 비율'], ['other', '다른 기준']], v: cf.apport });
   return out;
@@ -173,7 +173,7 @@ function scriptText(D: Data, o: CbIn, pl: Plan): string {
 function confAnswer(o: CbIn, pl: Plan, id: string): string | null { const cf = o.conf ?? {}; const fs = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.type === 'sports').map(i => i.fac))]; const all = (k: 'seats' | 'lessons' | 'sales', v: string, list: string[]) => list.length > 0 && list.every(f => cf.fac?.[f]?.[k] === v);
   const f2 = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.grade === 2).map(i => i.fac))];
   if (id === 'Q12' && all('seats', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})은 당초 신고와 같이 생활체육 대관 시설(기타 스포츠시설 운영업)로 운영하며 사용료를 과세 매출로 신고해 왔습니다. 이번 청구는 사업 구분을 바꾸지 않고 그 과세사업의 매입세액 누락분만 바로잡는 것입니다(사용료 신고 내역 붙임).`;
-  if (id === 'Q14' && all('lessons', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})에는 구가 직영하는 강좌 수강료 수입이 없고, 사용료는 시설 이용료입니다(수입 구분표 붙임).`;
+  if (id === 'Q14' && all('lessons', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})의 사용료(월회원·일일입장 등)는 조례 별표에 따라 부가가치세를 포함한 시설 이용료로 받아 과세 매출로 다룹니다. 강습반과 강사 없는 자유 이용 회원이 한 요금 체계에 섞여 있고 그 비율이 매월 달라 강좌 수강료를 따로 나누지 않았습니다(사용료 조례 별표·이용요금표 붙임). 세무서가 강습 몫을 면세로 보면 그 몫 공제 대신 매출세액을 돌려받는 쪽입니다.`;
   if (id === 'Q10' && all('sales', 'yes', f2)) return `청구한 시설(${f2.join(', ')})의 사용료는 그 기간 과세 매출로 신고하였습니다(붙임 01 3-1 업종코드, 세입 실적 대사 붙임).`;
   if (id === 'Q20' && cf.apport === 'supply') return '당초 명세서는 공급가액 비율로 나누었고, 총공급가액을 과세표준과 면세공급가액의 합으로 바로잡아 같은 식으로 다시 계산했습니다(붙임 03 2항·04 2항).';
   return null; }

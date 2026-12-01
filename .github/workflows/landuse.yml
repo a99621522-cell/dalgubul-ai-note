@@ -4,6 +4,9 @@ name: 토지이용계획 찾기(브이월드, 로그만)
 on:
   workflow_dispatch:
     inputs:
+      park:
+        description: "전국도시공원정보표준데이터 API — 찾을 낱말(쉼표, 예: 다사,가창,명곡,스포츠파크). 넣으면 이것만"
+        default: ""
       eum:
         description: "토지이음 화면으로 — '이름=PNU 또는 주소;…' (넣으면 이것만, 브라우저로 그림)"
         default: ""
@@ -23,11 +26,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - if: inputs.eum != ''
+      - if: inputs.park != ''
+        run: python3 scripts/fetch_landuse.py
+        env:
+          PARK_STD: ${{ inputs.park }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      - if: inputs.eum != '' && inputs.park == ''
         run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null && python3 scripts/eum_landuse.py "$EUM"
         env:
           EUM: ${{ inputs.eum }}
-      - if: inputs.eum == ''
+      - if: inputs.eum == '' && inputs.park == ''
         env:
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}

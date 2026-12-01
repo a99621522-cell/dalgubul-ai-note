@@ -112,7 +112,7 @@ def main():
         if not seen: print("  필지를 못 찾음")
 
 
-if __name__ == "__main__" and not os.environ.get("LANDUSE_ALT"):
+if __name__ == "__main__" and not os.environ.get("LANDUSE_ALT") and not os.environ.get("PARK_STD"):
     main()
 
 
@@ -149,3 +149,36 @@ def alt(pnus: str):
 
 if __name__ == "__main__" and os.environ.get("LANDUSE_ALT"):
     alt(os.environ["LANDUSE_ALT"])
+
+
+# ── 전국도시공원정보표준데이터(공공데이터포털 표준데이터 API) — 도시공원으로 지정된 공원만 실린다(2026-12-01) ──
+def park_std(words: str):
+    k = os.environ.get("DATA_GO_KR_KEY", "")
+    ws = [w for w in words.split(",") if w]
+    for url in ("https://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api", "http://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api"):
+        rows, page, total = [], 1, None
+        while True:
+            j = get1(url, {"serviceKey": k, "pageNo": str(page), "numOfRows": "1000", "type": "json"})
+            body = ((j.get("response") or {}).get("body") or {}) if isinstance(j, dict) else {}
+            if not body:
+                print(f"  [{url.split('//')[0]}] 응답: {json.dumps(j, ensure_ascii=False)[:500]}", flush=True); break
+            it = body.get("items") or []
+            if isinstance(it, dict): it = it.get("item") or []
+            rows += it; total = int(body.get("totalCount") or 0)
+            if page * 1000 >= total or not it: break
+            page += 1; time.sleep(0.3)
+        if not rows: continue
+        dg = [r for r in rows if "대구" in (r.get("lnmadr") or r.get("rdnmadr") or r.get("institutionNm") or "")]
+        print(f"전체 {total}곳 · 대구 {len(dg)}곳", flush=True)
+        keys = ["parkNm", "parkSe", "lnmadr", "rdnmadr", "parkAr", "appnNtfcDate", "institutionNm", "referenceDate"]
+        for r in dg:
+            nm = r.get("parkNm") or ""
+            if (r.get("parkSe") or "").startswith("체육") or any(w in nm or w in (r.get("lnmadr") or "") for w in ws):
+                print("  ", " | ".join(f"{x}={r.get(x)}" for x in keys if r.get(x)), flush=True)
+        print("  (대구 공원구분 분포)", dict(__import__("collections").Counter(r.get("parkSe") for r in dg)), flush=True)
+        return
+    print("표준데이터 API 를 쓸 수 없음")
+
+
+if __name__ == "__main__" and os.environ.get("PARK_STD"):
+    park_std(os.environ["PARK_STD"])

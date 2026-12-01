@@ -132,7 +132,7 @@ def alt(pnus: str):
         name, _, pnu = item.partition("="); pnu = pnu.strip()
         print(f"\n## {name} PNU {pnu}", flush=True)
         for lab, url, env in ALT:
-            k = os.environ.get(env, "")
+            k = urllib.parse.unquote(os.environ.get(env, ""))
             if not k: print(f"  {lab}: 키 없음"); continue
             p = {"serviceKey": k, "pnu": pnu, "format": "json", "numOfRows": "100", "pageNo": "1"}
             if "LandCharacteristics" in url: p["stdrYear"] = "2025"
@@ -156,7 +156,7 @@ if __name__ == "__main__" and os.environ.get("LANDUSE_ALT"):
 
 # ── 전국도시공원정보표준데이터(공공데이터포털 표준데이터 API) — 도시공원으로 지정된 공원만 실린다(2026-12-01) ──
 def park_std(words: str):
-    k = os.environ.get("DATA_GO_KR_KEY", "")
+    k = urllib.parse.unquote(os.environ.get("DATA_GO_KR_KEY", ""))   # 포털 '인코딩된 키'(%3D…)를 urlencode 가 한 번 더 바꾸지 않게 되돌림
     ws = [w for w in words.split(",") if w]
     for url in ("https://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api", "http://api.data.go.kr/openapi/tn_pubr_public_cty_park_info_api",
                 "https://apis.data.go.kr/openapi/tn_pubr_public_cty_park_info_api"):

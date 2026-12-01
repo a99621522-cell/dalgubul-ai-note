@@ -29,7 +29,7 @@ let cache: ContractGov[] | null = null;
 /** 국세청 사업자 상태(scripts/check_biz_status.py --save) — 계속·일반과세가 아닌 업체만 */
 let bsCache: Record<string, { s?: string; end?: string; tx?: string }> | null = null;
 function bizStatus(): Record<string, { s?: string; end?: string; tx?: string }> { if (bsCache) return bsCache; try { return (bsCache = JSON.parse(fs.readFileSync(`${DIR}/biz_status.json`, 'utf-8')).rows ?? {}); } catch { return (bsCache = {}); } }
-const stOf = (b?: { s?: string; end?: string; tx?: string }) => !b ? undefined : b.tx === '면세' ? '면세' : b.s && b.s !== '계속' ? `${b.s}${b.end ? ' ' + b.end : ''}` : b.tx || undefined;
+const stOf = (b?: { s?: string; end?: string; tx?: string }) => !b ? undefined : b.tx === '면세' || b.tx === '고유번호' ? '면세' : b.s && b.s !== '계속' ? `${b.s}${b.end ? ' ' + b.end : ''}` : b.tx || undefined;
 export function vatContractGovs(): ContractGov[] {
   if (cache) return lockGov(cache);
   if (!fs.existsSync(DIR)) return (cache = []);

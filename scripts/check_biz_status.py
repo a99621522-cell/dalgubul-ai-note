@@ -70,7 +70,7 @@ def main():
         for no, d in res.items():
             s, tx, end = d.get("b_stt") or "", d.get("tax_type") or "", d.get("end_dt") or ""
             if s == "계속사업자" and "일반과세자" in tx: continue
-            keep[no] = {k: v for k, v in (("s", s.replace("사업자", "").replace("자", "") if s else "미등록"), ("end", f"{end[:4]}-{end[4:6]}-{end[6:8]}" if len(end) == 8 else ""), ("tx", "면세" if "면세" in tx else "간이" if "간이" in tx else "")) if v}
+            keep[no] = {k: v for k, v in (("s", s.replace("사업자", "").replace("자", "") if s else "미등록"), ("end", f"{end[:4]}-{end[4:6]}-{end[6:8]}" if len(end) == 8 else ""), ("tx", "면세" if "면세" in tx else "간이" if "간이" in tx else "고유번호" if "고유번호" in tx else "")) if v}
     if a.save:
         import datetime
         old = {}

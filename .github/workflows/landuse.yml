@@ -4,6 +4,9 @@ name: 토지이용계획 찾기(브이월드, 로그만)
 on:
   workflow_dispatch:
     inputs:
+      eum:
+        description: "토지이음 화면으로 — '이름=PNU 또는 주소;…' (넣으면 이것만, 브라우저로 그림)"
+        default: ""
       alt:
         description: "다른 길(공공데이터포털 NSDI·토지이음) — '이름=PNU;…' 를 넣으면 브이월드 대신 이것만"
         default: ""
@@ -20,7 +23,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - env:
+      - if: inputs.eum != ''
+        run: pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null && python3 scripts/eum_landuse.py "$EUM"
+        env:
+          EUM: ${{ inputs.eum }}
+      - if: inputs.eum == ''
+        env:
           VWORLD_KEY: ${{ secrets.VWORLD_KEY }}
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           LANDUSE_ALT: ${{ inputs.alt }}

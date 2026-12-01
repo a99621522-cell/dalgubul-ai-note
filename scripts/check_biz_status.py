@@ -36,8 +36,15 @@ def main():
     ap.add_argument("--govs", default="dalseong,suseong")
     ap.add_argument("--since", default="2021-07", help="이 달 뒤 계약만(경정청구 기간)")
     ap.add_argument("--save", default="", help="계속·일반과세가 아닌 업체 상태를 이 JSON 에(data/vat/contracts/biz_status.json)")
+    ap.add_argument("--nos", default="", help="'이름=번호;…' — 계약 자료와 무관하게 이 번호만 조회해 로그로(저장 안 함)")
     a = ap.parse_args(); key = os.environ.get("DATA_GO_KR_KEY", "")
     if not key: print("DATA_GO_KR_KEY 없음"); sys.exit(2)
+    if a.nos:
+        pairs = [x.partition("=") for x in a.nos.split(";") if x.strip()]
+        want = {"".join(ch for ch in (no or nm) if ch.isdigit()): nm.strip() for nm, _, no in pairs}
+        for d in status([n for n in want if len(n) == 10], key):
+            print(f"  {want.get(d.get('b_no'), '')} {d.get('b_no')} | {d.get('b_stt') or '국세청에 없는 번호'} | {d.get('tax_type')} | 폐업일 {d.get('end_dt') or '-'} | 과세유형 전환일 {d.get('tax_type_change_dt') or '-'} | 단위과세 {d.get('utcc_yn') or '-'}", flush=True)
+        return
     keep = {}
     for g in [x for x in a.govs.split(",") if x]:
         rows = json.load(open(f"data/vat/contracts/{g}.json", encoding="utf-8"))["rows"]

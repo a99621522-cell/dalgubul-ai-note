@@ -10,6 +10,9 @@ on:
       since:
         description: "이 달 뒤 계약만(YYYY-MM)"
         default: "2021-07"
+      nos:
+        description: "'이름=사업자등록번호;…' — 넣으면 이 번호만 조회(로그만, 저장 안 함)"
+        default: ""
 
 permissions:
   contents: write
@@ -20,12 +23,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - env:
+      - if: inputs.nos != ''
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          NOS: ${{ inputs.nos }}
+        run: python3 scripts/check_biz_status.py --nos "$NOS"
+      - if: inputs.nos == ''
+        env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           GOVS: ${{ inputs.govs }}
           SINCE: ${{ inputs.since }}
         run: python3 scripts/check_biz_status.py --govs "$GOVS" --since "$SINCE" --save data/vat/contracts/biz_status.json
-      - run: |
+      - if: inputs.nos == ''
+        run: |
           git config user.name bot; git config user.email bot@users.noreply.github.com
           git add data/vat/contracts/biz_status.json
           git diff --cached --quiet || (git commit -m "data: 나라장터 계약 업체 사업자 상태(국세청)" && git pull --rebase -q && git push -q)

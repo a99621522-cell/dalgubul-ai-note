@@ -28,18 +28,20 @@ export type Data = {
     develop?: { land_sale: string; land_cost: string; timing: string; refund: string; housing: string; basis: Basis[] };
     entity_unit?: { summary: string; caution: string; basis: Basis[] };
     agency_contract?: { key: string; text: string }[];
+    /** 세무서 담당 조사관 설득 꾸러미(2026-11-24, docs/prompts/vat_persuade_taxoffice.md) — 질문 은행·등급·증빙 요청·사전 상담 대본 */
+    persuade?: Persuade;
     agency_exempt?: { summary: string; exclusions: string[]; caution: string; basis: Basis[]; rulings?: string[] };
     /** 겸용 시설 공사의 다섯 갈래(2026-11-05) — 과세 부분 전용 / 같이 쓰는 시설 / 면세 부분 전용 / 부지 토목 / 공공 도로·인도 */
     /** 공개 지출 자료 세부사업 유형(2026-11-05) — 사업명 낱말 짐작, 위에서부터 처음 맞는 하나 */
     biz_types?: { key: string; name: string; re: string; hint: string; low?: boolean }[];
     works?: { note: string; options: { key: CwKey; name: string; short: string; why: string; basis: Basis[]; verify?: boolean }[] };
-    penalty?: { under_report: number; no_report: number; late_pay_daily: number; late_pay_daily_old?: { until: string; rate: number }; late_pay_max_years: number; amend_relief: { months: number; rate: number }[]; late_file_relief: { months: number; rate: number }[]; invoice_late: number; list_missing: number; card_claim_after_assess?: number; card_list_missing?: number; sales_list?: { missing: number; late: number }; lease_list_missing?: number; issue?: { key: string; name: string; rate: number; note?: string }[]; issue_note?: string; manual_src?: string; note: string; basis: Basis[] };
+    penalty?: { list_missing_claim?: number; under_report: number; no_report: number; late_pay_daily: number; late_pay_daily_old?: { until: string; rate: number }; late_pay_max_years: number; amend_relief: { months: number; rate: number }[]; late_file_relief: { months: number; rate: number }[]; invoice_late: number; list_missing: number; card_claim_after_assess?: number; card_list_missing?: number; sales_list?: { missing: number; late: number }; lease_list_missing?: number; issue?: { key: string; name: string; rate: number; note?: string }[]; issue_note?: string; manual_src?: string; note: string; basis: Basis[] };
     deemed_rent?: { rates: Record<string, number>; src: string } };
   inputs: Record<'use' | 'kind' | 'proof' | 'supplier' | 'timing', Opt[]>;
   checklist: { stage: string; id: string; text: string; basis: Basis[] }[];
   revenue_items?: RevenueItem[];
   presets?: Preset[];
-  govs?: { key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: { key: string; title: string; match: string; why: string; todo?: string; area?: boolean }[]; exclude_note?: string; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } }[];   // 지자체별 특성(data/vat/govs.yml)
+  govs?: { key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; aliases?: Record<string, string[]>; focus?: { key: string; title: string; match: string; why: string; todo?: string; area?: boolean }[]; exclude_note?: string; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } }[];   // 지자체별 특성(data/vat/govs.yml)
   cases?: AuditCase[];   // 감사·권익위·경정청구 공표 사례(data/vat/cases.yml)
   orgs?: OrgNo[];   // 기관 사업자등록번호(data/vat/orgs — 나라장터 수요기관정보 또는 2차 자료, verify 면 홈택스 상태조회로 확인)
   rulings?: Ruling[];
@@ -56,7 +58,7 @@ export const LABEL: Record<Verdict, string> = { ok: '공제', split: '안분 뒤
 export const SIGNAL: Record<Verdict, string> = { ok: '초록 · 공제됩니다', split: '파랑 · 공통 — 신고 때 나눕니다', no: '빨강 · 공제 안 됩니다', none: '회색 · 부가세가 없는 지출', check: '노랑 · 확인이 필요합니다' };
 export type Input = { use: string; kind: string; proof: string; supplier: string; timing: string };
 export type Out = { v: Verdict; title: string; why: string[]; todo: string[]; basis: Basis[]; verify?: boolean; recalc?: boolean; split?: boolean };
-export const LAW: Record<string, string> = { act: '법', decree: '시행령', rule: '시행규칙', basic: '국세기본법', special: '조특법', special_decree: '조특법 시행령' };
+export const LAW: Record<string, string> = { act: '법', decree: '시행령', rule: '시행규칙', basic: '국세기본법', special: '조특법', special_decree: '조특법 시행령', waste: '폐기물관리법' };
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 export const num = (s: string | undefined | null) => { const v = Number(String(s ?? '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(v) ? v : 0; };
@@ -119,15 +121,17 @@ export type Fee = 'taxable' | 'paid_check' | 'free' | 'unknown';
 /** 수탁기관 자기 사업 시설에서 우리 기관이 수탁기관에게 받는 것 — 군 부담 지출(수선·장비)의 매입세액 공제 여부를 가른다. 초록은 사용료를 과세로 신고하고 있을 때만(세무사 평가 2차) */
 export const FEE_NAME: Record<Fee, string> = { taxable: '사용료·임대료를 받고, 그 사용료를 과세(부동산임대)로 신고하고 있다', paid_check: '사용료·임대료를 받지만 과세로 신고하는지 모름(면세로 보고 있음)', free: '받지 않는다(무상 사용허가·무상 임대)', unknown: '모름 — 위·수탁 계약·사용허가서로 확인' };
 /** track=false: '지출 기록 대상 아님'(마찰 3) — 면세 시설·수탁기관 자기 사업처럼 우리 공제와 무관한 시설. 판정이 아니라 기록 범위 표시 */
-export type OrgFacility = { id: string; type: string; name: string; run: Run; contractor_dept?: string; reg_no?: string; income: string[]; deposit: boolean; note?: string; fee?: Fee; decision?: string; kind?: OrgKind; alias?: string[]; rev?: string[]; track?: boolean; answers?: Record<string, { label: string; at: string; auto?: boolean; prev?: { type: string; run: Run; share?: number } }>; salesTaxed?: boolean; share?: number };
+/** 기관이 확인해 준 사실(예시 설정 confirmed — 면적표로 정한 과세 몫·과세 매출 신고 여부 등). 있으면 '추정'·'매출 확인' 단계를 건너뛴다 */
+export type Confirmed = { land?: boolean /* false = 토지 조성 공종(부지 정지·절토·성토·옹벽)이 섞였을 수 있어 공사 내역서로 나눠야 함(시행령 제80조) */; area?: boolean /* false = 유료·무료 구역이 섞였을 수 있어 면적을 확인해야 함 */; sales?: 'yes' | 'no'; seats?: 'yes' | 'no'; lessons?: 'yes' | 'no' | 'split' };   /* lessons 'split' = 강습(면세)·사용료(과세) 공급가액으로 과세 몫을 나눠 share 에 넣음(예시 설정 rev_split) */
+export type OrgFacility = { confirmed?: Confirmed; id: string; type: string; name: string; run: Run; contractor_dept?: string; reg_no?: string; income: string[]; deposit: boolean; note?: string; fee?: Fee; decision?: string; kind?: OrgKind; alias?: string[]; rev?: string[]; track?: boolean; answers?: Record<string, { label: string; at: string; auto?: boolean; prev?: { type: string; run: Run; share?: number } }>; salesTaxed?: boolean; share?: number; split?: { match: string; to: string }[] /* 이 시설로 붙은 건 가운데 품목·사업명이 match(정규식)에 맞으면 to(시설 이름)로 옮김 — 예: 조성공사 본공사(토지 공종 확인)·무료 구역 */; sub?: boolean; parking?: 'common' /* split 으로만 닿는 시설 — 이름 일치에 쓰지 않음 */ };
 /** 확인 질문(예시 설정 시설의 ask — docs/design/vat-minimize.md 3절): 고르면 시설 유형·운영 방식이 바뀌고 메모가 덧붙는다 */
 export type AskOpt = { label: string; patch?: { type?: string; run?: Run; note?: string; salesTaxed?: boolean; share?: number | null } };
 export type AskDef = { id: string; q: string; why?: string; opts: AskOpt[]; default?: number; group?: string; gq?: string; gyes?: number };
-export type Preset = { key: string; org: string; read: string; note: string; findings?: string[]; sources: { title: string; url: string; eff: string }[]; facilities: { name: string; type: string; op?: string; run?: string; share?: number; contractor?: string; term?: string; note?: string; alias?: string[]; ask?: AskDef[] }[] };
+export type Preset = { key: string; org: string; read: string; note: string; findings?: string[]; sources: { title: string; url: string; eff: string }[]; facilities: { name: string; type: string; op?: string; run?: string; share?: number; contractor?: string; term?: string; note?: string; alias?: string[]; ask?: AskDef[]; confirmed?: Confirmed; rev_split?: { taxable: number; exempt: number; basis: string }; split?: { match: string; to: string }[]; sub?: boolean; parking?: 'common' }[] };
 /** 세출 사업·부서 글자 → 시설 자동 귀속 규칙(붙여넣기 때 사업명·부서 열로 '어디에'를 자동으로, 담당자가 고른 결과를 배워 쌓는다 — 세무회계법인 관점 3번) */
 export type MapRule = { pat: string; fid: string; use?: UseQ };
 /** filing: 신고를 누가 하나 — self 기관이 직접(기본) / agent 세무대리인(회계사·세무사)에게 의뢰(agent_org 는 대리인 기관 이름만, 사람 이름·전화 없음). 어느 쪽이든 근거 자료는 기관이 만든다(운영자 2026-11-03) */
-export type Org = { v: 1; org: string; dept: string; unit: 'site' | 'entity'; reg_no?: string; reg_src?: string; facilities: OrgFacility[]; handover_day: number; created: string; kind?: OrgKind; parent?: string; map?: MapRule[]; filing?: 'self' | 'agent'; agent_org?: string; agent_days?: number };
+export type Org = { v: 1; preset_sig?: string; org: string; dept: string; unit: 'site' | 'entity'; reg_no?: string; reg_src?: string; facilities: OrgFacility[]; handover_day: number; created: string; kind?: OrgKind; parent?: string; map?: MapRule[]; filing?: 'self' | 'agent'; agent_org?: string; agent_days?: number };
 /** 매핑 글자 정규화 — 공백·대소문자 외에 '2026년'·'2026회계연도'·'제3차'·'(2026)' 같은 연도·차수 표시를 떼어 해마다 새 규칙이 되지 않게(세무회계법인 2차 7번) */
 const normPat = (s: string) => String(s ?? '').replace(/\(?\d{4}(년도?|회계연도)?\)?/g, '').replace(/제?\d+(차|회|기)/g, '').replace(/[\s\-_·.,()]/g, '').toLowerCase();
 /** 사업명·부서 글자에 맞는 규칙 — 사업명 정확히 → 부서 정확히 → 4자 이상 규칙이 사업명에 포함 순 */
@@ -139,30 +143,44 @@ export function matchMap(org: Org | null, biz: string, dept: string): MapRule | 
 /** 이름 일치에 쓰지 않는 시설 이름 — 세입예산서에서 불러온 수입 항목('도로'·'하천'·'공유재산' 사용료·점용료, '…수수료'·'…수입')과 임차인 이름('사회적협동조합 ○○').
  *  '도로'가 도로 공사 계약 수백 건에 붙어 과세 시설 계약으로 세던 것(2026-11-05 동구 나라장터 계약) */
 const GENERIC_FAC = /^(도로|하천|공유수면|공유재산|국유재산|기타|구유재산|군유재산|시유재산|사용료수입|주차요금수입|주차요금|시설녹지|공연|공연입장료|입장료)$/;   // '공연'(세입 '공연입장료'에서 만든 시설 이름)이 '찾아가는 문화공연' 행사 용역에 붙던 것(2026-11-18 남구)
-export const noNameMatch = (name: string) => { const n = String(name ?? '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); return !n || GENERIC_FAC.test(n.replace(/\s/g, '')) || /(점용료|수수료|수입|대부료|임대료|사용료|요금|판매|수탁료|입장료|관람료)(\s*등)?$/.test(n) || /점용료|사용료|임대료|대부료|수수료/.test(n) || /협동조합|조합\s|^\(?(주|사|재)\)/.test(n); };
-export function matchFacilityName(org: Org | null, ...texts: string[]): OrgFacility | undefined {
-  if (!org) return undefined; const norm = (x: string) => String(x ?? '').replace(/[\s()（）·,.\-_/]/g, '').toLowerCase(); const hay = norm(texts.filter(Boolean).join(' ')); if (hay.length < 2) return undefined;
+export const noNameMatch = (name: string) => { const n = String(name ?? '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); return !n || GENERIC_FAC.test(n.replace(/\s/g, '')) || /(점용료|수수료|수입|대부료|임대료|사용료|요금|판매|수탁료|입장료|관람료)(\s*등)?$/.test(n) || /점용료|사용료|임대료|대부료|수수료/.test(n) || /협동조합|조합\s|^\(?(주|사|재)\)/.test(n) || /^(국\s*[·ㆍ]?\s*공유|공유|국유)\s*재산/.test(n) || /\d+(-\d+)?\s*외\s*\d+\s*필지|\d+(-\d+)?\s*번지/.test(n); };   /* 토지 지번 이름(대부 토지)은 지출 이름 일치에 쓰지 않음 */   /* '국·공유재산' 같은 재산 일반 이름은 지출 이름 일치에 쓰지 않음(2026-11-24 수성구) */
+/* 같은 기관 설정·같은 글자는 한 번만 계산한다(2026-11-25 수성구 — 매입 27,082건을 다시 열 때 이 함수가 건마다 여러 번 불려 1~2분 멈췄다).
+   시설 낱말 준비(낱말·빈도·종류 글자)는 기관 설정의 시설 목록마다 한 번, 같은 글자 묶음의 답은 한 번 */
+const mfnCache = new WeakMap<OrgFacility[], { sig: string; m: Map<string, OrgFacility | undefined>; prep: MfnPrep }>();
+const mfnNorm = (x: string) => String(x ?? '').replace(/[\s()（）·,.\-_/]/g, '').toLowerCase();
+const mfnTok = (nm: string) => String(nm ?? '').split(/[\s()（）·,.\-_/]+/).map(t => t.toLowerCase()).filter(t => t.length >= 2 && !/^\d+$/.test(t) && !/^\d*(필지|번지|외|개소|곳)$/.test(t));   /* 숫자·'3필지' 같은 낱말은 가름에 쓰지 않는다(2026-11-25 수성구 — 대부 토지 '수성동4가 1226-18 외 3필지'가 '두산동 911-6 외 3필지' 개발부담금 용역에 붙던 것) */
+/* 가름에 못 쓰는 흔한 낱말 — '생활체육시설'·'체육센터': 별칭 '진밭골 생활체육시설'이 '에덴어린이공원 외 2개소 생활체육시설(야외운동기구)' 같은 공원 사업에 붙던 것(2026-11-24), 이 낱말은 지명(진밭골)과 함께일 때만.
+   '체육시설' — '하빈지구 체육시설'이 원오교·강창교 체육시설 계약에 붙던 것(2026-11-05). '임대' — '군유재산 임대'가 '임대주택단지간 도시계획도로'·'정수기 임대'에 붙던 것(2026-11-05 나라장터 계약) */
+const MFN_STOP = new Set(['운영', '관리', '사업', '시설', '센터', '공단', '본부', '지원', '위탁', '직영', '조리', '이용', '주민', '복지', '체육', '문화', '공원', '회관', '종합', '생활', '지역', '청사', '사무소', '사무실', '행정', '군청', '시청', '구청', '기타', '일반', '임대', '임차', '대여', '구입', '체육시설', '생활체육시설', '체육센터', '운동기구', '야외운동기구', '하천', '하천수', '시설물', '본관', '별관', '부설', '부설주차장', '유료주차장']);   /* '본관'·'부설주차장' — '수성구청 본관'이 '보건소 본관 냉난방기'에, '구청사 부설 유료주차장'이 다른 시설 부설주차장 공사에 붙던 것(2026-11-25) */
+type MfnName = { full: string; all: string[]; last: string; lastN: string; place: string[]; stem: string; okLast: boolean };
+type MfnPrep = { f: OrgFacility; names: MfnName[] }[];
+function mfnPrep(org: Org): MfnPrep {
   /* 낱말 사전: 시설 이름·별칭을 괄호·공백·가운뎃점으로 나눈 낱말(2글자 이상)이 몇 시설에 나오는지 — 3곳 이상에 나오는 낱말('달성'·'체육' 등)은 가름에 쓰지 않는다 */
-  const tokOf = (nm: string) => String(nm ?? '').split(/[\s()（）·,.\-_/]+/).map(t => t.toLowerCase()).filter(t => t.length >= 2);
-  const STOP = new Set(['운영', '관리', '사업', '시설', '센터', '공단', '본부', '지원', '위탁', '직영', '조리', '이용', '주민', '복지', '체육', '문화', '공원', '회관', '종합', '생활', '지역', '청사', '사무소', '사무실', '행정', '군청', '시청', '구청', '기타', '일반', '임대', '임차', '대여', '구입', '체육시설', '하천', '하천수', '시설물']);   /* '체육시설' — '하빈지구 체육시설'이 원오교·강창교 체육시설 계약에 붙던 것(2026-11-05) */   // '임대' — '군유재산 임대'가 '임대주택단지간 도시계획도로'·'정수기 임대'에 붙던 것(2026-11-05 나라장터 계약)   // 가름에 못 쓰는 흔한 낱말
-  const freq = new Map<string, number>(); for (const f of org.facilities) { const ts = new Set([f.name, ...(f.alias ?? [])].flatMap(tokOf)); for (const t of ts) freq.set(t, (freq.get(t) ?? 0) + 1); }
+  const freq = new Map<string, number>(); for (const f of org.facilities) { const ts = new Set([f.name, ...(f.alias ?? [])].flatMap(mfnTok)); for (const t of ts) freq.set(t, (freq.get(t) ?? 0) + 1); }
+  const ok = (t: string) => (freq.get(t) ?? 0) < 3 && !MFN_STOP.has(t) && mfnNorm(t).length >= 2;
+  return org.facilities.filter(f => !f.sub && !noNameMatch(f.name)).map(f => ({ f, names: [f.name, ...(f.alias ?? [])].map(nm => { const base = nm.replace(/\(.*$/, ''); const all = mfnTok(base); const last = all[all.length - 1] ?? ''; return { full: mfnNorm(base), all, last, lastN: mfnNorm(last), place: [...new Set(all.slice(0, -1))].filter(ok), stem: last.length >= 4 ? mfnNorm(last.slice(-3)) : '', okLast: !!last && ok(last) }; }) }));
+}
+export function matchFacilityName(org: Org | null, ...texts: string[]): OrgFacility | undefined {
+  if (!org) return undefined; let c = mfnCache.get(org.facilities); const sig = `${org.facilities.length}:${org.facilities.reduce((n, f) => n + f.name.length * 31 + (f.alias ?? []).reduce((m, x) => m + x.length, 0), 0)}`;   /* 시설 이름·별칭이 바뀌면 다시 준비 */
+  if (!c || c.sig !== sig) { c = { sig, m: new Map(), prep: mfnPrep(org) }; mfnCache.set(org.facilities, c); }
+  const key = texts.map(t => String(t ?? '')).join('\u0004'); if (c.m.has(key)) return c.m.get(key); const r = matchFacilityName0(c.prep, texts); c.m.set(key, r); return r; }
+/** 시설 이름 일치 — 이름·별칭 전체가 들어 있거나, 낱말 일치는 시설 종류가 맞을 때만(2026-11-04 — 3년치 공개 지출에서 '비슬산 자연휴양림'이 '비슬산 참꽃 문화제'·'비슬산 유스호스텔 관리' 같은 다른 사업 7개에 붙음):
+ *  시설 이름의 마지막 낱말(종류: 자연휴양림·파크골프장·유스호스텔)이 있거나, 앞 낱말(지명) + 종류 글자(마지막 낱말 끝 3글자, 예: 휴양림)가 함께 있어야 한다.
+ *  지명만 둘('화원 동산')은 붙이지 않는다. 마지막 낱말이 흔한 낱말('센터')이면 가를 낱말 둘이 있어야. 낱말이 하나뿐인 이름은 그 하나로 */
+function matchFacilityName0(prep: MfnPrep, texts: string[]): OrgFacility | undefined {
+  const hay = mfnNorm(texts.filter(Boolean).join(' ')); if (hay.length < 2) return undefined;
+  const has = (t: string) => hay.includes(mfnNorm(t));
+  const road = (w: string) => new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(도로|진입로|길|교량|교)').test(hay);   // '휴양림도로 확포장'·'휴양림길 인도' — 시설로 가는 도로 공사는 시설 지출이 아니다
   let best: OrgFacility | undefined, bl = 0;
-  for (const f of org.facilities) {
-    if (noNameMatch(f.name)) continue;
-    for (const nm of [f.name, ...(f.alias ?? [])]) { const n = norm(nm.replace(/\(.*$/, '')); if (n.length >= 2 && hay.includes(n) && n.length > bl) { bl = n.length; best = f; } }
-    /* 낱말 일치는 시설 종류가 맞을 때만(2026-11-04 — 3년치 공개 지출에서 '비슬산 자연휴양림'이 '비슬산 참꽃 문화제'·'비슬산 유스호스텔 관리' 같은 다른 사업 7개에 붙음):
-       시설 이름의 마지막 낱말(종류: 자연휴양림·파크골프장·유스호스텔)이 있거나, 앞 낱말(지명) + 종류 글자(마지막 낱말 끝 3글자, 예: 휴양림)가 함께 있어야 한다.
-       지명만 둘('화원 동산')은 붙이지 않는다. 마지막 낱말이 흔한 낱말('센터')이면 가를 낱말 둘이 있어야. 낱말이 하나뿐인 이름은 그 하나로 */
-    for (const nm of [f.name, ...(f.alias ?? [])]) {
-      const all = tokOf(nm.replace(/\(.*$/, '')); if (!all.length) continue; const ok = (t: string) => (freq.get(t) ?? 0) < 3 && !STOP.has(t) && norm(t).length >= 2;
-      const last = all[all.length - 1], place = [...new Set(all.slice(0, -1))].filter(ok); const has = (t: string) => hay.includes(norm(t));
-      const stem = last.length >= 4 ? norm(last.slice(-3)) : ''; let n = 0;
-      const road = (w: string) => new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(도로|진입로|길|교량|교)').test(hay);   // '휴양림도로 확포장'·'휴양림길 인도' — 시설로 가는 도로 공사는 시설 지출이 아니다
-      if (all.length === 1) { if (ok(last) && has(last) && !road(norm(last))) n = norm(last).length; }
-      else if (ok(last) && has(last) && !road(norm(last))) n = norm(last).length + place.filter(has).reduce((a, t) => a + norm(t).length, 0);
-      else if (stem && hay.includes(stem) && !road(stem) && place.some(has)) n = stem.length + place.filter(has).reduce((a, t) => a + norm(t).length, 0);
-      else if (all.some(t => norm(t) === hay)) n = hay.length;   // 입력 전체가 시설 이름의 한 낱말과 같을 때(매출 붙여넣기에 '테크노폴리스'만 적음)
-      else if (!ok(last) && place.filter(has).length >= 2) n = place.filter(has).reduce((a, t) => a + norm(t).length, 0);
+  for (const { f, names } of prep) {
+    for (const x of names) if (x.full.length >= 2 && x.full.length > bl && hay.includes(x.full)) { bl = x.full.length; best = f; }
+    for (const x of names) {
+      if (!x.all.length) continue; let n = 0; const placeLen = () => x.place.filter(has).reduce((a, t) => a + mfnNorm(t).length, 0);
+      if (x.all.length === 1) { if (x.okLast && hay.includes(x.lastN) && !road(x.lastN)) n = x.lastN.length; }
+      else if (x.okLast && hay.includes(x.lastN) && !road(x.lastN)) n = x.lastN.length + placeLen();
+      else if (x.stem && hay.includes(x.stem) && !road(x.stem) && x.place.some(has)) n = x.stem.length + placeLen();
+      else if (x.all.some(t => mfnNorm(t) === hay)) n = hay.length;   // 입력 전체가 시설 이름의 한 낱말과 같을 때(매출 붙여넣기에 '테크노폴리스'만 적음)
+      else if (!x.okLast && x.place.filter(has).length >= 2) n = placeLen();
       if (n > bl) { bl = n; best = f; }
     }
   }
@@ -329,6 +347,7 @@ export function parseDateCell(v: string): string { const s = (v ?? '').trim(); c
 /** 머리글 낱말로 열 짐작(홈택스 전자세금계산서 목록·사업용신용카드 매입내역·카드사 이용내역·엑셀 장부 공통). `pri` 가 있으면 그 낱말이 든 열을 먼저 찾고, 없을 때 `re` 로 찾는다 — 홈택스 매입 목록은 '비고'(19열)가 '품목명'(22열)보다 앞이라 품목이 비고로 잡히던 것(2026-11-03 실제 홈택스 엑셀 배치로 시험) */
 export const COL_GUESS: { key: string; name: string; re: RegExp; pri?: RegExp }[] = [
   { key: 'date', name: '날짜', re: /작성일|거래일|발급일|승인일|이용일|일자|날짜|date/i },
+  { key: 'apno', name: '승인번호(전자세금계산서)', re: /승인번호|전자세금계산서일련번호|세금계산서일련번호|^일련번호$/ },   // 앞 8자리 = 작성일자 — 과세기간은 작성일자로(세무서 담당 관점 검토 2026-11-24: 지출일 기준이면 12월 발급·1월 지급 건이 엇갈림)
   { key: 'desc', name: '내용(품목)', re: /품목|내용|적요|품명|비고|메모|사용처/, pri: /품목명|품명|^내용$|적요/ },
   { key: 'kind', name: '분류(세금계산서·계산서)', re: /전자세금계산서분류|^분류$|계산서분류/ },   // 홈택스 목록의 '계산서'(면세) 행은 매입세액이 없다
   { key: 'deduct', name: '공제여부(홈택스 카드)', re: /공제여부|부가세공제|공제구분/ },   // 사업용신용카드 매입내역의 '공제여부 결정'(공제/불공제) — 간이·면세 공급자는 당연불공제
@@ -428,6 +447,8 @@ export function earlyRefundSchedule(startMonth: string, endMonth: string, every:
     out.push({ from: toM(i), to: toM(j), fileDue: ymd(fileDue), refundBy: ymd(refundBy), quarterDue: ymd(qd) }); i = j + 1; }
   return out;
 }
+export type PersuadeQ = { id: string; step: number; files: string; q: string; why: string; basis: string; evid: string; app: string; need: string; req: string; fallback: string; answer: string };
+export type Persuade = { verified: string; law_note: string; steps: string[]; grades: { g: 1 | 2 | 3 | 4; name: string; plain: string; how: string }[]; questions: PersuadeQ[]; requests: { key: string; dept: string; docs: string; why: string }[]; script: string[]; disclose_none: string };
 /** 가산세 어림(국세기본법 제47조의2·제47조의3·제47조의4·제48조, 부정행위 아님): 과소(또는 무)신고 세액, 법정신고기한, 수정신고·납부일 → 신고 가산세(감면 뒤)·납부지연 가산세 */
 export function penaltyCalc(D: Data | null, p: { tax: number; due: string; payDate: string; kind: 'under' | 'none' }) {
   const R = D?.rules.penalty; const rateFile = p.kind === 'none' ? (R?.no_report ?? 0.2) : (R?.under_report ?? 0.1); const daily = R?.late_pay_daily ?? 0.00022; const maxY = R?.late_pay_max_years ?? 5;

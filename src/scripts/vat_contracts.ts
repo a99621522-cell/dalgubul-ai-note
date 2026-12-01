@@ -5,7 +5,7 @@
 import { matchMap, matchFacilityName, facilityStatus, bizType, bizTypeRank, claimPeriod, guessCw, type Data, type Org } from './vat_rules';
 
 export type GovMeta = { key: string; name: string; contracts?: { from: string; to: string; rows: number; fetched: string } | null };
-export type Ctr = { k: '공사' | '용역' | '물품'; no: string; nm: string; inst: string; dept: string; dmn: string[]; date: string; tot: number; amt: number; mth: string; lng: string; cls: string; corps: { nm: string; no: string; sh?: string }[]; url: string; fin?: string };
+export type Ctr = { k: '공사' | '용역' | '물품'; no: string; nm: string; inst: string; dept: string; dmn: string[]; date: string; tot: number; amt: number; mth: string; lng: string; cls: string; corps: { nm: string; no: string; sh?: string; st?: string }[]; url: string; fin?: string };
 export type CGov = { key: string; name: string; fetched: string; from: string; to: string; rows: Ctr[] };
 type Asg = { fid: string; use: 'this' | 'multi' | 'admin'; cw?: string };
 export type CtrAsg = { a: Asg | undefined; how: '지정' | '자동' | ''; via?: '지정' | '매핑표' | '이름' };
@@ -16,6 +16,11 @@ const cache = new Map<string, Promise<CGov | null>>();
 export const loadContracts = (gov: string) => { if (!cache.has(gov)) cache.set(gov, fetch(`/vat-expense/contracts-${gov}.json`).then(r => r.ok ? r.json() as Promise<CGov> : null).catch(() => null)); return cache.get(gov)!; };
 const pubAsg = (): Record<string, Asg> => { try { const j = JSON.parse(localStorage.getItem('vat-pub-v1') || 'null'); return j?.asg ?? {}; } catch { return {}; } };
 /** 이 기관의 지자체 키 — 공개 지출 자료 탭에서 고른 것 > 기관 선택 때 고른 것 > 기관 이름 */
+/** 계약 업체 사업자 상태(번호 → '폐업 YYYY-MM-DD'·'휴업'·'면세'·'간이') — 「확인할 것」에 폐업일 뒤 작성 세금계산서를 띄우는 데 */
+export async function bizStatusOf(org: Org | null): Promise<Record<string, string>> {
+  const gov = await govOf(org); if (!gov?.contracts) return {}; const cg = await loadContracts(gov.key); const m: Record<string, string> = {};
+  for (const c of cg?.rows ?? []) for (const p of c.corps) if (p.st && /^\d{10}$/.test(p.no)) m[p.no] = p.st; return m;
+}
 export async function govOf(org: Org | null): Promise<GovMeta | undefined> {
   const metas = await govMetas(); let g = '';
   try { g = JSON.parse(localStorage.getItem('vat-pub-v1') || 'null')?.gov || localStorage.getItem('vat-gov') || ''; } catch { /* */ }
@@ -33,7 +38,7 @@ export function ctrAssign(org: Org | null, c: Ctr, asg = pubAsg()): CtrAsg {
 export const ctrPeriod = (c: Ctr) => claimPeriod(c.date)?.key ?? '';
 /** 금차 계약금액 먼저 — 장기계속·계속비는 총계약금액이 차수 계약마다 되풀이되어 더하면 몇 배가 된다(2026-11-05 달성군) */
 export const ctrMoney = (c: Ctr) => c.amt || c.tot;
-export type CtrCtx = { gov: GovMeta; cg: CGov; rows: { ck: string; span: string; c: Ctr; p: string; a: Asg | undefined; how: CtrAsg['how']; via?: CtrAsg['via']; cw?: string; taxable: boolean; likely: boolean; est: number }[]; biz: Map<string, { a: Asg; nm: string; n: number }> };
+export type CtrCtx = { gov: GovMeta; cg: CGov; rows: { ck: string; span: string; c: Ctr; p: string; a: Asg | undefined; how: CtrAsg['how']; via?: CtrAsg['via']; cw?: string; taxable: boolean; likely: boolean; est: number }[]; biz: Map<string, { a: Asg; nm: string; nms: string[]; n: number }> };
 /** 공사·용역의 세액 어림을 계약일 ~ 끝나는 날(fin) 사이 과세기간(1~6월·7~12월)에 날수대로 나눈다 — 기성·준공 세금계산서가 기간 내내 나오므로(2026-11-05 달성군 교육문화복지센터 건립공사 641일이 계약일 기간 하나로 몰려 경정청구 기한 밖으로 빠지던 것) */
 function spread(date: string, fin: string | undefined, est: number): { p: string; est: number }[] {
   const p0 = claimPeriod(date)?.key ?? ''; if (!fin || fin <= date) return [{ p: p0, est }];
@@ -49,12 +54,27 @@ export async function contractsCtx(D: Data, org: Org | null): Promise<CtrCtx | n
   const rows = cg.rows.map(c => { const { a, how, via } = ctrAssign(org, c, asg); const f = a && org ? org.facilities.find(x => x.id === a.fid) : undefined; const fs = f ? facilityStatus(D, f) : undefined;
     /* 공사 갈래가 도로·부지 토목이면(고른 값 > 짐작) 공제 없음으로 본다 — '파크골프장 진입도로 개설공사'·'임대주택단지간 도시계획도로' */
     const cw = c.k === '공사' ? (a?.cw || guessCw(c.nm)) : undefined; const gc = guessCw(c.nm); const zero = cw === 'c_road' || cw === 'c_land' || cw === 'c_exempt' || (c.k !== '공사' && gc === 'c_road');   /* 도로 확장 타당성·설계 용역도 시설 지출이 아니다 */
-    const taxable = !!a && !zero && (a.fid === 'admin' || a.use !== 'this' || fs === 'taxable' || fs === 'check' || (fs === 'exempt' && typeof f?.share === 'number' && f.share > 0)); const likely = !a && !zero && bizTypeRank(bizType(D, c.nm)) === 0;
-    const sh = f && typeof f.share === 'number' && a?.use === 'this' ? f.share : 1; const est = Math.floor(ctrMoney(c) * 10 / 110 * (taxable ? sh : 1)); const parts = spread(c.date, c.fin, est); const span = parts.length > 1 ? `${parts[0].p}~${parts[parts.length - 1].p}` : '';
+    const exemptCorp = c.corps.length > 0 && c.corps.every(p => p.st === '면세');   /* 면세사업자는 계산서만 — 매입세액 없음(국세청 상태조회, 2026-12-01) */
+    const taxable = !!a && !zero && !exemptCorp && (a.fid === 'admin' || a.use !== 'this' || fs === 'taxable' || fs === 'check' || (fs === 'exempt' && typeof f?.share === 'number' && f.share > 0)); const likely = !a && !zero && bizTypeRank(bizType(D, c.nm)) === 0;
+    const sh = f && typeof f.share === 'number' && a?.use === 'this' ? f.share : 1; const est = exemptCorp ? 0 : Math.floor(ctrMoney(c) * 10 / 110 * (taxable ? sh : 1)); const parts = spread(c.date, c.fin, est); const span = parts.length > 1 ? `${parts[0].p}~${parts[parts.length - 1].p}` : '';
     return parts.map(x => ({ ck: ctrKey(c), span, c, p: x.p, a, how, via, cw, taxable, likely, est: x.est })); }).flat();
   /* 업체 등록번호 → 시설: 그 업체의 시설이 붙은 계약이 모두 같은 시설일 때만(여러 시설과 계약한 업체는 사람이 고른다) */
-  const by = new Map<string, { a: Asg; nm: string; n: number; bad: boolean }>();
-  const seenCk = new Set<string>(); for (const r of rows) { if (!r.a || r.a.fid === 'none' || seenCk.has(r.ck)) continue; seenCk.add(r.ck); for (const p of r.c.corps) { if (!/^\d{10}$/.test(p.no)) continue; const cur = by.get(p.no); if (!cur) by.set(p.no, { a: r.a, nm: r.c.nm, n: 1, bad: false }); else { cur.n++; if (cur.a.fid !== r.a.fid || cur.a.use !== r.a.use) cur.bad = true; } } }
-  const biz = new Map<string, { a: Asg; nm: string; n: number }>(); for (const [k, v] of by) if (!v.bad) biz.set(k, { a: v.a, nm: v.nm, n: v.n });
+  const by = new Map<string, { a: Asg; nm: string; nms: string[]; n: number; bad: boolean }>();
+  const seenCk = new Set<string>(); for (const r of rows) { if (!r.a || r.a.fid === 'none' || seenCk.has(r.ck)) continue; seenCk.add(r.ck); for (const p of r.c.corps) { if (!/^\d{10}$/.test(p.no)) continue; const cur = by.get(p.no); if (!cur) by.set(p.no, { a: r.a, nm: r.c.nm, nms: [r.c.nm], n: 1, bad: false }); else { cur.n++; cur.nms.push(r.c.nm); if (cur.a.fid !== r.a.fid || cur.a.use !== r.a.use) cur.bad = true; } } }
+  const biz = new Map<string, { a: Asg; nm: string; nms: string[]; n: number }>(); for (const [k, v] of by) if (!v.bad) biz.set(k, { a: v.a, nm: v.nm, nms: v.nms, n: v.n });
   return { gov, cg, rows, biz };
+}
+/** 업체 번호로 그 업체의 계약 시설에 붙여도 되는 품목인가 — 같은 업체가 여러 사업을 하므로(2026-11-24 수성구청 실물: 한 시설과만 계약이 이어진 업체의
+ *  다른 사업 세금계산서 — 공원 야외운동기구·열대온실 조경·LED 교체 — 가 그 시설로 붙던 것) ① 품목에 낱말이 없으면('공사대금'·'기성금') 붙이고
+ *  ② 낱말이 있으면 그 낱말의 2/3 이상이 그 업체 계약 이름에 있고, 계약 이름에 없는 장소 낱말(○○경로당·○○공원·○○아파트·등산로 등)이 없을 때만 붙인다 */
+const GENERIC = /^(공사|용역|물품|구입|구매|설치|지출|준공금|선금|선급금|기성금|기성|완납금|완수금|잔금|대금|시행|노무비|및|외|조달|부품|교체|수리|보수|유지보수|유지관리|관리|운영|위탁|사업|계약|비용|공사비|용역비|물품대금|공사대금|용역대금|기타|일반|매입|품목|월분|년도|상반기|하반기)$/;
+const PLACE = /(경로당|공원|아파트|단지|등산로|마을|학교|청사|센터|도서관|주차장|운동장|체육관|복지관|회관|수련관|시장|하천|저수지|통학로|산|봉|지|동|로|길)$/;
+const toksOf = (x: string) => String(x ?? '').split(/[^가-힣A-Za-z]+/).map(t => t.replace(/(공사|용역|지출|구입|설치|대금)$/, '')).filter(t => t.length >= 2 && !GENERIC.test(t));
+export function genericItem(desc: string): boolean { return toksOf(desc).length === 0; }
+export function supplierFits(desc: string, nms: string[]): boolean {
+  const toks = toksOf(desc); if (!toks.length) return true;
+  const names = nms.join(' '); const nt = toksOf(names); const covered = toks.filter(t => names.includes(t) || nt.some(n => t.includes(n))).length;
+  const foreign = toks.some(t => t.length >= 3 && PLACE.test(t) && !names.includes(t));
+  /* 낱말 하나만 겹치면('CCTV'·'방제') 다른 사업일 수 있어 품목 낱말의 2/3 이상이 계약 이름에 있어야 — 수성구청 실물: '어린이보호구역 불법주정차 CCTV' 가 수성못 CCTV 계약 업체라 붙던 것 */
+  return covered * 3 >= toks.length * 2 && !foreign;
 }

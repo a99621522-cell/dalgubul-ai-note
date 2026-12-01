@@ -86,7 +86,7 @@ export function diagnose(x: DiagIn): Diag {
 }
 
 /* 실제 사례(data/vat/cases.yml mistakes) — 같은 잘못을 겪은 지자체의 경정청구·권익위·감사 지적. 이 기간 시설 유형과 겹치는 사례 먼저, 그다음 최근 순 */
-const MKEY: Record<string, string> = { excluded: 'missing', nofile: 'nofile', missing: 'missing', 'taxable-as-exempt': 'taxable-as-exempt', 'no-apportion': 'no-apportion', cashout: 'cashout' };
+const MKEY: Record<string, string> = { 'late-invoice': 'missing', excluded: 'missing', nofile: 'nofile', missing: 'missing', 'taxable-as-exempt': 'taxable-as-exempt', 'no-apportion': 'no-apportion', cashout: 'cashout' };
 export function casesFor(D: Data, key: string, types: string[] = [], n = 3): AuditCase[] {
   const mk = MKEY[key]; if (!mk) return [];
   return (D.cases ?? []).filter(c => c.mistakes?.includes(mk)).map(c => ({ c, o: c.keys.filter(k => types.includes(k)).length })).sort((a, b) => b.o - a.o || String(b.c.date).localeCompare(String(a.c.date))).slice(0, n).map(x => x.c);
@@ -167,9 +167,13 @@ export function filedChecks(D: Data, docs: FiledDocLite[], taxableFacs: string[]
     }
     const R = d.nd?.reasons ?? {}; const t = (n: number) => R[n]?.tax ?? 0;
     if (t(5) > 0) { o.upto += t(5); o.findings.push({ key: 'taxable-as-exempt', title: `${tag} — '⑤ 면세사업등 관련' 불공제 ${fmt(t(5))}원 확인`, what: `면세사업 관련으로 ${R[5]?.n ? `세금계산서 ${R[5].n}장, ` : ''}세액 ${fmt(t(5))}원을 불공제했습니다. 이 가운데 사용료를 받는 과세 시설(${taxableFacs.length ? taxableFacs.slice(0, 5).join('·') + (taxableFacs.length > 5 ? ' 등' : '') : '체육센터·임대 건물·휴양림 등'})의 신축·수선·운영 지출이 있으면 그만큼 공제 대상입니다 — 다른 지자체 환급의 대부분이 이 경우입니다.`, how: `홈택스에서 이 과세기간 매입 세금계산서 목록(엑셀)을 받아 ③에 올리면 어느 공급자·시설의 세액인지 가려 확정 금액이 나옵니다. 과세 시설 지출이면 (17)에서 (18)로 옮겨 경정청구합니다.`, effect: t(5), effectNote: '최대 — 과세 시설 지출만큼', basis: [B('act', '제38조'), B('act', '제39조'), B('basic', '제45조의2')] }); }
-    if (t(1) > 0) { o.upto += t(1); o.findings.push({ key: 'missing', title: `${tag} — '① 필요적 기재사항 누락 등' 불공제 ${fmt(t(1))}원 확인`, what: `세금계산서를 늦게 받았거나 기재사항이 빠져 ${fmt(t(1))}원을 불공제했습니다. 확정신고기한 다음 날부터 1년 안에 받은 것(시행령 제75조 제7호)이나 수정세금계산서로 고친 것은 공제됩니다.`, how: '그 세금계산서의 작성일자·발급일자를 보고, 기한 안이거나 수정세금계산서를 받으면 경정청구에 넣습니다.', effect: t(1), effectNote: '최대 — 요건을 갖춘 것만', basis: [B('act', '제39조'), B('decree', '제75조'), B('decree', '제70조')] }); }
+    if (t(1) > 0) { o.upto += t(1); o.findings.push({ key: 'late-invoice', title: `${tag} — '① 필요적 기재사항 누락 등' 불공제 ${fmt(t(1))}원 확인`, what: `세금계산서를 늦게 받았거나 기재사항이 빠져 ${fmt(t(1))}원을 불공제했습니다. 확정신고기한 다음 날부터 1년 안에 받은 것(시행령 제75조 제7호)이나 수정세금계산서로 고친 것은 공제됩니다.`, how: '그 세금계산서의 작성일자·발급일자를 보고, 기한 안이거나 수정세금계산서를 받으면 경정청구에 넣습니다.', effect: t(1), effectNote: '최대 — 요건을 갖춘 것만', basis: [B('act', '제39조'), B('decree', '제75조'), B('decree', '제70조')] }); }
     if (t(7) > 0) { o.upto += t(7); o.findings.push({ key: 'prereg', title: `${tag} — '⑦ 사업자등록 전 매입세액' 불공제 ${fmt(t(7))}원 확인`, what: `사업자등록 전 매입세액 ${fmt(t(7))}원을 불공제했습니다. 공급시기가 속한 과세기간이 끝난 뒤 20일 안에 등록을 신청했으면 그 기간 매입세액은 공제됩니다.`, how: '시설(사업장)의 사업자등록 신청일과 세금계산서 작성일을 견줘, 요건 안이면 경정청구에 넣습니다.', effect: t(7), effectNote: '최대 — 등록 신청일 요건 안의 것만', basis: [B('act', '제39조')] }); }
-    if ((d.cells[1]?.tax ?? 0) + (d.cells[3]?.tax ?? 0) + (d.cells[4]?.tax ?? 0) > 0 && (c18 ?? 0) === 0) o.findings.push({ key: 'taxable-as-exempt', title: `${tag} — 과세 매출은 있는데 공제받은 매입세액이 0`, what: `과세 매출세액을 신고했는데 공제받은 매입세액 (18)이 0원입니다. 과세 시설의 운영·수선 지출 세금계산서가 하나도 신고에 들어가지 않았을 수 있습니다.`, how: '그 과세 시설의 지출 세금계산서(홈택스 매입 목록)를 ③에 올리면 공제 대상이 계산됩니다.', effect: null, effectNote: '목록을 올리면 계산', basis: [B('act', '제38조')] });
+    /* 매입세액 전부(거의 전부)를 '② 사업과 직접 관련 없는 지출'로 불공제했는데 과세 매출이 있는 신고(2026-11-24 수성구청 실물: 20개 신고 모두 (16) = (17) = ②) —
+       고유사무 지출은 공제 대상이 아니지만, 과세 시설 전용 지출은 공제(법 제38조)·같이 쓴 지출은 안분(영 제81조) 대상이라 ② 하나로 묶을 수 없다. 금액은 매입 목록을 시설별로 나눠야 나온다 */
+    const salesTax = (d.cells[1]?.tax ?? 0) + (d.cells[3]?.tax ?? 0) + (d.cells[4]?.tax ?? 0), allUnrelated = salesTax > 0 && t(2) > 0 && c16 !== null && c16 > 0 && t(2) >= c16 * 0.9;
+    if (allUnrelated) o.findings.push({ key: 'taxable-as-exempt', title: `${tag} — 매입세액 ${fmt(t(2))}원을 모두 '② 사업과 직접 관련 없는 지출'로 불공제`, what: `받은 세금계산서 매입세액 (16) ${fmt(c16!)}원 가운데 ${fmt(t(2))}원을 사업과 직접 관련 없는 지출(부가가치세법 제39조 제1항 제4호)로 불공제하고, 공제받은 매입세액 (18)은 ${fmt(c18 ?? 0)}원입니다. 그런데 같은 신고서에 과세 매출세액 ${fmt(salesTax)}원을 냈습니다 — 사용료를 과세로 신고한 시설(체육시설·임대 등)의 공사·관리·운영비 매입세액은 공제 대상이고(제38조), 과세 시설과 행정이 같이 쓴 지출은 나눠 공제합니다(시행령 제81조). 행정(고유사무) 지출만 ②·⑤로 불공제합니다.`, how: '같은 기간 매입 세금계산서(홈택스 목록 또는 e호조 지출 내역 엑셀)를 ③에 올리면 과세 시설 몫이 건별로 계산됩니다. 경정청구 때는 그 몫을 (17)에서 빼 (18)로 옮기고, 불공제 명세서의 ② 금액을 고칩니다.', effect: null, effectNote: '매입 목록을 올리면 계산', basis: [B('act', '제38조'), B('act', '제39조'), B('decree', '제81조')] });
+    else if (salesTax > 0 && (c18 ?? 0) === 0) o.findings.push({ key: 'taxable-as-exempt', title: `${tag} — 과세 매출은 있는데 공제받은 매입세액이 0`, what: `과세 매출세액을 신고했는데 공제받은 매입세액 (18)이 0원입니다. 과세 시설의 운영·수선 지출 세금계산서가 하나도 신고에 들어가지 않았을 수 있습니다.`, how: '그 과세 시설의 지출 세금계산서(홈택스 매입 목록)를 ③에 올리면 공제 대상이 계산됩니다.', effect: null, effectNote: '목록을 올리면 계산', basis: [B('act', '제38조')] });
     if ((c17 ?? 0) > 0 && !d.nd) o.findings.push({ key: 'nd-missing', title: `${tag} — 불공제 명세서가 없음`, what: `(17) 공제받지 못할 매입세액 ${fmt(c17!)}원의 사유(면세사업 관련·안분 등)가 보이지 않습니다.`, how: '신고서와 함께 낸 「공제받지못할매입세액명세서」 PDF 도 ②에 올리면 사유별로 다시 계산합니다.', effect: null, effectNote: '명세서를 올리면 계산', basis: [B('decree', '제81조')] });
     /* 매출 쪽 — 과세표준 명세에 면세 시설 수입으로 보이는 업종이 있으면(낸 매출세액 최대, 그 시설 매입세액 공제분은 빠짐 — 순효과) */
     for (const b of d.base ?? []) { const t = SALES_KW.find(x => x.re.test(b.label)); const fr = t && D.facilities.find(x => x.key === t.type); if (!t || fr?.status !== 'exempt') continue; const tax = Math.floor(b.amt / 10); o.upto += tax;
@@ -201,6 +205,12 @@ export function filedChecks(D: Data, docs: FiledDocLite[], taxableFacs: string[]
 const SALES_KW: { re: RegExp; type: string; what: string }[] = [
   { re: /주차/, type: 'parking', what: '공영주차장' }, { re: /농기계|농업용\s*기계|농업기계/, type: 'equip_rent', what: '농기계 임대' },
   { re: /체육공원|공원\s*운영/, type: 'park_sports', what: '체육공원 운동시설' }, { re: /종량제|폐기물/, type: 'waste_bag', what: '종량제 봉투·폐기물 처리' }, { re: /상수도|하수도|수도/, type: 'water', what: '상·하수도' }];
+/** 올린 신고서 과세표준 명세에 나온 면세 시설 유형(SALES_KW 가 아는 것만). 명세 줄을 하나도 못 읽었으면 null(모름).
+ *  2026-11-24 운영자 '종량제 봉투는 법적으로 검토해서 반영' — 명세에 그 업종이 없으면 '과세 매출에 넣어 신고했나'를 묻지 않는다 */
+export function baseTypes(docs: { base?: { label: string }[] }[]): { seen: Set<string>; known: Set<string> } | null {
+  const rows = docs.flatMap(d => d.base ?? []); if (!rows.length) return null;
+  const seen = new Set<string>(); for (const b of rows) for (const x of SALES_KW) if (x.re.test(b.label)) seen.add(x.type);
+  return { seen, known: new Set(SALES_KW.map(x => x.type)) }; }
 /** 대상 기간 가운데 신고서가 없는 과세기간 — docs 가 하나라도 있을 때만 */
 export function missingPeriods(docs: FiledDocLite[], win: string[]): Map<string, FiledCheck> {
   const out = new Map<string, FiledCheck>(); if (!docs.length) return out; const has = new Set(docs.map(d => `${d.year}-${d.half}`));
@@ -234,7 +244,8 @@ export const PLAIN: Record<string, { t: string; todo: string }> = {
   'settle': { t: '반년 끝(확정신고)에 다시 맞추는 계산을 틀려, 부가세를 덜 받았어요', todo: '「고친 신고서」 값을 홈택스 경정청구 화면에 옮겨 적으면 됩니다. 다른 자료는 필요 없어요.' },
   'settle-check': { t: '분기 신고 때 나눈 부가세를 반년 끝에 다시 맞췄는지 보이지 않아요', todo: '그 기간 확정신고 때 함께 낸 「공제받지 못할 매입세액 명세서」 PDF 를 홈택스에서 받아 같은 칸에 놓아 주세요.' },
   'taxable-as-exempt': { t: '돈을 받는 시설(체육관·주차장·임대 등)에 쓴 비용의 부가세를 돌려받지 않은 것으로 처리했을 수 있어요', todo: '그 기간 홈택스 매입 세금계산서 목록(엑셀)을 받아 놓으면 어느 것이 돌려받을 수 있는지 점검기가 골라 줍니다.' },
-  'missing': { t: '늦게 받았거나 빈칸이 있던 세금계산서라서 부가세를 돌려받지 않았어요 — 기준 안이면 돌려받을 수 있어요', todo: '그 세금계산서를 받은 날짜를 확인해 주세요(공급한 때부터 1년 안이면 대부분 됩니다).' },
+  'late-invoice': { t: '늦게 받았거나 빈칸이 있던 세금계산서라서 부가세를 돌려받지 않았어요 — 기준 안이면 돌려받을 수 있어요', todo: '그 세금계산서를 받은 날짜를 확인해 주세요(공급한 때부터 1년 안이면 대부분 됩니다).' },
+  'missing': { t: '받은 세금계산서가 신고에 들어가지 않았어요 — 받는 쪽 번호가 우리 사업자등록번호면 돌려받을 수 있어요', todo: '홈택스 매입 목록에서 그 세금계산서의 받는 쪽(공급받는자) 번호부터 확인하세요. 우리 사업자등록번호면 경정청구서와 함께 매입처별 세금계산서합계표를 내면 공제되고(시행령 제74조 제2호), 고유번호 등 다른 번호로 받았으면 공제가 어렵습니다(수정세금계산서는 기한 안에만).' },
   'prereg': { t: '사업자등록 전에 쓴 비용이라 부가세를 돌려받지 않았어요 — 등록 신청 날짜에 따라 돌려받을 수 있어요', todo: '그 시설(사업장)의 사업자등록 신청일을 확인해 주세요.' },
   'sales-exempt': { t: '세금을 안 내도 되는 수입(우리 기관이 직접 운영하는 주차장 등)에 세금을 냈을 수 있어요', todo: '그 수입이 우리 기관이 직접 운영하는 시설 수입인지 세입 담당에게 확인해 주세요. 맞으면 낸 세금을 돌려받습니다.' },
   'recalc': { t: '함께 쓰는 건물·설비의 쓰임 비율이 크게 바뀌었는데 다시 계산하지 않았어요', todo: '그 건물·설비를 산 때와 값(자산대장)을 확인해 주세요. 비율이 줄었으면 돌려받을 돈이 생깁니다.' },
@@ -270,6 +281,7 @@ export function refundCalcHtml(D: Data, L: Diag[], estBy?: Map<string, number>, 
     <div class="rf-calc-sum"><div><span class="meta">바로 돌려받을 돈</span><b id="rf-calc-sure">${fmt(R.sure)}원</b><span class="meta">신고서 숫자로 다시 계산한 금액 — 다른 자료 없이 경정청구할 수 있어요</span></div>
       <div><span class="meta">확인하면 더 받을 수 있는 돈(최대)</span><b id="rf-calc-upto">${fmt(R.upto)}원</b><span class="meta">담당 부서에 자료를 받아 확인되는 만큼만</span></div>
       ${R.est ? `<div class="rf-est"><span class="meta">참고 어림</span><b>${fmt(R.est)}원</b><span class="meta">계약 금액으로 짐작한 값 — 신청 금액이 아님</span></div>` : ''}</div>
+    ${!R.sure && !R.upto ? `<p class="note">이 표는 신고서 숫자만으로 다시 계산한 몫입니다 — 0원이면 신고서 안에서 고칠 숫자가 없다는 뜻이고, 돈을 받는 시설의 공사·관리비처럼 매입 자료가 있어야 보이는 몫은 맨 위 금액(조달청 계약 짐작 또는 매입 목록)에 있습니다.</p>` : ''}
     ${stepsHtml(R)}
     <div class="actions no-print"><button type="button" class="btn" id="rf-calc-zip">경정청구 자료 내려받기(고친 신고서·근거·결재용 보고 — zip)</button></div>
     ${nextDocsHtml(R.rows)}
@@ -290,7 +302,8 @@ function stepsHtml(R: ReturnType<typeof refundCalc>): string {
 /** 다음에 받으면 금액이 커지는 자료 — '확인하면 최대' 항목을 자료별로 묶어 금액 큰 순 3개(선택) */
 const NEXT_DOC: Record<string, (name: string) => string> = {
   'taxable-as-exempt': n => `${n} 홈택스 매입 목록(조회/발급 → 전자세금계산서 → 목록조회 → 매입) 엑셀 — 면세사업 관련으로 불공제한 것 가운데 과세 시설 지출을 가려 확정 금액으로`,
-  'missing': n => `${n} 늦게 받거나 기재사항이 빠진 세금계산서의 수취일·수정세금계산서 — 1년 요건 안의 것은 공제`,
+  'late-invoice': n => `${n} 늦게 받거나 기재사항이 빠진 세금계산서의 수취일·수정세금계산서 — 1년 요건 안의 것은 공제`,
+  'missing': n => `${n} 신고에 빠진 세금계산서의 받는 쪽 번호(홈택스 매입 목록) — 우리 번호면 합계표와 함께 공제`,
   'prereg': n => `${n} 사업장 등록 신청일 — 과세기간 끝 20일 안이면 공제`,
   'sales-exempt': n => `${n} 그 수입의 세입 결의(e호조) — 직영 면세 시설 수입이면 낸 매출세액을 돌려받음`,
   'recalc': n => `${n} 공통 건물·설비 자산대장(취득가·매입세액·취득 시기) — 재계산으로 공제 늘어남`,
@@ -335,7 +348,7 @@ export function reportBlocks(L: Diag[], orgName: string, win: string): HBlock[] 
  *  올린 신고서의 칸을 그대로 두고 고칠 칸만 바꾼다: (17) − 줄어든 불공제, (18) + 같은 금액, 명세서의 안분·정산 칸은 다시 계산한 값.
  *  경정청구서 줄: 당초 납부(환급)세액 → 고친 값 → 돌려받을 세액. 납부세액은 매출세액 − (18) 로 어림(가산세·경감공제·예정고지 등은 원래 신고서 그대로). 새 계산 규칙 없음. */
 const CELL_NAME: Record<number, string> = { 1: '과세 세금계산서 발급분', 2: '과세 매입자발행 세금계산서', 3: '과세 신용카드·현금영수증 발행분', 4: '과세 기타(정규영수증 외 매출분)', 5: '영세율 세금계산서 발급분', 6: '영세율 기타', 7: '예정신고 누락분(매출)', 8: '대손세액 가감', 9: '매출 합계', 10: '세금계산서 수취분 일반매입', 11: '수출기업 수입분 납부유예', 12: '세금계산서 수취분 고정자산 매입', 13: '예정신고 누락분(매입)', 14: '매입자발행 세금계산서', 15: '그 밖의 공제매입세액', 16: '매입 합계', 17: '공제받지 못할 매입세액', 18: '차감계(공제받는 매입세액)' };
-export type CorrDoc = { k: string; kind: string; file: string; reg: string; delta: number; cells: { n: number; label: string; amt: number | null; before: number | null; after: number | null }[]; parts: { sec: string; rows: { label: string; before: number | null; after: number | null }[] }[]; payBefore: number | null; payAfter: number | null; tb?: number | null; pen?: number | null; due?: number | null; reason?: string };
+export type CorrDoc = { k: string; kind: string; file: string; reg: string; delta: number; cells: { n: number; label: string; amt: number | null; before: number | null; after: number | null }[]; parts: { sec: string; rows: { label: string; before: number | null; after: number | null }[] }[]; payBefore: number | null; payAfter: number | null; tb?: number | null; pen?: number | null; due?: number | null; reason?: string; addr?: string; rep?: string; tel?: string; filedOn?: string; office?: string; page?: number };
 export function correctedFilings(fc: Map<string, FiledCheck>): Map<string, CorrDoc[]> {
   const out = new Map<string, CorrDoc[]>();
   for (const [k, c] of fc) { if (!c.fixes?.length) continue; const by = new Map<FiledDocLite, FixPart[]>(); for (const x of c.fixes) (by.get(x.doc) ?? by.set(x.doc, []).get(x.doc)!).push(x);

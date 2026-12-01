@@ -2,6 +2,7 @@
  *  ① 예시(조례·의회 시설, data/vat/presets) → 시설 목록  ② 지자체 세입예산서(/vat-revenue.json) → 시설 후보(이미 있는 시설과 이름으로 합침)
  *  ③ 「기관 선택 → 바로 시작」 조각(quickStart): 기관 설정이 없는 화면(대시보드·지출 기록·신고 준비·과세사업 찾기)에서 기관을 고르면 그 자리에서 org 를 만들어 저장하고 화면을 잇는다.
  *  기관 설정 마법사(vat_setup.ts)도 같은 함수를 쓴다. 서버 없음, 개인정보 없음, 평가 없음. */
+import { loadBig, saveBigNow } from './vat_store';
 import { $, esc, uid, ymd, setOrg, toast, type Data, type Org, type OrgFacility, type Preset, type Run , findOrgNo, orgNoNote , type OrgNo } from './vat_rules';
 import { applyAskDefaults } from './vat_ask';
 
@@ -19,14 +20,17 @@ export const emptyOrg = (name = ''): Org => ({ v: 1, org: name, dept: '', unit: 
 
 /** 예시(조례·의회 의안·회의록으로 만든 시설 목록) → 시설. 운영 방식은 '확인 필요', 수탁기관은 이름만 */
 export function presetFacilities(p: Preset): OrgFacility[] {
-  const out = p.facilities.map(f => ({ id: uid(), type: f.type, name: f.name, ...(typeof f.share === 'number' ? { share: f.share } : {}), ...(f.alias?.length ? { alias: f.alias } : {}), run: (['direct', 'entrusted_org', 'entrusted_own'].includes(f.run ?? '') ? f.run : 'unknown') as Run, income: ['card'], deposit: false, contractor_dept: f.contractor ? `${f.contractor}(협약서 확인)` : f.op === '공단' ? `${p.org.replace(/^대구광역시\s*/, '')}시설관리공단(부서 확인)` : f.op === '재단' ? '재단(협약서 확인)' : '', note: (f.op ? `[${f.op}] ` : '') + (f.term ? `위탁 기간 ${f.term}(의회 동의안 제안설명 기준, 협약서로 확인). ` : '') + (f.note ?? ''), ...(f.alias?.length ? { alias: f.alias } : {}) }));
+  const out = p.facilities.map(f => ({ id: uid(), type: f.type, name: f.name, ...(typeof f.share === 'number' ? { share: f.share } : {}), ...(f.alias?.length ? { alias: f.alias } : {}), ...(f.confirmed ? { confirmed: f.confirmed } : {}), ...(f.split?.length ? { split: f.split } : {}), ...(f.sub ? { sub: true } : {}), ...(f.parking ? { parking: f.parking } : {}), run: (['direct', 'entrusted_org', 'entrusted_own'].includes(f.run ?? '') ? f.run : 'unknown') as Run, income: ['card'], deposit: false, contractor_dept: f.contractor ? `${f.contractor}(협약서 확인)` : f.op === '공단' ? `${p.org.replace(/^대구광역시\s*/, '')}시설관리공단(부서 확인)` : f.op === '재단' ? '재단(협약서 확인)' : '', note: (f.op ? `[${f.op}] ` : '') + (f.term ? `위탁 기간 ${f.term}(의회 동의안 제안설명 기준, 협약서로 확인). ` : '') + (f.note ?? ''), ...(f.alias?.length ? { alias: f.alias } : {}) }));
+  /* 강습(면세)·사용료(과세)가 섞인 체육시설 — 세입예산의 공급가액(예정공급가액)으로 과세 몫을 나눠 share 에 곱한다(시행령 제81조 제1항·제4항, 직영 강습은 시행령 제46조 제3호에 없어 면세 — 2026-11-25 수성구 법령 검토) */
+  out.forEach((f, i) => { const rs = p.facilities[i].rev_split; if (!rs || !(rs.taxable + rs.exempt > 0)) return; const r = rs.taxable / (rs.taxable + rs.exempt); const base = typeof f.share === 'number' ? f.share : 1; (f as OrgFacility).share = Math.round(base * r * 10000) / 10000; (f as OrgFacility).confirmed = { ...((f as OrgFacility).confirmed ?? {}), lessons: 'split' };
+    f.note = `${f.note} [강습 나눔] ${rs.basis} — 과세 ${rs.taxable.toLocaleString('ko-KR')}천원 ÷ (과세 ${rs.taxable.toLocaleString('ko-KR')} + 면세 강습 ${rs.exempt.toLocaleString('ko-KR')})천원 = ${(r * 100).toFixed(1)}%${base < 1 ? ` × 면적 몫 ${(base * 100).toFixed(1)}%` : ''} → 과세 몫 ${(((f as OrgFacility).share ?? 1) * 100).toFixed(1)}%(시행령 제81조).`; });
   out.forEach((f, i) => applyAskDefaults(f, p.facilities[i].ask));   // 확인 질문 기본값(vat_ask.ts)
   return out;
 }
 
 /** 세입예산서의 시설 성격 사업을 시설 후보로. 이미 있는 시설(예시·직접 입력)과 이름이 서로 품거나 앞 6글자 이상 같으면 그 시설에 붙이고(rev·메모), 없는 것만 새로 넣는다(운영 방식 '확인 필요'). 반환: 새 시설 수·합친 시설 수·붙인 사업 수 */
 export function addRevenueFacilities(D: Data, org: Org, g: RevGov) {
-  const clean = (s: string) => s.replace(/\s*(수입|입장료|사용료|임대료|이용료|관람료|주차요금|주차료|대관료|수강료|회비|요금)\s*(수입)?$/g, '').replace(/\(.*?\)/g, '').trim() || s;
+  const clean = (s: string) => s.replace(/\s*(수입|입장료|사용료|임대료|이용료|관람료|주차요금|주차료|대관료|수강료|회비|요금)\s*(수입)?$/g, '').replace(/\(.*?\)/g, '').replace(/[\s·ㆍ,]*점\s*[·ㆍ]?$/, '').trim() || s;   /* '국·공유재산(구거) 점·사용료' → '국·공유재산'(2026-11-24 수성구) */
   const pref = (a: string, b: string) => { let n = 0; while (n < a.length && n < b.length && a[n] === b[n]) n++; return n; };
   const score = (fn: string, b: string) => { const a = normN(fn); if (a.length < 3 || b.length < 3) return 0; if (b.includes(a) || (a.length >= 4 && b.length >= 4 && a.includes(b))) return 100 + Math.min(a.length, b.length); const p = pref(a, b); return p >= 6 && a.length > p && b.includes(a.slice(p)) ? p + 20 : 0; };
   const pick = (item: string) => { const b = normN(clean(item)); let best: OrgFacility | undefined, bs = 0; for (const f of org.facilities) { const sc = Math.max(score(f.name, b), ...(f.alias ?? []).map(x => score(x, b))); if (sc > bs) { bs = sc; best = f; } } return best; };
@@ -64,15 +68,28 @@ export async function makeOrg(D: Data, v: string): Promise<Org> {
   if (kind === 'preset' && p) { org.org = p.org; org.facilities = presetFacilities(p); }
   if (g) { if (!org.org) org.org = D.govs?.find(x => x.key === key)?.name ?? g.name; /* 세입예산서 이름('군위군')보다 지자체 프로필 이름('대구광역시 군위군') — 기관 번호·제목과 같게 */ addRevenueFacilities(D, org, g); try { localStorage.setItem('vat-gov', g.key); } catch { /* */ } }
   if (!org.org) { const gp = D.govs?.find(x => x.key === key); if (gp) { org.org = gp.name; try { localStorage.setItem('vat-gov', key); } catch { /* */ } } }
+  /* 지자체 프로필의 별칭 — 세입예산서 시설 이름이 계약·세출 사업명과 다를 때(2026-11-24 수성구 '진밭골 생활체육시설'과 같은 경우를 다른 구·군에도) */
+  for (const [nm, al] of Object.entries(D.govs?.find(x => x.key === key)?.aliases ?? {})) { const f = org.facilities.find(x => x.name === nm); if (f) f.alias = [...new Set([...(f.alias ?? []), ...al])]; }
   org.facilities.forEach(f => { f.kind = 'gov'; }); const on = findOrgNo(D, org.org); if (on) { org.reg_no = on.bizno; org.reg_src = orgNoNote(on); fillFacilityNos(D, org, on); }
   return org;
 }
 /** 링크 한 번으로 시작(?gov=dalseong) — 이 브라우저에 기관 설정이 없을 때만 만든다. 만들었으면 true */
+/** 예시 설정의 서명 — 운영자가 예시 설정(시설·면적 비율·확인 답)을 고치면 바뀐다 */
+export const presetSig = (D: Data, key: string) => { const p = (D.presets ?? []).find(x => x.key === key); if (!p) return ''; const t = JSON.stringify(p.facilities); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 export async function startFromLink(D: Data): Promise<boolean> {
   let key = D.lock ?? ''; if (!key) try { key = new URLSearchParams(location.search).get('gov') ?? ''; } catch { /* */ }
-  if (!/^[a-z]+$/.test(key)) return false; let has = false; try { has = !!localStorage.getItem('vat-org-v1'); } catch { /* */ }
-  if (has) return false; const known = (D.presets ?? []).some(p => p.key === key) || (D.govs ?? []).some(g => g.key === key) || (await loadGovs()).some(g => g.key === key); if (!known) return false;
-  setOrg(await makeOrg(D, key)); try { localStorage.setItem('vat-gov', key); } catch { /* */ } return true;
+  if (!/^[a-z]+$/.test(key)) return false; let old: Org | null = null; try { const t = localStorage.getItem('vat-org-v1'); old = t ? JSON.parse(t) as Org : null; } catch { /* */ }
+  const sig = presetSig(D, key);
+  /* 전용 사이트: 저장된 설정이 예전 예시 설정으로 만든 것이면 새 예시 설정으로 바꾼다 — 담당자가 「처음부터 다시」를 몰라도(운영자 2026-11-25, 구 확인 값이 예전 브라우저에 안 들어가던 것).
+     매핑표·신고 방식은 옮기고, 돌려받기 기록의 시설 지정은 시설 이름으로 새 id 에 다시 잇는다 */
+  if (old && !(D.lock && sig && old.preset_sig !== sig)) return false;
+  const known = (D.presets ?? []).some(p => p.key === key) || (D.govs ?? []).some(g => g.key === key) || (await loadGovs()).some(g => g.key === key); if (!known) return false;
+  const org = await makeOrg(D, key); if (sig) org.preset_sig = sig;
+  if (old) { const o = old as Org & Record<string, unknown>, n = org as Org & Record<string, unknown>; for (const k of ['map', 'filing', 'agent_org', 'agent_days', 'dept']) if (o[k] !== undefined) n[k] = o[k];
+    const byName = new Map(org.facilities.map(f => [f.name, f.id])); const idMap = new Map<string, string>(); for (const f of old.facilities ?? []) { const nid = byName.get(f.name); if (nid) idMap.set(f.id, nid); }
+    { const t = await loadBig('vat-review-v1'); if (t) await saveBigNow('vat-review-v1', t.replace(/"fid":"([^"]+)"/g, (m, id) => idMap.has(id) ? `"fid":"${idMap.get(id)}"` : m)); }
+    try { sessionStorage.setItem('vat-org-renewed', String(org.facilities.length)); } catch { /* */ } }
+  setOrg(org); try { localStorage.setItem('vat-gov', key); } catch { /* */ } return true;
 }
 export function wireQuickStart(root: ParentNode, D: Data, onDone: (o: Org) => void, preferGov?: string | null) {
   root.querySelectorAll<HTMLElement>('[data-qs]:not([data-wired])').forEach(box => { box.dataset.wired = '1';

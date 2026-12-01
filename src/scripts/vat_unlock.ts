@@ -9,7 +9,7 @@ import { esc, fmt, num, penaltyCalc, toCsv, type Data } from './vat_rules';
 export type Cell = { amt: number | null; tax: number | null; n?: number | null };
 export type Kind = '예정' | '확정' | '기한후' | '조기환급' | '모름';
 export type BaseRow = { label: string; code: string; amt: number };
-export type FiledDoc = { file: string; reg: string; year: number; half: 1 | 2; kind: Kind; from: number; to: number; cells: Record<number, Cell>; nd: { reasons: Record<number, Cell>; common: { sup: number; tax: number; total: number; exempt: number; nd: number } | null; settle?: { tax: number; ratio: number; ndAll: number; prev: number; add: number } | null; recalc?: { tax: number; rate: number; delta: number; add: number } | null } | null; base?: BaseRow[]; exBase?: BaseRow[]; pen?: number; due?: number; warn: string[] };   // pen = 가산세액 계, due = 차감·가감하여 납부할 세액(환급받을 세액) — 칸 이름으로 읽음(서식 판마다 번호가 달라서), 경정청구서 서식용
+export type FiledDoc = { file: string; reg: string; year: number; half: 1 | 2; kind: Kind; from: number; to: number; addr?: string; filedOn?: string; office?: string; rep?: string; tel?: string; codes?: { code: string; zero: boolean }[]; cells: Record<number, Cell>; nd: { reasons: Record<number, Cell>; common: { sup: number; tax: number; total: number; exempt: number; nd: number } | null; settle?: { tax: number; ratio: number; ndAll: number; prev: number; add: number } | null; recalc?: { tax: number; rate: number; delta: number; add: number } | null } | null; base?: BaseRow[]; exBase?: BaseRow[]; pen?: number; due?: number; warn: string[] };   // pen = 가산세액 계, due = 차감·가감하여 납부할 세액(환급받을 세액) — 칸 이름으로 읽음(서식 판마다 번호가 달라서), 경정청구서 서식용
 export type FiledSum = { k: string; deduct: number | null; nondeduct: number | null; er: number | null; salesSup: number | null; salesTax: number | null; kinds: Kind[]; files: string[]; regs: string[]; exemptNd: number | null; warn: string[]; total: number | null; hasNd: boolean; hasCommon: boolean; ndReasons: Record<number, number>; c10: number | null; c12: number | null; c13: number | null; c15: number | null; ndSum: number | null };
 
 /* ── 파일 → 글자 ── */
@@ -20,11 +20,36 @@ export async function readFiledText(file: File): Promise<string> {
   const lib: any = await import('pdfjs-dist'); lib.GlobalWorkerOptions.workerSrc = pdfWorker;
   const doc = await lib.getDocument({ data: buf }).promise; const pages: string[] = [];
   for (let p = 1; p <= doc.numPages; p++) {
-    const c = await (await doc.getPage(p)).getTextContent(); const lines: { y: number; items: { x: number; s: string }[] }[] = [];
-    for (const it of c.items as { str: string; transform: number[] }[]) { if (!it.str?.trim()) continue; const x = it.transform[4], y = it.transform[5]; let L = lines.find(l => Math.abs(l.y - y) < 2.5); if (!L) { L = { y, items: [] }; lines.push(L); } L.items.push({ x, s: it.str }); }
-    lines.sort((a, b) => b.y - a.y); pages.push(lines.map(l => l.items.sort((a, b) => a.x - b.x).map(i => i.s).join(' ')).join('\n'));
+    const c = await (await doc.getPage(p)).getTextContent(); const lines: { y: number; items: { x: number; w: number; h: number; s: string }[] }[] = [];
+    for (const it of c.items as { str: string; transform: number[]; width?: number; height?: number }[]) { if (!it.str?.trim()) continue; const x = it.transform[4], y = it.transform[5]; let L = lines.find(l => Math.abs(l.y - y) < 2.5); if (!L) { L = { y, items: [] }; lines.push(L); } L.items.push({ x, w: it.width ?? 0, h: Math.abs(it.height || it.transform[3] || 8), s: it.str }); }
+    /* 홈택스 신고서 PDF 는 글자를 한 자씩 따로 그린다(2026-11-24 수성구청 실물) — 앞 글자 끝과 다음 글자 사이가 글자 높이의 1/4 보다 좁으면 띄어 쓰지 않고 붙인다 */
+    const join = (its: { x: number; w: number; h: number; s: string }[]) => its.reduce((a, it, i) => { if (!i) return it.s; const pv = its[i - 1]; const gap = it.x - (pv.x + pv.w); return a + (pv.w > 0 && gap < Math.max(0.8, 0.25 * Math.min(pv.h, it.h)) ? '' : ' ') + it.s; }, '');
+    lines.sort((a, b) => b.y - a.y); const txt = lines.map(l => join(l.items.sort((a, b) => a.x - b.x))).join('\n');
+    pages.push(txt + meiseiMarks(lines.map(l => ({ y: -l.y, items: l.items.map(it => ({ ...it, y: -l.y })) }))));
   }
   return pages.join('\n\f\n');
+}
+/* 과세표준 명세 표를 칸 좌표로 읽는다 — 홈택스 신고서 PDF 는 좁은 금액 칸에서 숫자를 두 줄로 접어('1,234,567' 이 '1,234' / ',567' 처럼) 줄 단위로 읽으면 금액이 빠진다(2026-11-24 수성구청 실물).
+   머리 줄('업종코드 … 금액')의 '코드'·'금액' 글자 위치로 칸을 정하고, (31)~(35) 이름표 사이 띠에서 숫자 조각을 위→아래로 이어 붙인다(과세표준수정신고서는 한 칸에 숫자가 두 줄 — 아래 줄이 수정 값이라 마지막 숫자).
+   결과는 '⟦명세 31|701201|0|업태 종목⟧' 줄로 남기고 parseOne 이 먼저 읽는다. */
+type G = { x: number; y: number; w: number; h: number; s: string };
+function meiseiMarks(lines: { y: number; items: G[] }[]): string {
+  const ls = lines.slice().sort((a, b) => a.y - b.y); const all = ls.flatMap(l => l.items); const out: string[] = [];
+  for (const h of ls) { const at: G[] = []; for (const g of h.items) for (const _ of g.s) at.push(g); const s = h.items.map(g => g.s).join('');
+    const ui = s.indexOf('업종코드'), ai = s.lastIndexOf('금액'); if (ui < 0 || ai < ui) continue;
+    const cX = at[ui + 2].x, aX = at[ai].x, aEnd = at[ai + 1].x + (at[ai + 1].w || 5); const codeL = cX - 30, amtL = aX - 6, amtR = aEnd + 12;
+    const labs: { n: number; y: number; x: number }[] = [];
+    for (const l of ls) { if (l.y <= h.y + 2 || l.y > h.y + 100) continue; const t = l.items.map(g => g.s).join(''); const m = /\((3[1-5])\)/.exec(t); const p = l.items.find(g => g.s.startsWith('(')); if (m && p && p.x < codeL - 40) labs.push({ n: +m[1], y: l.y, x: p.x }); }
+    if (labs.length < 3) continue;
+    for (let i = 0; i < labs.length; i++) { const y0 = i ? (labs[i - 1].y + labs[i].y) / 2 : labs[i].y - 8, y1 = i + 1 < labs.length ? (labs[i].y + labs[i + 1].y) / 2 : labs[i].y + 10;
+      const band = all.filter(g => g.y >= y0 && g.y < y1);
+      const pick = (L: number, R: number, re: RegExp) => { const rows: { y: number; s: string }[] = []; for (const g of band.filter(g => g.x >= L && g.x < R && re.test(g.s)).sort((a, b) => a.y - b.y || a.x - b.x)) { let r = rows.find(r => Math.abs(r.y - g.y) < 2.5); if (!r) { r = { y: g.y, s: '' }; rows.push(r); } r.s += g.s; } return rows.map(r => r.s); };
+      const code = (pick(codeL, amtL - 2, /^\d+$/).join('').match(/\d{6}/g) ?? []).pop() ?? '';
+      const amt = (pick(amtL, amtR, /^[\d,]+$/).join('').match(/\d{1,3}(?:,\d{3})+|\d+/g) ?? []).pop() ?? '';
+      const label = pick(labs[i].x + 14, codeL, /[가-힣]/).join(' ').replace(/\s+/g, ' ').trim();
+      out.push(`⟦명세 ${labs[i].n}|${code}|${amt}|${label}⟧`); }
+    break; }
+  return out.length ? '\n' + out.join('\n') : '';
 }
 
 /* ── 글자 → 신고서 ── */
@@ -44,7 +69,7 @@ function sumRow(sec: string, min: number): number[] | null {
 /** 과세표준 명세·면세사업 수입금액 — 업태·종목 글자와 금액(줄의 마지막 숫자), 6자리 업종 코드 */
 function baseRows(sec: string): BaseRow[] {
   const out: BaseRow[] = [];
-  for (const line of sec.split('\n')) { const L = line.replace(/\(\d{1,2}\)/g, ' '); if (/합\s*계|작성|수입\s*금액\s*제외/.test(L)) continue; const code = /\b(\d{6})\b/.exec(L)?.[1] ?? ''; const v = nums(L.replace(/\b\d{6}\b/, ' ')); const label = L.replace(NUM_RE, ' ').replace(/[^가-힣a-zA-Z·\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const line of sec.split('\n')) { const L = line.replace(/\(\d{1,2}\)/g, ' '); if (/합\s*계|작성|수입\s*금액\s*제외|신\s*고\s*인|서\s*명|대\s*리\s*인|세\s*무\s*서\s*장|첨\s*부|과\s*세\s*표\s*준\s*명\s*세|\d{4}\s*년\s*\d{1,2}\s*월/.test(L)) continue;   /* 실물 홈택스 배치에서 신고인 성명·서명 날짜가 같은 줄에 섞임(2026-11-24) — 그 줄은 읽지 않음 */ const code = /\b(\d{6})\b/.exec(L)?.[1] ?? ''; const v = nums(L.replace(/\b\d{6}\b/, ' ')); const label = L.replace(NUM_RE, ' ').replace(/[^가-힣a-zA-Z·\s]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!v.length || !label || label.length < 2) continue; const amt = v[v.length - 1]; if (amt > 0) out.push({ label, code, amt }); }
   return out;
 }
@@ -69,14 +94,31 @@ function parseOne(seg: string, head: string, file: string): FiledDoc | null {
   if (kind === '모름') { if (to === 3 || to === 9) kind = '예정'; else if (to === 6 || to === 12) kind = '확정'; }
   if (!mk) warn.push(`구분(예정·확정) 표시를 못 찾아 신고기간(${from}~${to}월)으로 '${kind}'으로 봤습니다`);
   const regM = /(\d{3})\s*-\s*(\d{2})\s*-\s*(\d{5})/.exec(seg); const reg = regM ? `${regM[1]}-${regM[2]}-${regM[3]}` : '';
+  /* 경정청구서(국세청 서식)에 그대로 옮길 칸(2026-11-24 운영자 '별도 작업 없이'): ④ 사업장 주소(기관 소재지 — 전자우편·전화는 버림), ⑧ 최초신고일(수정신고서면 그 서식의 최초신고일, 아니면 신고인 서명 날짜), 관할 세무서 */
+  const addrM = /사\s*업\s*장\s*주\s*소\s+((?:[가-힣]+(?:특별시|광역시|특별자치시|도|특별자치도))\s[^\n]*?)(?=\s*전\s*자\s*우\s*편|\s*휴\s*대|\s*전\s*화|\n|$)/.exec(seg);
+  const addr = addrM && !/\*/.test(addrM[1]) ? addrM[1].replace(/\S*@\S*/g, '').replace(/\d{2,4}-\d{3,4}-\d{4}/g, '').replace(/\s+/g, ' ').trim() : '';
+  /* 경정청구서 ①·⑤ 를 공무원이 적지 않게(운영자 2026-11-24 '기관장 성명 등도 입력하지 않도록') — 신고서의 대표자 성명(신고인)과 사업장 전화만. 휴대전화(01…)·전자우편·생년월일은 읽지 않고, 가림 글자(*)가 든 값은 버림. 브라우저 안에서만 쓰고 저장소·서버로 보내지 않음 */
+  const repM = /③\s*성\s*명\s*\(\s*대\s*표\s*자\s*\)\s+([가-힣]{2,5})(?![가-힣])/.exec(seg) ?? /신\s*고\s*인\s*[:：]\s*([가-힣]{2,5})\s*\(\s*서\s*명/.exec(seg);
+  const rep = repM && !/\*/.test(repM[1]) ? repM[1] : '';
+  const telM = /(?<![\d-])(0(?:2|[3-6][1-5]|70))-(\d{3,4})-(\d{4})(?![\d-])/.exec(seg); const tel = telM ? `${telM[1]}-${telM[2]}-${telM[3]}` : '';
+  const fo = /최\s*초\s*신\s*고\s*일\s*(20\d{2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})/.exec(seg) ?? seg.split('\n').filter(l => !/~/.test(l)).map(l => /(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(l)).find(Boolean) ?? null;
+  const filedOn = fo ? `${fo[1]}-${fo[2].padStart(2, '0')}-${fo[3].padStart(2, '0')}` : '';
+  const office = [...seg.matchAll(/([가-힣]{2,6})\s*세\s*무\s*서\s*장\s*귀\s*하/g)].map(m => m[1]).find(x => !/^(관할|주소지|사업장)$/.test(x)) ?? '';
   if (!reg) warn.push('사업자등록번호를 못 찾았습니다');
   const ndAt = seg.search(/공제\s*받지\s*못할\s*매입\s*세액\s*명세서/); const main0 = ndAt > 0 ? seg.slice(0, ndAt) : seg; const main = main0.split(/작\s*성\s*방\s*법/)[0];   // 서식 뒤쪽 작성방법의 '(10)란' 같은 글자는 읽지 않는다
   const cells: Record<number, Cell> = {};
-  for (const line of main.split('\n')) {
+  /* 과세표준수정신고서(국세기본법 시행규칙 별지 제16호서식이 붙은 신고서)는 칸마다 숫자가 두 줄 — 칸 이름 줄 위가 최초 신고, 아래가 수정 신고(2026-11-24 수성구청 2021년 제2기:
+     아래 줄이 함께 낸 불공제 명세서 값과 같음). 칸 이름 줄에 숫자가 없으면 아래 줄(없으면 위 줄)의 숫자를 읽는다 — 줄의 마지막 칸 번호만 */
+  const mlines = main.split('\n'); const bare = (l?: string) => l != null && !/\(\d{1,2}\)/.test(l) && nums(l).length > 0;
+  const amended = /과\s*세\s*표\s*준\s*수\s*정\s*신\s*고/.test(seg); let usedNext = false;
+  for (const [li, line] of mlines.entries()) {
     const marks = [...line.matchAll(/\((\d{1,2})\)/g)]; if (!marks.length) continue;
-    marks.forEach((mm, j) => { const n = Number(mm[1]); if (n < 1 || n > 18 || cells[n]) return; const after = line.slice(mm.index! + mm[0].length, marks[j + 1]?.index ?? line.length); const v = nums(after); if (!v.length) return;
+    marks.forEach((mm, j) => { const n = Number(mm[1]); if (n < 1 || n > 18 || cells[n]) return; const after = line.slice(mm.index! + mm[0].length, marks[j + 1]?.index ?? line.length); let v = nums(after);
+      if (!v.length && j === marks.length - 1) { const nx = mlines[li + 1], pv = mlines[li - 1]; if (bare(nx)) { v = nums(nx!); usedNext = true; } else if (bare(pv)) v = nums(pv!); }
+      if (!v.length) return;
       if (v.length >= 2) cells[n] = { amt: v[0], tax: v[1] }; else if (n >= 10) cells[n] = { amt: null, tax: v[0] }; else cells[n] = { amt: v[0], tax: n <= 4 ? Math.floor(v[0] / 10) : 0 }; });
   }
+  if (amended && usedNext) warn.push('과세표준수정신고서 — 칸마다 두 줄 가운데 아래 줄(수정 신고)을 읽었습니다');
   /* 2025-07-04 전 서식(2021-03-16 판 ~ 2025-03-21 판): (15) 합계 · (16) 공제받지못할매입세액 · (17) 차감계 · (18) 그 밖의 경감·공제세액 — 현행 (16)(17)(18)로 옮겨 읽는다
      (docs/design/vat-law-changes-2021.md 요약 B-1). 칸 이름 '공제받지 못할 매입세액'이 붙은 번호로 판을 가르고, 이름이 없으면 (15)−(16)=(17) 인지로 본다 */
   { const ndLbl = /\((1[67])\)[^\n(]{0,6}공\s*제\s*받\s*지\s*못\s*할/.exec(main) ?? /공\s*제\s*받\s*지\s*못\s*할\s*매\s*입\s*세\s*액[^\n(]{0,6}\((1[67])\)/.exec(main);
@@ -86,8 +128,8 @@ function parseOne(seg: string, head: string, file: string): FiledDoc | null {
   if (cells[18]?.tax != null && cells[16]?.tax != null && cells[17]?.tax != null && cells[16].tax! - cells[17].tax! !== cells[18].tax) warn.push(`(16) − (17) 과 (18) 이 맞지 않습니다 — 칸을 확인하세요`);
   if (cells[18]?.tax == null) warn.push('(18) 차감계(공제받은 매입세액)를 못 읽었습니다 — ② 표에 직접 넣으세요');
   let nd: FiledDoc['nd'] = null;
-  if (ndAt > 0) { const part = seg.slice(ndAt); const reasons: Record<number, Cell> = {};
-    for (const line of part.split('\n')) { const c = CIRC.indexOf(line.trim()[0]); if (c < 0 || c > 8) continue; const v = nums(line.slice(1).replace(/「[^」]*」|제\d+조(의\d+)?(제\d+항)?(제\d+호)?/g, ' ')); if (!v.length) continue; reasons[c + 1] = v.length >= 3 ? { n: v[0], amt: v[1], tax: v[2] } : v.length === 2 ? { amt: v[0], tax: v[1] } : { amt: null, tax: v[0] }; }
+  if (ndAt > 0) { const part0 = seg.slice(ndAt); const nx = part0.slice(40).search(/■[^\n]{0,40}\[\s*별\s*지/); const part = nx >= 0 ? part0.slice(0, 40 + nx) : part0; const reasons: Record<number, Cell> = {};   /* 명세서 뒤에 이어 붙은 다른 서식(매출처별 합계표 '① 사업자등록번호 …')의 ①~⑨ 줄을 사유로 읽지 않게 — 2026-11-24 수성구청 실물 */
+    for (const line of part.split('\n')) { const c = CIRC.indexOf(line.trim()[0]); if (c < 0 || c > 8 || reasons[c + 1]) continue; const v = nums(line.slice(1).replace(/「[^」]*」|제\d+조(의\d+)?(제\d+항)?(제\d+호)?/g, ' ')); if (!v.length) continue; reasons[c + 1] = v.length >= 3 ? { n: v[0], amt: v[1], tax: v[2] } : v.length === 2 ? { amt: v[0], tax: v[1] } : { amt: null, tax: v[0] }; }
     let common: { sup: number; tax: number; total: number; exempt: number; nd: number } | null = null; const ca = part.search(/공통\s*매입\s*세액\s*안분/); const cb = part.search(/공통\s*매입\s*세액의\s*정산/);
     if (ca >= 0) { const sec = part.slice(ca, cb > ca ? cb : undefined); const sum = sec.split('\n').find(l => /^\s*합\s*계/.test(l) && nums(l).length >= 5); const rows = sum ? [nums(sum)] : sec.split('\n').filter(l => /^\s*[1-9]\s/.test(l)).map(l => nums(l).slice(1)).filter(v => v.length >= 5);
       if (rows.length) { const s = rows.reduce((a, v) => [a[0] + v[0], a[1] + v[1], a[2] + v[2], a[3] + v[3], a[4] + v[4]], [0, 0, 0, 0, 0]); common = { sup: s[0], tax: s[1], total: s[2], exempt: s[3], nd: s[4] }; } }
@@ -97,12 +139,17 @@ function parseOne(seg: string, head: string, file: string): FiledDoc | null {
     if (rc >= 0) { const v = sumRow(part.slice(rc), 4); if (v) recalc = { tax: v[0], rate: v[1] > 1 ? v[1] / 100 : v[1], delta: Math.abs(v[2]) > 1 ? v[2] / 100 : v[2], add: v[3] }; }
     nd = { reasons, common, settle, recalc }; }
   const bAt = main0.search(/과\s*세\s*표\s*준\s*명\s*세/), eAt = main0.search(/면\s*세\s*사\s*업\s*수\s*입\s*금\s*액/);
-  const base = bAt >= 0 ? baseRows(main0.slice(bAt, eAt > bAt ? eAt : bAt + 1500)) : undefined;
+  const mkRows = [...seg.matchAll(/⟦명세 (\d{2})\|(\d*)\|([\d,]*)\|([^⟧]*)⟧/g)].map(m => ({ n: +m[1], code: m[2], amt: m[3] ? num(m[3]) : null, label: m[4].trim() }));
+  const mkUse = mkRows.length >= 3 && mkRows.some(r => r.n === 35 && r.amt != null);   // PDF 칸 좌표로 읽은 명세(readFiledText) — 있으면 이것을 먼저 쓴다
+  const base = mkUse ? mkRows.filter(r => r.n < 34 && r.amt != null && r.amt > 0 && (r.code || r.label)).map(r => ({ label: r.label || r.code, code: r.code, amt: r.amt! }))
+    : bAt >= 0 ? baseRows(main0.slice(bAt, eAt > bAt ? eAt : bAt + 1500)) : undefined;
+  /* 과세표준 명세의 업종코드(6자리)와 금액 0 여부 — 공제한 시설의 업종(숙박·부동산임대·스포츠시설)을 과세 매출로 신고했는지 대조용(2026-11-24 수성구: 701201 부동산임대 0, 숙박 코드 없음) */
+  const codes = mkUse ? mkRows.filter(r => r.code).map(r => ({ code: r.code, zero: !r.amt })) : bAt >= 0 ? (() => { const sec = main0.slice(bAt, eAt > bAt ? eAt : bAt + 1500); const out = new Map<string, boolean>(); for (const line of sec.split('\n')) for (const m of line.matchAll(/(?<![\d,])(\d{6})(?![\d,])/g)) { const c = m[1]; if (/^20\d{4}$/.test(c)) continue; const zero = new RegExp(`${c}\\s+0(?:\\s|$)`).test(line); out.set(c, (out.get(c) ?? true) && zero); } return [...out].map(([code, zero]) => ({ code, zero })); })() : undefined;
   const exBase = eAt >= 0 ? baseRows(main0.slice(eAt, eAt + 1500).split(/계\s*산\s*서\s*발\s*급|과\s*세\s*표\s*준\s*명\s*세/)[0]) : undefined;
   /* 경정청구서 서식(국세기본법 시행규칙 별지 제16호의2) ⑬ 가산세액·⑮ 납부할 세액 — 번호가 판마다 달라(현행 (29)(30), 2025-07 전 판은 다름) 칸 이름이 든 줄의 마지막 숫자를 읽는다 */
   const byLabel = (rx: RegExp) => { for (const line of main.split('\n')) { if (!rx.test(line)) continue; const mm = [...line.matchAll(/\((\d{1,2})\)/g)]; const last = mm[mm.length - 1]; const v = nums(last ? line.slice(last.index! + last[0].length) : line.replace(rx, ' ')); if (v.length) return v[v.length - 1]; } return undefined; };
   const pen = byLabel(/가\s*산\s*세\s*액\s*계/), due = byLabel(/차\s*(?:감|가\s*감)[^\n]{0,24}납\s*부\s*할\s*세\s*액/);
-  return { file, reg, year, half: half as 1 | 2, kind, from, to, cells, nd, ...(base?.length ? { base } : {}), ...(exBase?.length ? { exBase } : {}), ...(pen != null ? { pen } : {}), ...(due != null ? { due } : {}), warn };
+  return { file, reg, year, half: half as 1 | 2, kind, from, to, cells, nd, ...(addr ? { addr } : {}), ...(rep ? { rep } : {}), ...(tel ? { tel } : {}), ...(filedOn ? { filedOn } : {}), ...(office ? { office } : {}), ...(base?.length ? { base } : {}), ...(codes?.length ? { codes } : {}), ...(exBase?.length ? { exBase } : {}), ...(pen != null ? { pen } : {}), ...(due != null ? { due } : {}), warn };
 }
 /** 같은 과세기간·구분·등록번호가 두 장이면 뒤 파일만(수정신고) — 진단·합계 모두 이것으로 */
 export function latestDocs<T extends { year: number; half: number; kind: string; reg?: string }>(docs: T[]): T[] { const last = new Map<string, T>(); for (const d of docs) last.set(`${d.year}-${d.half}|${d.kind}|${d.reg ?? ''}`, d); return [...last.values()]; }
@@ -144,7 +191,7 @@ export function unlockCompute(D: Data, rows: URow[], pers: UPer[], have: Set<str
     if (r.cat === 'noratio') { const needs: Need[] = [{ key: `ratio:${r.pkey}`, label: `${P.name} 면세비율`, what: '그 과세기간 과세·면세 공급가액(공제받지 못할 매입세액 명세서 ⑫·⑬) — ② 표에 넣으면 계산됩니다', tick: false }]; if (r.fid && !have.has(`fac:${r.fid}`)) needs.push(facNeed(r)); xs.push({ r, st: 'docs', pot: r.tax, needs }); continue; }
     if ((r.cat === 'ok' || r.cat === 'split') && r.claim > 0) { const needs = r.fid && !have.has(`fac:${r.fid}`) ? [facNeed(r)] : []; xs.push({ r, st: needs.length ? 'docs' : 'now', pot: r.claim, needs }); }
   }
-  const penRate = D.rules.penalty?.list_missing ?? 0.005;
+  const penRate = D.rules.penalty?.list_missing_claim ?? 0;   /* 경정청구서와 함께 합계표를 내면 가산세 없음(시행령 제74조 제2호·제108조 제6항) */
   const per: UPerOut[] = []; let anyUnknownFiled = false;
   const needAgg = new Map<string, UResult['needs'][number]>(); const judgeAgg = new Map<string, UResult['judgeList'][number]>();
   for (const P of pers) {
@@ -182,7 +229,7 @@ export function unlockHtml(U: UResult, have: Record<string, { name?: string; at:
   return `<div class="vc-card" id="rv-unlock"><h2 style="margin-top:0">돌려받을 금액 — 자료별 <span class="meta">신고서·매입 목록으로 다시 셈 · 판정은 참고이며 기관의 판단이 아닙니다</span></h2>
     <div class="vc-cards">${wonCard('ul-now', '지금 자료로 돌려받을 수 있는 금액', U.now, '시설·명의·증빙이 갖춰진 건 − 신고한 공제 세액(18)')}${wonCard('ul-docs', '자료를 올리면 늘어나는 금액', U.docs, '아래 표의 자료를 올리면 왼쪽 칸으로 옮겨집니다')}${wonCard('ul-judge', '판단이 필요한 금액', U.judge, '시설 유형·본청 공통 안분처럼 기준을 정해야 셈하는 몫')}</div>
     <p class="q-title">같이 드러나는 것을 뺀 순액: 지금 자료로 <strong id="ul-net-now">${fmt(U.netNow)}</strong>원 · 자료를 다 올리면 <strong id="ul-net">${fmt(U.net)}</strong>원</p>
-    <p class="note">순액 = 돌려받을 금액 − 신고에 없던 과세 시설 매출의 매출세액·가산세(과소신고·납부지연, 오늘 납부 가정) − 합계표에 없던 분의 가산세 0.5%. ${U.assign ? `시설을 정하지 않은 건의 세액 <strong>${fmt(U.assign)}원</strong>은 아직 어느 칸에도 넣지 않았습니다(③에서 정하기). ` : ''}${U.expired ? `경정청구 기한이 지난 과세기간 몫 ${fmt(U.expired)}원은 빼었습니다(권익위 직권 시정 사례는 아래 사례 참고). ` : ''}${U.future ? `아직 신고 전인 과세기간 몫 ${fmt(U.future)}원은 이번 신고에 넣습니다. ` : ''}${U.anyUnknownFiled ? '신고한 공제 세액(18)을 모르는 과세기간은 0 으로 보고 셌으므로 상한입니다 — ⓪에 신고서를 올리거나 ② 표에 넣으세요.' : ''}</p>
+    <p class="note">순액 = 돌려받을 금액 − 신고에 없던 과세 시설 매출의 매출세액·가산세(과소신고·납부지연, 오늘 납부 가정). 신고에 없던 세금계산서는 경정청구서와 함께 합계표를 내면 공제되고 가산세가 없습니다(시행령 제74조 제2호·제108조 제6항). ${U.assign ? `시설을 정하지 않은 건의 세액 <strong>${fmt(U.assign)}원</strong>은 아직 어느 칸에도 넣지 않았습니다(③에서 정하기). ` : ''}${U.expired ? `경정청구 기한이 지난 과세기간 몫 ${fmt(U.expired)}원은 빼었습니다(권익위 직권 시정 사례는 아래 사례 참고). ` : ''}${U.future ? `아직 신고 전인 과세기간 몫 ${fmt(U.future)}원은 이번 신고에 넣습니다. ` : ''}${U.anyUnknownFiled ? '신고한 공제 세액(18)을 모르는 과세기간은 0 으로 보고 셌으므로 상한입니다 — ⓪에 신고서를 올리거나 ② 표에 넣으세요.' : ''}</p>
     ${warnSales ? '<p class="callout warn"><strong>매출 신고를 확인하세요.</strong> 과세 시설의 매입세액을 공제받으려면 그 시설의 매출(사용료·대관료·입장료 등)도 그 과세기간에 과세로 신고돼 있어야 합니다. 신고서에서 읽은 과세 매출이 0 이거나 없는 과세기간이 있습니다 — 신고에 없던 매출이 있으면 아래 표에 공급가액을 넣으세요. 매출세액과 가산세가 순액에서 빠집니다.</p>' : ''}
     <h3>자료를 올리면 +얼마 <span class="meta">늘어나는 금액 순 — 순서는 금액일 뿐 평가가 아닙니다</span></h3>
     ${needRows ? `<div class="scroll-x" tabindex="0" role="region" aria-label="표 가로 스크롤"><table class="data-table vat-table" data-stack="off" id="ul-docs-tbl"><caption>자료마다 풀리는 금액 — 신고한 공제 세액(18)이 근거가 갖춰진 건부터 덮었다고 보고 남는 몫을 나눔</caption><thead><tr><th scope="col">올릴 자료</th><th scope="col">늘어나는 금액</th><th scope="col">건</th><th scope="col">과세기간별</th><th scope="col">자료 있음 표시 <span class="note">(파일은 이름만 기록, 밖으로 안 나감)</span></th></tr></thead><tbody>${needRows}</tbody></table></div>` : '<p class="note">자료를 더 올려서 늘어나는 금액이 없습니다.</p>'}${covered.length ? `<p class="note">자료가 없는 ${covered.map(n => esc(n.labels.join(' + '))).join(', ')} 건(${covered.reduce((a, n) => a + n.n, 0)}건)은 신고한 공제 세액(18)이 이미 덮은 것으로 보아 금액이 없습니다. 자료를 갖춰 두면 신고한 공제의 근거가 됩니다.</p>` : ''}

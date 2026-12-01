@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       gov:
-        description: "지자체 키 하나만(비우면 matrix 전부)"
+        description: "지자체 키 하나(비우면 suseong, all 이면 전부)"
         required: false
         default: ""
 
@@ -31,12 +31,19 @@ jobs:
       GOV: ${{ matrix.gov }}
       PROJECT: vat-${{ matrix.gov }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      # 고른 지자체만 — 푸시(자동 배포)는 수성구만(운영자 2026-11-25 '수성구만 하기로 했잖아'). 다른 지자체는 수동 실행에서 gov 에 키(또는 all)를 넣을 때만.
       - name: 고른 지자체만
         id: pick
+        env:
+          EV: ${{ github.event_name }}
+          ONE: ${{ inputs.gov }}
+          PUSH_GOVS: "suseong"
         run: |
-          if [ -n "${{ inputs.gov }}" ] && [ "${{ inputs.gov }}" != "$GOV" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "건너뜀: $GOV"; fi
-      - uses: actions/checkout@v4
-        if: steps.pick.outputs.skip != '1'
+          if [ "$EV" = push ]; then if ! echo " $PUSH_GOVS " | grep -q " $GOV "; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "건너뜀(자동 배포는 $PUSH_GOVS 만): $GOV"; fi; exit 0; fi
+          W="${ONE:-suseong}"; if [ "$W" != all ] && [ "$W" != "$GOV" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "건너뜀: $GOV"; fi
       - uses: actions/setup-node@v4
         if: steps.pick.outputs.skip != '1'
         with:

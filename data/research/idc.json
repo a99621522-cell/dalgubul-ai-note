@@ -3,10 +3,46 @@
  "name": "IDC Press Releases",
  "group": "해외 컨설팅",
  "home": "https://www.idc.com",
- "fetched": "2026-11-22",
+ "fetched": "2026-11-29",
  "status": "OK",
  "method": "rss(/feed)",
  "items": [
+  {
+   "title": "Why Asia/Pacific’s AI Race Is Finally Hitting Its Reckoning",
+   "url": "https://www.idc.com/resource-center/blog/asia-pacific-enterprise-ai-reckoning/",
+   "date": "2026-11-27",
+   "summary": "Asia/Pacific enterprise AI faces a reckoning: only 37% of production deployments hit KPIs. IDC maps the autonomy, sovereignty and cost calls ahead. The post Why Asia/Pacific’s AI Race Is Finally Hitting Its Reckoning appeared first on IDC ."
+  },
+  {
+   "title": "How workable is the “human-in-the-loop” concept in agentic AI?",
+   "url": "https://www.idc.com/resource-center/blog/how-workable-is-the-human-in-the-loop-concept-in-agentic-ai/",
+   "date": "2026-11-26",
+   "summary": "Organizations have begun deploying agentic AI to automate workflows involving critical and sensitive data, such as invoices, payments, GL postings, and orders. IDC survey data confirms that agentic AI is already moving into Finance, with 24% of organizations naming it among the functions with the mo"
+  },
+  {
+   "title": "By 2030, Identity Will Be Japan’s Biggest Security Bet",
+   "url": "https://www.idc.com/resource-center/blog/japan-iam-market-2030/",
+   "date": "2026-11-26",
+   "summary": "IDC forecasts Japan’s IAM market will overtake endpoint security by 2030 as security software spending nearly doubles to ¥1.4 trillion. The post By 2030, Identity Will Be Japan&#8217;s Biggest Security Bet appeared first on IDC ."
+  },
+  {
+   "title": "Cyber Resilience in a Digital and AI World",
+   "url": "https://www.idc.com/resource-center/blog/cyber-resilience-in-a-digital-and-ai-world/",
+   "date": "2026-11-24",
+   "summary": "In mid-November, the digital world hit snooze all at once. Microsoft 365, the FAA&#8217;s air traffic network, AWS, Chase, United Airlines, Apple, and an NSA communications network all reported disruptions, as laid out in USA Today&#8217;s full list of the tech outages. Planes sat on the ground, inb"
+  },
+  {
+   "title": "Cheaper Tokens, Bigger AI Bills: Why Your Forecast Missed",
+   "url": "https://www.idc.com/resource-center/blog/cheaper-tokens-bigger-ai-bills/",
+   "date": "2026-11-24",
+   "summary": "The cost of one AI agent action is on track to fall about 95% by 2030. The total cost of delivering the tokens behind those actions is on track to rise 487-fold, to $106.5 billion a year. If your forecast starts from the price of a token, it is built on the number that is [&#8230;] The post Cheaper "
+  },
+  {
+   "title": "Earning the Right to Build: Community Value as the New Data Center Metric",
+   "url": "https://www.idc.com/resource-center/blog/earning-the-right-to-build-community-value-as-the-new-data-center-metric/",
+   "date": "2026-11-23",
+   "summary": "Data center providers have gotten the message on sustainability. Customers, investors, and regulators expect greener facilities, and many providers are delivering. So why is community opposition to new projects getting louder? Because sustainability measures a building’s footprint, and communities a"
+  },
   {
    "title": "Marketing Is Becoming a Commercial System",
    "url": "https://www.idc.com/resource-center/blog/marketing-is-becoming-a-commercial-system/",
@@ -30,42 +66,6 @@
    "url": "https://www.idc.com/resource-center/blog/beyond-layoffs-the-most-ai-savvy-companies-are-adding-people/",
    "date": "2026-11-17",
    "summary": "The last year of conventional wisdom on AI and enterprise software fits in one sentence: AI does the work, companies need fewer people, and software seats shrink along with the workforce. That assumption is now colliding with the data. In IDC’s Worldwide Future of Work Survey (May 2026), 68% of Lead"
-  },
-  {
-   "title": "Which Layers of the Stack Should Governments Own to Win Their AI Race?",
-   "url": "https://www.idc.com/resource-center/blog/which-layers-of-the-stack-should-governments-own-to-win-their-ai-race/",
-   "date": "2026-11-16",
-   "summary": "Kimi Antonelli recently became the youngest world champion in Formula 1 history, and the first Italian to win the title after Alberto Ascari&#8217;s success in 1953. He won nine races, took seven pole positions and seven fastest laps, and finished on the podium sixteen times in nineteen races, which"
-  },
-  {
-   "title": "Beyond the SaaSpocalypse: The Pricing Question Most Vendors Aren’t Answering",
-   "url": "https://www.idc.com/resource-center/blog/beyond-the-saaspocalypse-the-pricing-question-most-vendors-arent-answering/",
-   "date": "2026-11-16",
-   "summary": "The “SaaSpocalypse” debate has been framed as a question of survival: will AI agents replace application software? Despite all the attention and headlines it grabbed, it’s actually the wrong question. The one keeping buyers up at night is simpler: how much will it cost? On one hand, buyers are willi"
-  },
-  {
-   "title": "One Month with the iPhone Duo: The Experience Still Backs IDC’s Forecast, With Conditions",
-   "url": "https://www.idc.com/resource-center/blog/one-month-with-the-iphone-duo-the-experience-still-backs-idcs-forecast-with-conditions/",
-   "date": "2026-11-16",
-   "summary": "Apple’s first foldable hit stores on October 23 after preorders opened on October 16 and sold out within hours. After using the device for a month, does the experience support the hype and, more importantly, IDC’s forecast for the device? My verdict is a qualified yes. The details that won me over w"
-  },
-  {
-   "title": "Did IDC’s 20% Command-and-Control Prediction Hold?",
-   "url": "https://www.idc.com/resource-center/blog/did-idcs-20-command-and-control-prediction-hold/",
-   "date": "2026-11-13",
-   "summary": "In October 2024, IDC FutureScape: Worldwide Future of Work 2025 Predictions forecast that by 2026, organizations relying exclusively on command-and-control leadership would see a 20% drop in profitability because of a lack of AI innovation and adaptability. Two years later, Amy Loomis, Ph.D., Group "
-  },
-  {
-   "title": "Jensen Huang Resigns From NVIDIA: What AI Infrastructure Buyers Should Watch",
-   "url": "https://www.idc.com/resource-center/blog/nvidia-ceo-resignation-ai-infrastructure-buyers/",
-   "date": "2026-11-13",
-   "summary": "On November 12, 2026, Jensen Huang, the cofounder of NVIDIA, resigned as President, CEO, and board member, effective immediately. NVIDIA’s board moved quickly to allay perceived market uncertainty by appointing the company’s CFO, Colette Kress, as interim CEO while it seeks a long-term successor. ID"
-  },
-  {
-   "title": "Power, Not Space: The New Price of AI Infrastructure",
-   "url": "https://www.idc.com/resource-center/blog/power-not-space-the-new-price-of-ai-infrastructure/",
-   "date": "2026-11-12",
-   "summary": "A client contacted me recently, a few weeks before they renewed a datacenter colocation contract they had held for six years. They planned the usual way: last year’s rate, plus a small uplift for inflation. Their provider’s opening offer came back almost 20% higher. The client had not leased more ra"
   }
  ],
  "note": "",

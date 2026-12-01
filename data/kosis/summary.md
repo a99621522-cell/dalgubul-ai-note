@@ -1,6 +1,6 @@
 # KOSIS 수집 결과
 
-갱신 2026-11-23 · 표 55개 · 설정 config/kosis_tables.yml
+갱신 2026-12-01 · 표 55개 · 설정 config/kosis_tables.yml
 
 | key | 표 | 기간 | 최근 | 대구 행 | 단위 |
 |---|---|---|---|---:|---|
@@ -32,12 +32,12 @@
 | medical-use-sido-resident | [시도별 진료현황-전체](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=TX_35003_A004) | Y 2020~2026 | 2024 | 1800 | 명 |
 | mfg-emp-wage-sido | [시도/산업분류별 사업체수 종사자수 및 급여액(10인 이상)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1109) | Y 2020~2026 | 2024 | 4340 | 개 |
 | mfg-production-index-industry | [시도/산업별 광공업생산지수(2020＝100)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1F02001) | M 202301~202612 | 202609 | 3618 | 2020＝100 |
-| mfg-production-index-sido | [광공업생산지수(시도)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=INH_1F02001) | M 202301~202612 | 202609 | 810 | 2020＝100 |
+| mfg-production-index-sido | [광공업생산지수(시도)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=INH_1F02001) | M 202301~202612 | 202610 | 828 | 2020＝100 |
 | mfg-tangible-sido | [시도/산업분류별 유형자산 증가액 감소액 및 연말잔액(10명 이상)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1106) | Y 2020~2026 | 2024 | 2164 | 개 |
 | mice-conference-sido | [국제회의의 지역별 현황](https://kosis.kr/statHtml/statHtml.do?orgId=314&tblId=DT_314005_A001) | Y 2020~2026 | 2024 | 216 | 건 |
 | mice-exhibition-sido | [지역별 시설별 전시회 개최건수](https://kosis.kr/statHtml/statHtml.do?orgId=430&tblId=DT_430001_05_003) | Y 2020~2026 | 2024 | 488 | 건 |
 | migration-age-sido | [시군구/성/연령(5세 청년층 포함)별 순이동자수](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B26002) | Y 2020~2026 | 2025 | 414 | 명 |
-| migration-sido | [시군구별 이동자수](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B26001_A01) | M 202301~202612 | 202609 | 98640 | 명 |
+| migration-sido | [시군구별 이동자수](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B26001_A01) | M 202301~202612 | 202610 | 101072 | 명 |
 | mining-mfg-survey-sido | [시도/산업분류별 출하액생산액부가가치 및 주요생산비(10명 이상)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1104) | Y 2020~2026 | 2024 | 7501 | 개 |
 | population-age-sido | [고령인구비율(시도/시/군/구)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1YL20631) | Y 2020~2026 | 2025 | 288 | 명 |
 | population-sido | [행정구역(시군구)별 성별 인구수](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1B040A3) | Y 2014~2026 | 2025 | 10257 | 명 |
@@ -50,4 +50,4 @@
 | sme-stats-sido | [시도별·산업중분류별·기업규모별 기업수](https://kosis.kr/statHtml/statHtml.do?orgId=142&tblId=DT_BR_A001) | Y 2020~2026 | 2023 | 45863 | 개 |
 | sme-workers-sido | [시도별·산업중분류별·기업규모별 종사자수](https://kosis.kr/statHtml/statHtml.do?orgId=142&tblId=DT_BR_B001) | Y 2020~2026 | 2023 | 45864 | 명 |
 | startup-trend-sido-prev | [지역별 · 업종별 창업기업수](https://kosis.kr/statHtml/statHtml.do?orgId=142&tblId=DT_142N_F205) | M 202101~202612 | 202512 | 1140 | 개 |
-| startup-trend-sido | [지역별 · 업종별 창업기업수](https://kosis.kr/statHtml/statHtml.do?orgId=142&tblId=DT_142N_G205) | M 202201~202612 | 202608 | 152 | 개 |
+| startup-trend-sido | [지역별 · 업종별 창업기업수](https://kosis.kr/statHtml/statHtml.do?orgId=142&tblId=DT_142N_G205) | M 202201~202612 | 202609 | 171 | 개 |

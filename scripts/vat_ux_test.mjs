@@ -16,6 +16,7 @@ await ctx.addInitScript(() => { if (location.pathname.startsWith('/vat/review'))
 const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errs.push(m.text()); });
 const ORG = { v: 1, org: '시험군', dept: '회계과', unit: 'entity', reg_no: '555-83-00001', facilities: [{ id: 'fA', type: 'sports', name: '군민체육관', run: 'direct', income: ['card'], deposit: false }, { id: 'fB', type: 'culture', name: '박물관', run: 'direct', income: ['card'], deposit: false }, { id: 'fC', type: 'lease', name: '상가 임대', run: 'direct', income: ['invoice'], deposit: true }], handover_day: 5, created: '2026-10-28', kind: 'gov', map: [{ pat: '체육관 운영', fid: 'fA', use: 'this' }] };
 const ROW = (id, d, desc, amt, tax, use, what, extra = {}) => ({ id, d, desc, amt, tax, proof: 'e_invoice', payee: 'org', vat_sep: true, use, what, asset: false, late: false, evid: use === 'this' ? 'contract' : undefined, v: use === 'this' ? 'ok' : 'split', title: use === 'this' ? '공제' : '공통', todo: '', basis: '', done: false, ...extra });
+const REF = '참고(세무서에_내지_않음)/';   /* 세무서 제출 묶음(00~12) 뒤의 참고 자료 폴더(2026-11-24) */
 const seed = async (ledger = null, filings = null) => { await pg.goto(base + '/vat/'); await pg.evaluate(([o, l, f]) => { localStorage.clear(); localStorage.setItem('vat-org-v1', JSON.stringify(o)); if (l) localStorage.setItem('vat-ledger-v1', JSON.stringify(l)); if (f) localStorage.setItem('vat-filings-v1', JSON.stringify(f)); }, [ORG, ledger, filings]); };
 const lsJson = k => pg.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k);
 const until = async (fn, ms = 3000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await pg.waitForTimeout(100); } return false; };
@@ -240,7 +241,7 @@ const map2 = await pg.evaluate(() => Object.fromEntries([...document.querySelect
 ok('③ 카드 매입 머리글: 날짜=거래일자·공급자=공급자상호·등록번호=공급자사업자번호·세액=부가세', /거래일자/.test(map2.date) && /공급자상호$/.test(map2.supplier) && /공급자사업자번호/.test(map2.supplier_reg) && /부가세/.test(map2.tax) && /공급가액$/.test(map2.amt), JSON.stringify(map2));
 // ④ 대리인 의뢰 이번 주 할 일
 org.filing = 'agent'; org.agent_org = '○○세무법인'; org.agent_days = 60; await pg.goto(base + '/vat/'); await pg.evaluate(o => { localStorage.clear(); localStorage.setItem('vat-org-v1', JSON.stringify(o)); }, org); await pg.reload(); await pg.waitForTimeout(800);
-const wk = T(await pg.locator('#vat-week').textContent()); const days = Number((wk.match(/D-(\d+)\(신고기한 60일 전/) || [])[1]);
+const wk = T(await pg.locator('#vat-week').textContent()); const dm = wk.match(/(?:D-(\d+)|(\d+)일 지남)\(신고기한 60일 전/) || []; const days = Number(dm[1] ?? dm[2]);   /* 넘길 날이 지났으면 'N일 지남' — 시험 날짜에 따라 둘 다 */
 ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세무대리인\(○○세무법인\)에게 인계 꾸러미 넘기기/.test(wk) && Number.isFinite(days), wk.slice(0, 160));
 }
 // H. 실제 홈택스 엑셀 배치로 붙여넣기(2026-11-03 운영자 '실제 홈텍스 엑셀 붙여서 테스트 해봐' — 고정 자료 scripts/fixtures/hometax/README.md)
@@ -294,12 +295,12 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
   ok('R3 문구사 → 본청·행정 공통(면세비율 40%): 2025-1 118,000 − 20,000 = 98,000 · 못 센 0', perB[0][2] === '118,000' && perB[0][4].startsWith('98,000') && perB[0][6] === '0', JSON.stringify(perB[0]));
   ok('R3 2025-2 신고 없음 → 기한후신고 · 차이 200,000(건설사 수선, 다른 명의 제외)', perB[1][2] === '200,000' && perB[1][4].startsWith('200,000') && /기한후신고/.test(perB[1][7] + perB[1][8]), JSON.stringify(perB[1]));
   ok('R4 합계 카드 298,000 · 사유 초안에 금액', T(await pg.locator('#rv-total').textContent()).startsWith('298,000') && /298,000/.test(await pg.locator('#rv-reason').inputValue()));
-  ok('R7 가산세 빼면 281,500(= 298,000 − 공급가액 3,300,000 × 0.5%)', T(await pg.locator('#rv-net').textContent()).startsWith('281,500'), T(await pg.locator('#rv-net').textContent()));
+  ok('R7 가산세 빼면 298,000 — 경정청구서와 함께 합계표를 내면 합계표 가산세 없음(시행령 제74조 제2호·제108조 제6항)', T(await pg.locator('#rv-net').textContent()).startsWith('298,000') && /제108조 제6항/.test(T(await pg.locator('#rv-money').textContent())), T(await pg.locator('#rv-net').textContent()));
   await pg.selectOption('[data-filed="2025-1"]', 'excluded'); await pg.waitForTimeout(400); ok('R7 \'함 — 이 목록은 안 넣었음\' → 2025-1 전액 118,000, 합계 318,000', T(await pg.locator('#rv-total').textContent()).startsWith('318,000')); await pg.selectOption('[data-filed="2025-1"]', 'filed'); await pg.waitForTimeout(400); await pg.fill('[data-fin="deduct:2025-1"]', '20000'); await pg.press('[data-fin="deduct:2025-1"]', 'Tab'); await pg.waitForTimeout(400);
-  const [dz] = await Promise.all([pg.waitForEvent('download'), pg.click('#rv-zip')]); const zr = path.join(os.tmpdir(), 'vat-rv2.zip'); await dz.saveAs(zr); const zl = execSync(`unzip -Z1 "${zr}"`).toString().trim().split('\n'); const det = execSync(`unzip -p "${zr}" 02_건별_명세.csv`).toString();
-  const basisTxt = T(await pg.locator('#rv-basis').textContent()); const basisN = execSync(`unzip -p "${zr}" 06_근거_조문_유권해석_판례.txt`).toString();
+  const [dz] = await Promise.all([pg.waitForEvent('download'), pg.click('#rv-zip')]); const zr = path.join(os.tmpdir(), 'vat-rv2.zip'); await dz.saveAs(zr); const zl = execSync(`unzip -Z1 "${zr}"`).toString().trim().split('\n'); const det = execSync(`unzip -p "${zr}" "${REF}02_건별_명세.csv"`).toString();
+  const basisTxt = T(await pg.locator('#rv-basis').textContent()); const basisN = execSync(`unzip -p "${zr}" "${REF}06_근거_조문_유권해석_판례.txt"`).toString();
   ok('R8 근거 절: 경정청구 조문(국세기본법 제45조의2·영 제74조) · 체육시설 기준·유권해석(부가가치세제과-186) · 본청·행정 공통(2017두55329)·질의서 초안 · 건별 조문', /제45조의2/.test(basisTxt) && /제74조/.test(basisTxt) && /체육시설/.test(basisTxt) && /186/.test(basisTxt) && /본청·행정 공통 안분/.test(basisTxt) && /2017두55329/.test(basisTxt) && (await pg.locator('#rv-basis details.inquiry[data-inq="admin_common"]').count()) === 1 && /건별 판정에 걸린 조문/.test(basisTxt), basisTxt.slice(0, 300));
-  ok('R8 건별 표 근거 칸 · 사유 초안에 근거 · zip 14파일(13 돌려받을 돈 + 06 근거 + 07 질의서 + 08·09 자료별·순액 + 10 엑셀 + 11 PDF + 12 진단)', /법 제38조/.test(T(await pg.locator('#rv-sup .rv-rows').first().textContent())) && /\[근거 법령·유권해석\]/.test(await pg.locator('#rv-reason').inputValue()) && zl.length >= 14 && zl.includes("13_돌려받을_돈_무엇_왜_어떻게_얼마.csv") && zl.includes('12_지난신고_진단.csv') && zl.includes('10_경정청구_자료.xlsx') && zl.includes('11_경정청구_요약.pdf') && /체육시설/.test(basisN) && zl.some(z => /07_국세청_질의서_초안_1_admin_common/.test(z)), zl.join('|'));
+  ok('R8 건별 표 근거 칸 · 사유 초안에 근거 · zip 14파일(13 돌려받을 돈 + 06 근거 + 07 질의서 + 08·09 자료별·순액 + 10 엑셀 + 11 PDF + 12 진단)', /법 제38조/.test(T(await pg.locator('#rv-sup .rv-rows').first().textContent())) && /\[근거 법령·유권해석\]/.test(await pg.locator('#rv-reason').inputValue()) && zl.length >= 14 && zl.includes(REF + "13_돌려받을_돈_무엇_왜_어떻게_얼마.csv") && zl.includes(REF + '12_지난신고_진단.csv') && zl.includes(REF + '10_경정청구_자료.xlsx') && zl.includes(REF + '11_경정청구_요약.pdf') && /체육시설/.test(basisN) && zl.some(z => /07_국세청_질의서_초안_1_admin_common/.test(z)), zl.join('|'));
   ok('R5 zip 건별 명세에 본청·행정 공통 18,000', /본청·행정 공통/.test(det) && /18000/.test(det), zl.join('|'));
   { const sk = await pg.$$eval('#rv-sup tbody tr[data-sk]', trs => trs.filter(t => Number((t.querySelectorAll('td')[8]?.textContent || '').replace(/[^0-9]/g, '').slice(0, -2) || (t.querySelectorAll('td')[8]?.textContent || '').replace(/[^0-9]/g, '')) > 0).map(t => t.dataset.sk));
     const tot0 = T(await pg.locator('#rv-total').textContent()); let tot1 = '', lab = '', tot2 = '';
@@ -391,13 +392,62 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
   await pg.fill('[data-sales="2024-2"]', '1000000'); await pg.press('[data-sales="2024-2"]', 'Tab'); await pg.waitForTimeout(500);
   const rowU = await pg.$$eval('#ul-per tbody tr', trs => trs.map(t => [...t.querySelectorAll('th,td')].map(c => c.textContent.replace(/\s+/g, ' ').trim())));
   const r24 = rowU.find(r => /2024년 제2기/.test(r[0])); const salesCell = Number((r24?.[7] ?? '').replace(/[^\d]/g, '')); const netNow = Number(T(await pg.locator('#ul-net-now').textContent()).replace(/[^\d-]/g, ''));
-  ok('U3 신고에 없던 매출 1,000,000 → 매출세액 100,000 + 가산세 · 순액 = 500,000 − (매출세액+가산세) − 합계표 가산세 25,000(5,000,000 × 0.5%)', salesCell > 100000 && salesCell < 200000 && netNow === 500000 - salesCell - 25000, JSON.stringify(r24) + ' net ' + netNow);
+  ok('U3 신고에 없던 매출 1,000,000 → 매출세액 100,000 + 가산세 · 순액 = 500,000 − (매출세액+가산세) (합계표 가산세 없음 — 시행령 제108조 제6항)', salesCell > 100000 && salesCell < 200000 && netNow === 500000 - salesCell, JSON.stringify(r24) + ' net ' + netNow);
   const r20 = rowU.find(r => /2020년 제1기/.test(r[0]));
   ok('U4 2020년 제1기(기한 지남)는 세 칸에서 빠지고 따로 — 300,000 − 신고 100,000 = 200,000', /기한 지남/.test(r20?.[1] ?? '') && /기한이 지난 과세기간 몫 200,000원/.test(T(await pg.locator('#rv-unlock').textContent())) && T(await pg.locator('#ul-now').textContent()).startsWith('500,000'), JSON.stringify(r20));
   /* U5 2025-07-04 전 서식 신고서 — (16) 불공제·(17) 차감계를 현행 (17)(18)로(법령 연혁 대조 2026-11-05) */
   await pg.setInputFiles('#rv-fd-file', [path.join(FXU, 'filed_2022_2_old.txt')]); await pg.waitForTimeout(800);
   const old22 = await pg.$$eval('#rv-fd-tbl tbody tr', trs => trs.map(t => [...t.querySelectorAll('th,td')].map(c => c.textContent.replace(/\s+/g, ' ').trim())).find(r => /2022년 제2기/.test(r[0])));
   ok('U5 옛 서식(2022년 제2기) — 공제받은 매입세액 700,000 · 불공제 100,000 · 옮겨 읽었다는 안내', !!old22 && old22[4] === '700,000' && old22[5] === '100,000' && /2025-07-04 전 서식/.test(old22.join(' ')), JSON.stringify(old22));
+  /* U6 매입세액을 모두 '② 사업과 직접 관련 없는 지출'로 불공제 + 명세서 뒤에 매출처별 합계표('① 사업자등록번호 …')가 이어 붙은 신고서(2026-11-24 수성구청 실물 배치) */
+  await pg.evaluate(() => { localStorage.removeItem('vat-review-v1'); localStorage.removeItem('vat-rv-src'); }); await pg.reload(); await pg.waitForTimeout(1500);
+  await pg.setInputFiles('#rv-fd-file', [path.join(FXU, 'filed_allu_2025_1.txt')]); await pg.waitForTimeout(1500);
+  const allu = T(await pg.locator('#rf-sum').textContent().catch(() => ''));
+  ok('U6 ② 전액 불공제 + 과세 매출 → 「② 사업과 직접 관련 없는 지출」 안내 · 합계표의 ①⑤ 줄을 불공제 사유로 읽지 않음', /사업과 직접 관련 없는 지출'로 돌려받지 않았습니다/.test(allu) && !/늦게 받았거나/.test(allu) && !/찾은 것이 없습니다/.test(allu), allu.slice(0, 300));
+  { const btn = await pg.$('#rf-dl-cases'); let cbOk = false, cbX = 'no button';
+    if (btn) { try { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }), btn.click()]); const f = path.join(os.tmpdir(), 'vat-cb-' + Date.now() + '.zip'); await dl.saveAs(f); const t = fs.readFileSync(f).toString('utf8'); const zl = (await import('node:child_process')).execSync(`unzip -Z1 "${f}"`).toString(); cbOk = /00_이렇게_하세요/.test(zl) && /04_재계산표_신고서별\.xlsx/.test(zl) && /01_검토요약서\.pdf/.test(zl) && t.includes('검토 요약') && t.includes('먼저 읽기') && t.includes('신고별 요약') && t.includes('25-1기 확정') && t.includes('국세기본법 제45조의2'); cbX = zl.replace(/\n/g, ' '); } catch (e) { cbX = String(e).slice(0, 120); } }
+    ok('U7 세무서 제출 묶음(zip) — 할 일·검토 요약서·재계산표(검토 요약·먼저 읽기·신고별 요약·25-1기 확정·근거 조문)', cbOk, cbX); }
+  await pg.evaluate(() => { localStorage.removeItem('vat-review-v1'); localStorage.removeItem('vat-rv-src'); });
+}
+/* ── P 세무서 설득 꾸러미(2026-11-24 docs/prompts/vat_persuade_taxoffice.md): 등급 1~4 · 검토 요약서 · 요청 메모 · 할 일 7 · 비교표 · 질의 초안 ── */
+{
+  const { execSync } = await import('node:child_process'); const FXP = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax');
+  const ORG_P = { v: 1, org: '시험구', dept: '재무과', unit: 'entity', reg_no: '555-83-00001', handover_day: 10, created: '2026-01-01', facilities: [
+    { id: 'f1', type: 'sports', name: '시험체육센터', run: 'direct', income: [], deposit: false }, { id: 'f2', type: 'lodging', name: '시험오토캠핑장', run: 'direct', income: [], deposit: false, note: '[세입예산서 2026] 시험진흥과 · 213-01 사용료 · 오토캠핑장 사용료 12,000천원 — 운영 방식·등록번호 확인' },
+    { id: 'f3', type: 'sports', name: '시험구민운동장', run: 'direct', income: [], deposit: false }, { id: 'f4', type: 'sports', name: '시험행복드림관', run: 'direct', income: [], deposit: false, share: 0.3 }] };
+  await pg.goto(base + '/vat/review/'); await pg.evaluate(o => { localStorage.clear(); localStorage.setItem('vat-org-v1', JSON.stringify(o)); localStorage.setItem('vat-rv-src', 'paste'); }, ORG_P); await pg.reload(); await pg.waitForSelector('#rv-a', { state: 'attached' });
+  await pg.setInputFiles('#rv-fd-file', [path.join(FXP, 'persuade', 'filed_p_2025_1.txt'), path.join(FXP, 'filed_2023_1_err.txt')]); await pg.waitForTimeout(1200);
+  const rowsP = ['작성일자\t공급자등록번호\t공급자상호\t품목\t공급가액\t세액\t공급받는자등록번호', '2025-05-02\t101-01-00001\t가시공\t시험체육센터 바닥 공사\t10,000,000\t1,000,000\t555-83-00001', '2025-05-03\t101-01-00002\t나건설\t시험오토캠핑장 샤워장 공사\t5,000,000\t500,000\t555-83-00001',
+    '2025-05-04\t101-01-00003\t다보수\t시험구민운동장 트랙 보수\t3,000,000\t300,000\t555-83-00001', '2025-05-05\t101-01-00004\t라설비\t시험행복드림관 냉난방 설비\t10,000,000\t1,000,000\t555-83-00001'];
+  await pg.evaluate(() => { const d = document.getElementById('rf-files'); if (d) d.open = true; const o = document.getElementById('rf-other'); if (o) o.open = true; });
+  await pg.click('[data-rvsrc="paste"]').catch(() => {}); await pg.fill('#rv-a', rowsP.join('\n')); await pg.evaluate(() => document.getElementById('rv-form').requestSubmit()); await pg.waitForTimeout(500); await pg.click('#rv-build').catch(() => {}); await pg.waitForTimeout(900);
+  const zp = path.join(os.tmpdir(), 'vat-p.zip'); let zl = [], why = '';
+  try { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click('#rf-dl-cases')]); await dl.saveAs(zp); zl = execSync(`unzip -Z1 "${zp}"`).toString().trim().split('\n'); } catch (e) { why = String(e).slice(0, 200); }
+  const U = n => { try { return execSync(`unzip -p "${zp}" "${n}"`, { maxBuffer: 64 << 20 }).toString('latin1').startsWith('%PDF-') ? '%PDF-' : execSync(`unzip -p "${zp}" "${n}"`, { maxBuffer: 64 << 20 }).toString(); } catch { return ''; } };
+  const want = ['00_이렇게_하세요(할일7).txt', '01_검토요약서.pdf', '02_경정청구서(별지16의2)_신고서별.pdf', '03_경정청구_사유서.pdf', '04_재계산표_신고서별.xlsx', '05_공제로_옮기는_세금계산서_공급자별.csv', '06_건별_귀속명세.xlsx', '07_근거_조문·유권해석_발췌.pdf', '08_부서별_증빙요청_메모.txt', '09_세무서_사전상담_대본.txt', '10_보완요청_답변틀.txt', '11_사전답변·질의서_초안(4등급).txt', '12_청구하지_않는_몫(매출_신고_확인).xlsx', '13_내부_작업서(확인할_것·쟁점_등급·전체_금액).xlsx'];
+  ok('P1 묶음 파일 순서 00~12(앞 번호 = 붙임 번호)', JSON.stringify(zl) === JSON.stringify(want), why || zl.join('|'));
+  const x4 = U('04_재계산표_신고서별.xlsx'); const x13 = U('13_내부_작업서(확인할_것·쟁점_등급·전체_금액).xlsx'); const x12 = U('12_청구하지_않는_몫(매출_신고_확인).xlsx');
+  ok('P2 등급 분류 — 이번 청구 1,062,500원(계산 정정 62,500 + 증빙 1,000,000), 3등급 시험오토캠핑장 500,000 · 4등급 운동장(관람석)·행복드림관(추정 과세 몫) 600,000', /청구 세액은 1,062,500원/.test(x4) && /계산 정정 62,500원/.test(x4) && /매출 신고 확인이 전제인 몫 500,000원/.test(x4) && /해석이 필요한 몫 600,000원/.test(x4) && /시험구민운동장/.test(x4) && /관람석/.test(x4) && /과세 몫 30%는 추정/.test(x13) && !/확인할 것 — 확인하면/.test(x4) && /확인할 것 — 확인하면/.test(x13) && !/먼저 읽기/.test(x4), x4.match(/청구 세액은[^<]{0,80}/)?.[0] ?? '');
+  ok('P3 검토 요약서 PDF·경정청구서 PDF·사유서 PDF·근거 발췌 PDF', ['01_검토요약서.pdf', '02_경정청구서(별지16의2)_신고서별.pdf', '03_경정청구_사유서.pdf', '07_근거_조문·유권해석_발췌.pdf'].every(n => U(n).startsWith('%PDF-')));
+  ok('P4 3등급 — 청구하지 않는 몫(시험오토캠핑장·숙박업) · 더 내는 길(수정신고 함께 냄) 없음', /시험오토캠핑장/.test(x12) && /숙박업/.test(x12) && /청구하지 않/.test(x12) && !/수정신고/.test(x12) && !/같이 냄/.test(U('00_이렇게_하세요(할일7).txt')));
+  const m8 = U('08_부서별_증빙요청_메모.txt'); const t0 = U('00_이렇게_하세요(할일7).txt'); const s9 = U('09_세무서_사전상담_대본.txt'); const q11 = U('11_사전답변·질의서_초안(4등급).txt'); const c5 = U('05_공제로_옮기는_세금계산서_공급자별.csv');
+  ok('P5 부서별 요청 메모(받는 곳 3곳 이상 · 면적표 · 관람석 · 세입 결산) · 사람 이름·전화 없음', (m8.match(/받는 곳:/g) ?? []).length >= 3 && /용도별 면적표/.test(m8) && /관람석/.test(m8) && /세입 결산/.test(m8) && !/\d{2,3}-\d{3,4}-\d{4}/.test(m8 + t0 + s9), m8.slice(0, 200));
+  ok('P6 할 일 7개 이하 · 사전 상담 대본(먼저 밝힘) · 4등급 질의 초안 · 합계표 밑자료는 1·2등급 공급자만', (t0.match(/^☐ \d/gm) ?? []).length <= 7 && (t0.match(/^☐ \d/gm) ?? []).length >= 5 && /먼저 말씀드릴 것/.test(s9) && /시험오토캠핑장|시험구민운동장/.test(s9) && /시험구민운동장/.test(q11) && /101-01-00001/.test(c5) && !/101-01-00002|101-01-00003|101-01-00004/.test(c5) && /합계표 추가 제출 대상 아님/.test(c5) && /제출 전 확인/.test(t0) && !/과장님께 드릴 3줄/.test(t0) && !/판정은 참고/.test(x4), JSON.stringify({ todo: (t0.match(/^☐ \d/gm) ?? []).length, c5: c5.slice(0, 160) }));
+  /* P9 운영자 2026-11-24 '과장보고나 이런것은 필요 없어' · '종량제 봉투는 법적으로 검토해서 반영' */
+  { const tp = await ctx.newPage(); let tt = ''; try { await tp.goto(base + '/vat/tools/'); await tp.waitForTimeout(1500); tt = await tp.evaluate(() => document.body.innerText); } catch {} await tp.close();
+    ok('P9 00 할 일에 과장 보고 없음 · 종량제 봉투 근거에 폐기물관리법 제14조', !/과장/.test(t0) && /폐기물관리법 제14조/.test(tt), tt.includes('종량제') ? '' : 'tools 쪽에 종량제 없음'); }
+  /* P8 경정청구서 ①·⑤·날짜를 신고서에서 읽어 채움(운영자 2026-11-24 '기관장 성명 등도 입력하지 않도록') */
+  { let txt = '', why8 = ''; try { const f2 = path.join(os.tmpdir(), 'vat-p8.pdf'); fs.writeFileSync(f2, execSync(`unzip -p "${zp}" "02_경정청구서(별지16의2)_신고서별.pdf"`, { maxBuffer: 64 << 20 })); txt = execSync(`pdftotext -layout "${f2}" -`).toString(); } catch (e) { why8 = String(e).slice(0, 80); }
+    ok('P8 경정청구서에 대표자 성명·사업장 전화·청구 날짜가 채워짐(서면이면 서명·직인만)', why8 ? /pdftotext/.test(why8) : (/김시험/.test(txt) && /053-000-0000/.test(txt) && new RegExp(`${new Date().getFullYear()}년 ${new Date().getMonth() + 1}월 ${new Date().getDate()}일`).test(txt) && /국세환급금 통지서/.test(txt)), why8 || txt.replace(/\s+/g, ' ').slice(0, 200)); }
+  /* P7 화면 확인 버튼(적을 것 없음) → 등급·청구액·답변·할 일이 바뀜(2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') */
+  const nRadio = await pg.locator('#rf-confirm input[type=radio]').count();
+  await pg.evaluate(() => localStorage.setItem('vat-confirm-v1', JSON.stringify({ '시험구': { fac: { '시험체육센터': { seats: 'no', lessons: 'no', sales: 'yes' }, '시험구민운동장': { seats: 'no', lessons: 'no', sales: 'yes' }, '시험오토캠핑장': { sales: 'no' } }, apport: 'supply', g3: 'together' } })));
+  const zq = path.join(os.tmpdir(), 'vat-p7.zip'); let zq7 = '';
+  try { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click('#rf-dl-cases')]); await dl.saveAs(zq); } catch (e) { zq7 = String(e).slice(0, 120); }
+  const Q = n => { try { return execSync(`unzip -p "${zq}" "${n}"`, { maxBuffer: 64 << 20 }).toString(); } catch { return ''; } };
+  const q4 = Q('04_재계산표_신고서별.xlsx'), q0 = Q('00_이렇게_하세요(할일7).txt'), q10 = Q('10_보완요청_답변틀.txt'), q8 = Q('08_부서별_증빙요청_메모.txt');
+  ok('P7 화면 확인 버튼 → 운동장(관람석 없음)이 이번 청구로 1,362,500원 · 캠핑장(매출 안 넣음)은 청구하지 않음(환급만 — 예전 \'같이 냄\' 값이 남아 있어도) · 할 일 6개 이하(확인 단계 없음) · 답변이 확인된 문장 · 01 문의 칸 없음 · 받는 부서는 세입예산서 부서', nRadio >= 6 && /청구 세액은 1,362,500원/.test(q4) && !/6\. 문의/.test(q4) && (q0.match(/^☐ \d/gm) ?? []).length <= 6 && !/제출 전 확인 \d+가지가 남았/.test(q0) && /당초 신고와 같이 생활체육 대관 시설/.test(q10) && !/같은 날 매출 수정신고/.test(q4) && /받는 곳: 시험진흥과/.test(q8), zq7 || JSON.stringify({ nRadio, amt: q4.match(/청구 세액은[^(<]{0,30}/)?.[0], todo: (q0.match(/^☐ \d/gm) ?? []).length, dept: q8.match(/받는 곳: [^\n]*/g) }));
+  await pg.evaluate(() => localStorage.removeItem('vat-confirm-v1'));
   await pg.evaluate(() => { localStorage.removeItem('vat-review-v1'); localStorage.removeItem('vat-rv-src'); });
 }
 /* ── S 지난 돈 돌려받기 세 걸음 판(2026-11-05 docs/prompts/vat_refund_3steps.md): 기관 → 신고서 → 매입 목록 여러 파일, 계약 업체 번호로 저절로 귀속, 할 일·엑셀·PDF ── */
@@ -424,6 +474,57 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
   acts++; await p3.setInputFiles('#rv-drop-zone input[type=file]', [fA, fB]); await p3.waitForTimeout(1500);
   const files = T(await p3.locator('#rv-files').textContent().catch(() => ''));
   ok('S3 매입 목록 파일 2개를 한꺼번에 → 바로 5건(목록에 더하기 없음)', /매입목록_2024_3분기\.tsv — 3건 더함/.test(files) && /매입목록_2024_7월\.csv — 2건 더함/.test(files) && (await p3.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1')).rows.length)) === 5, files);
+  /* S3b 세무서 담당 관점 검토(2026-11-24) — 승인번호 앞 8자리(작성일자)로 과세기간: 지출 내역 날짜가 10월이어도 9월 작성이면 2024년 제2기 예정 쪽 */
+  { const fC = { name: '지출내역_승인번호.csv', mimeType: 'text/csv', buffer: Buffer.from(['지출결의일자,상호,사업자번호,적요,공급가액,부가세,전자세금계산서일련번호', '2024-10-04,가나건설,111-22-33333,시험체육센터 방수 준공금,"3,000,000","300,000",202409281000000012345678'].join('\n')) };
+    const c4 = await browser.newContext({ viewport: { width: 1366, height: 768 } }); const p4 = await c4.newPage(); p4.on('pageerror', e => errs.push('S3b: ' + e));
+    await p4.goto(base + '/vat/review/'); await p4.evaluate(o => { localStorage.clear(); localStorage.setItem('vat-org-v1', JSON.stringify(o)); localStorage.setItem('vat-gov', 'dalseong'); }, ORG_S); await p4.reload(); await p4.waitForSelector('#rf-sum', { state: 'attached' });
+    await p4.setInputFiles('#rv-drop-zone input[type=file]', [fC]); await p4.waitForTimeout(1200);
+    const r = await p4.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1')).rows.find(x => x.apno)); await c4.close();
+    ok('S3b 승인번호가 있으면 작성일자(앞 8자리)로 과세기간 · 지출일은 따로 남김', !!r && r.d === '2024-09-28' && r.dpay === '2024-10-04' && r.pkey === '2024-2', JSON.stringify(r)); }
+  /* U8 운영자 2026-11-24 '홈택스 파일 올리기에 엑셀·hwpx 도' — 신고서를 한글·엑셀로 저장한 파일, 한글 표로 정리한 매입 목록 */
+  { const c5 = await browser.newContext({ viewport: { width: 1366, height: 768 } }); const p5 = await c5.newPage(); p5.on('pageerror', e => errs.push('U8: ' + e));
+    await p5.goto(base + '/vat/review/'); await p5.evaluate(o => { localStorage.clear(); localStorage.setItem('vat-org-v1', JSON.stringify(o)); localStorage.setItem('vat-gov', 'dalseong'); }, ORG_S); await p5.reload(); await p5.waitForSelector('#rf-all-file', { state: 'attached' });
+    const fx = n => path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', n);
+    await p5.setInputFiles('#rf-all-file', [fx('filed_2024_2.hwpx'), fx('invoice_list.hwpx')]); await p5.waitForTimeout(1500);
+    const li1 = await p5.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
+    const st1 = await p5.evaluate(() => { const x = JSON.parse(localStorage.getItem('vat-review-v1') || '{}'); return { rows: (x.rows || []).length, f18: (x.fdocs || []).map(d => d.cells?.[18]?.tax) }; });
+    await p5.setInputFiles('#rf-all-file', [fx('filed_2024_2.xlsx')]); await p5.waitForTimeout(1200);
+    const li2 = await p5.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
+    ok('U8 한글(HWPX) 신고서·한글 표 매입 목록·엑셀 신고서를 읽음', li1.some(t => /신고서\(한글\)/.test(t) && /2024년 제2기 확정/.test(t)) && li1.some(t => /매입 목록\(한글 표\)/.test(t)) && st1.rows === 2 && st1.f18.includes(1000000) && li2.some(t => /신고서\(엑셀\)/.test(t) && /2024년 제2기 확정/.test(t)), JSON.stringify({ li1, st1, li2 }).slice(0, 500));
+    await c5.close(); }
+  /* U9 운영자 2026-11-24 보완 요청 — e호조 지출 내역(세부사업 칸)은 세부사업 단위로 정하고, 남은 사업은 한 번에 면세·행정으로. 문서보안(DRM) 파일은 잠김 안내 */
+  { const c6 = await browser.newContext({ viewport: { width: 1366, height: 768 } }); const p6 = await c6.newPage(); p6.on('pageerror', e => errs.push('U9: ' + e));
+    await p6.goto(base + '/vat/review/'); await p6.evaluate(o => { localStorage.clear(); localStorage.setItem('vat-org-v1', JSON.stringify(o)); localStorage.setItem('vat-gov', 'dalseong'); }, ORG_S); await p6.reload(); await p6.waitForSelector('#rf-all-file', { state: 'attached' });
+    const fx = n => path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', n);
+    const drm = path.join(os.tmpdir(), 'vat_drm_test.xlsx.pLDH'); fs.writeFileSync(drm, 'VER3.2P\0\0\0' + 'x'.repeat(200) + '<PCFILTER CRYPTO FILE END>');
+    await p6.setInputFiles('#rf-all-file', [fx('ehojo_bundle.zip')]); void drm;   /* 압축 안에 e호조 지출 내역 + 잠긴 파일 */ await p6.waitForTimeout(1800);
+    const li = await p6.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
+    const rows0 = await p6.$$eval('#rv-biz tbody tr[data-bk]', trs => trs.map(t => [t.dataset.bk, t.querySelector('[data-bz-fid]').value]));
+    const zero = await p6.locator('#rv-biz-box').textContent();
+    const go = await p6.locator('#rf-biz-go').count(); await p6.click('#rf-biz-go a'); await p6.waitForTimeout(300);
+    await p6.click('[data-bf="all"]'); await p6.waitForTimeout(300); await p6.click('#rv-bb-rest'); await p6.waitForTimeout(600);
+    const st9 = await p6.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}').biz || {});
+    ok('U9 e호조 세부사업 표(시설 이름 일치 → 시험체육센터)·부가세 0 안내·남은 사업 면세·행정·DRM 안내', rows0.length === 1 && rows0[0][0] === '시험체육센터 운영관리' && rows0[0][1] === 'f1' && /부가세가 0원으로 적힌 전자세금계산서 지출 1건/.test(zero) && st9['동행정 지원']?.fid === 'exempt' && st9['구정 홍보']?.fid === 'exempt' && !st9['시험체육센터 운영관리'] && li.some(t => /문서보안\(DRM\)/.test(t)) && li.some(t => /ehojo_expense\.csv/.test(t)), JSON.stringify({ rows0, st9, li }).slice(0, 600));
+    /* U10 문서보안 잠금 엑셀은 엑셀에서 복사해 화면에 Ctrl+V — 파일을 놓은 것과 같이 읽음 */
+    await p6.evaluate(() => { localStorage.removeItem('vat-review-v1'); }); await p6.reload(); await p6.waitForSelector('#rf-all-file', { state: 'attached' });
+    const tsv = fs.readFileSync(fx('ehojo_expense.csv'), 'utf-8').split('\n').map(l => l.split(',').join('\t')).join('\n');
+    await p6.evaluate(t => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, tsv); await p6.waitForTimeout(1500);
+    const li10 = await p6.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
+    const n10 = await p6.evaluate(() => (JSON.parse(localStorage.getItem('vat-review-v1') || '{}').rows || []).length);
+    ok('U10 엑셀에서 복사한 표를 Ctrl+V → 매입 목록으로 읽음(5건)', n10 === 5 && li10.some(t => /붙여넣은 표/.test(t)) && await p6.locator('#rv-biz tbody tr[data-bk]').count() >= 1, JSON.stringify({ n10, li10 }).slice(0, 300));
+    /* U12 텍스트 문서 — 엑셀 「텍스트(탭으로 분리)」(한글 완성형 CP949)·「유니코드 텍스트」(UTF-16) 둘 다 매입 목록으로 */
+    { for (const f of ['ehojo_expense_cp949.txt', 'ehojo_expense_utf16.txt']) { await p6.evaluate(() => { localStorage.removeItem('vat-review-v1'); }); await p6.reload(); await p6.waitForSelector('#rf-all-file', { state: 'attached' });
+        await p6.setInputFiles('#rf-all-file', [fx(f)]); await p6.waitForTimeout(1500);
+        const r = await p6.evaluate(() => { const x = JSON.parse(localStorage.getItem('vat-review-v1') || '{}'); return { n: (x.rows || []).length, biz: (x.rows || []).map(r => r.biz).filter(Boolean).length, tax: (x.rows || []).reduce((a, r) => a + (r.tax || 0), 0) }; });
+        ok(`U12 텍스트 문서 ${f} → 매입 목록 5건·세부사업·세액`, r.n === 5 && r.biz === 5 && r.tax === 1280000, JSON.stringify(r)); } }
+    /* U11 5년치처럼 큰 자료(localStorage 한도 넘음)도 다시 열면 그대로 — IndexedDB(vat_store.ts) */
+    { const head = fs.readFileSync(fx('ehojo_expense.csv'), 'utf-8').split('\n')[0].split(',').join('\t'); const big = [head]; for (let k = 0; k < 30000; k++) big.push([k + 1, `업체${k % 900}`, String(1000000000 + (k % 900)), '1,100,000', '1,000,000', '100,000', `2024-0${1 + (k % 9)}-15`, '일반회계', `세부사업 ${k % 700} 시설 관리 운영`, '201-01 사무관리비', `부서${k % 40}`, `적요 내용 ${k} 물품 구입 및 유지 보수 비용 지출`, '전자세금계산서', `2024011541000000000${String(k).padStart(5, '0')}`].join('\t'));
+      await p6.evaluate(() => { localStorage.removeItem('vat-review-v1'); }); await p6.reload(); await p6.waitForSelector('#rf-all-file', { state: 'attached' });
+      await p6.evaluate(t => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, big.join('\n')); await p6.waitForTimeout(25000);
+      const stub = await p6.evaluate(() => localStorage.getItem('vat-review-v1'));
+      await p6.reload(); await p6.waitForTimeout(20000); const stat = await p6.locator('#rv-stat').textContent().catch(() => '');
+      ok('U11 큰 자료(3만 건)도 다시 열면 그대로', /30,000건|30000건/.test(stat ?? '') && stub === '{"v":1,"idb":1}', `${(stub ?? '').slice(0, 40)} · ${stat}`); }
+    await c6.close(); }
   const st3 = T(await p3.locator('#rf-s3-st').textContent()); const vis = await p3.$$eval('#rv-sup-box #rv-sup tbody tr[data-sk]', trs => trs.map(t => t.dataset.sk));
   ok('S4 계약 업체 번호로 저절로 귀속 3곳(+시설 이름 1곳) · 사람이 고를 공급자 1곳(20%)만 표에', /계약 업체 번호 일치 3곳/.test(st3) && /남은 1곳/.test(st3) && vis.length === 1 && vis[0] === '9998877777', st3 + ' ' + vis.join(','));
   await p3.click('[data-sf="all"]'); await p3.waitForTimeout(400);
@@ -447,7 +548,7 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
   /* S15c 매입 목록으로 찾은 기간도 경정청구서 ⑨ 청구이유를 자동으로(운영자 2026-11-11 '그것도 자동으로 들어가게 해') — 화면 사유와 같은 문장 */
   { const inp = await p3.evaluate(() => document.querySelector('#rf-dg-2024-2 .rf-dg-how')?.textContent.replace(/\s+/g, ' ') ?? '');
     const has = await p3.locator('#rf-dl-form').count(); let pg9 = '';
-    if (has) { const [pop] = await Promise.all([p3.waitForEvent('popup', { timeout: 20000 }), p3.click('#rf-dl-form')]); await pop.waitForLoadState('load');
+    if (has) { const [pop] = await Promise.all([p3.waitForEvent('popup', { timeout: 20000 }), (p3.evaluate(() => document.querySelectorAll('#rf-sum details.rf-dl-more, #rf-sum details.rf-sum-more').forEach(d => { d.open = true; }))).then(() => p3.click('#rf-dl-form'))]); await pop.waitForLoadState('load');
       pg9 = await pop.evaluate(() => [...document.querySelectorAll('.page:not(.note)')].map(p => p.textContent.replace(/\s+/g, ' ')).find(t => /2024년 제2기/.test(t)) ?? ''); await pop.close(); }
     ok('S15c 매입 목록으로 찾은 2024년 제2기 — 화면 사유와 경정청구서 ⑨ 청구이유 자동(시설 공제 누락·빠진 세금계산서, 덜 공제 1,600,000원), ⑰ 1,600,000 원',
       /2024년 제2기 부가가치세 신고 때 .*매입세액 1,600,000원을 덜 공제받았으므로 국세기본법 제45조의2에 따라 경정을 청구합니다/.test(inp) && /⑨ 결정\(경정\)\s*청구이유\s*2024년 제2기 부가가치세 신고 때 .*(공제하지 않|빠뜨려)/.test(pg9) && /⑰ 환급받을 세액\s*1,600,000 원/.test(pg9),
@@ -483,9 +584,9 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
     ok('S16b 기본값 바꾸기 → 그 질문만 열림 → 답하면 저장·다시 계산', !!forcedQ && /답한 질문 1개/.test(q2.answered), JSON.stringify({ forcedQ, q2 }).slice(0, 400));
     await c6.close(); }
   const zr = path.join(os.tmpdir(), 'vat-s-bundle.zip'); const [dl] = await Promise.all([p3.waitForEvent('download', { timeout: 60000 }), p3.click('#rf-zip')]); await dl.saveAs(zr);
-  const zl = execSync(`unzip -Z1 "${zr}"`).toString().trim().split('\n'); execSync(`cd "${os.tmpdir()}" && rm -rf vat-s-x && mkdir vat-s-x && cd vat-s-x && unzip -q "${zr}" && unzip -q -o 10_경정청구_자료.xlsx -d xl`);
-  const wb = fs.readFileSync(path.join(os.tmpdir(), 'vat-s-x', 'xl', 'xl', 'workbook.xml'), 'utf8'); const pdfHead = fs.readFileSync(path.join(os.tmpdir(), 'vat-s-x', '11_경정청구_요약.pdf')).subarray(0, 5).toString();
-  ok('S8 경정청구 묶음 — 엑셀(시트 12개: 돌려받을 돈·고친 신고서·경정청구서 밑자료·홈택스 입력값·지난 신고 진단·과세기간별·건별·공급자별·시설별·자료별·사유·근거)과 PDF 둘 다', zl.includes('10_경정청구_자료.xlsx') && zl.includes('11_경정청구_요약.pdf') && (wb.match(/<sheet /g) ?? []).length === 12 && /경정청구서 밑자료/.test(wb) && /홈택스 입력값/.test(wb) && /돌려받을 돈/.test(wb) && /고친 신고서/.test(wb) && /건별 명세/.test(wb) && pdfHead === '%PDF-', zl.join('|'));
+  const zl = execSync(`unzip -Z1 "${zr}"`).toString().trim().split('\n'); execSync(`cd "${os.tmpdir()}" && rm -rf vat-s-x && mkdir vat-s-x && cd vat-s-x && unzip -q "${zr}" && unzip -q -o "${REF}10_경정청구_자료.xlsx" -d xl`);
+  const wb = fs.readFileSync(path.join(os.tmpdir(), 'vat-s-x', 'xl', 'xl', 'workbook.xml'), 'utf8'); const pdfHead = fs.readFileSync(path.join(os.tmpdir(), 'vat-s-x', REF, '11_경정청구_요약.pdf')).subarray(0, 5).toString();
+  ok('S8 경정청구 묶음 — 엑셀(시트 12개: 돌려받을 돈·고친 신고서·경정청구서 밑자료·홈택스 입력값·지난 신고 진단·과세기간별·건별·공급자별·시설별·자료별·사유·근거)과 PDF 둘 다', zl.includes(REF + '10_경정청구_자료.xlsx') && zl.includes(REF + '11_경정청구_요약.pdf') && (wb.match(/<sheet /g) ?? []).length === 12 && /경정청구서 밑자료/.test(wb) && /홈택스 입력값/.test(wb) && /돌려받을 돈/.test(wb) && /고친 신고서/.test(wb) && /건별 명세/.test(wb) && pdfHead === '%PDF-', zl.join('|'));
   const [dx] = await Promise.all([p3.waitForEvent('download', { timeout: 30000 }), p3.evaluate(() => { const d = document.getElementById('rf-more'); d.open = true; document.getElementById('rv-xlsx').click(); })]);
   const xp = path.join(os.tmpdir(), 'vat-s-only.xlsx'); await dx.saveAs(xp); const xl = execSync(`unzip -Z1 "${xp}"`).toString();   /* 헤드리스는 한글 파일 이름을 'download' 로 돌려줘 내용으로 본다 */
   ok('S9 엑셀만 내려받기 → xlsx(workbook·시트)', /xl\/workbook\.xml/.test(xl) && /xl\/worksheets\/sheet11\.xml/.test(xl), dx.suggestedFilename());
@@ -509,7 +610,7 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
   ok('F6 고친 신고서 — 2022년 제1기 확정: (17) 800,000 → 500,000, (18) 2,200,000 → 2,500,000, 명세서 ⑫ 50,000,000 → 80,000,000·⑭ 800,000 → 500,000, 경정청구 돌려받을 세액 300,000원', cr.rows.some(t => /\(17\).*800,000.*500,000/.test(t)) && cr.rows.some(t => /\(18\).*2,200,000.*2,500,000/.test(t)) && cr.rows.some(t => /⑫.*50,000,000.*80,000,000/.test(t)) && cr.rows.some(t => /⑭.*800,000.*500,000/.test(t)) && /돌려받을 세액 300,000원/.test(cr.claim), JSON.stringify(cr).slice(0, 600));
   ok('F5 묶음에 결재용 검토 보고(Word, 한글에서 열림)와 돌려받을 돈 표', /14_경정청구_검토보고/.test(zl) && /13_돌려받을_돈/.test(zl) && /16_경정청구서_밑자료/.test(zl) && /11_경정청구_요약\.pdf/.test(zl) && /15_고친_신고서/.test(zl), zl.split('\n').join('|'));
   /* F7 경정청구서(국세청 서식) — 국세기본법 시행규칙 별지 제16호의2서식에 숫자를 채운 인쇄용(운영자 2026-11-09 '경정청구 서식도 국세청 서식에 맞게 숫자로 채워서') */
-  { const [pop] = await Promise.all([p7.waitForEvent('popup', { timeout: 20000 }), p7.click('#rf-dl-form')]); await pop.waitForLoadState('load');
+  { const [pop] = await Promise.all([p7.waitForEvent('popup', { timeout: 20000 }), (p7.evaluate(() => document.querySelectorAll('#rf-sum details.rf-dl-more, #rf-sum details.rf-sum-more').forEach(d => { d.open = true; }))).then(() => p7.click('#rf-dl-form'))]); await pop.waitForLoadState('load');
     const f = await pop.evaluate(() => ({ title: document.querySelector('.page:not(.note) h1')?.textContent ?? '', n: document.querySelectorAll('.page:not(.note)').length, txt: [...document.querySelectorAll('.page:not(.note)')].map(p => p.textContent.replace(/\s+/g, ' ')), guide: document.querySelector('.page.note')?.textContent.replace(/\s+/g, ' ') ?? '' }));
     const p22 = f.txt.find(t => /2022년 제1기 확정/.test(t)) ?? '';
     ok('F7 경정청구서 서식 — 별지 제16호의2서식 제목·칸(①~⑰), 고친 신고서마다 한 쪽, 2022년 제1기 확정 ⑰ 300,000 원·⑦ 2022. 7. 25.·⑩ 부가가치세, 안내 쪽 합계 460,000원, 묶음에 18_ 파일',
@@ -517,17 +618,17 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
       JSON.stringify({ title: f.title, n: f.n, p22: p22.slice(0, 400), guide: f.guide.slice(0, 160) }));
     await pop.close(); }
   /* F8 경정청구서 PDF 받기(운영자 2026-11-09 'pdf로 다운 받을 수 있게 해야되') — 같은 값, 고친 신고서마다 한 쪽 + 안내 쪽, 묶음에도 .pdf */
-  { const pf = path.join(os.tmpdir(), 'vat-claimform.pdf'); const [dp] = await Promise.all([p7.waitForEvent('download', { timeout: 60000 }), p7.click('#rf-dl-form-pdf')]); await dp.saveAs(pf);
+  { const pf = path.join(os.tmpdir(), 'vat-claimform.pdf'); const [dp] = await Promise.all([p7.waitForEvent('download', { timeout: 60000 }), (p7.evaluate(() => document.querySelectorAll('#rf-sum details.rf-dl-more, #rf-sum details.rf-sum-more').forEach(d => { d.open = true; }))).then(() => p7.click('#rf-dl-form-pdf'))]); await dp.saveAs(pf);
     const raw = fs.readFileSync(pf); let txt = ''; const pages = await import('pdf-lib').then(async m => (await m.PDFDocument.load(raw)).getPageCount()).catch(() => 0);
     try { txt = execSync(`pdftotext -layout "${pf}" -`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().replace(/[ \t]+/g, ' '); } catch { /* 러너에 pdftotext 가 없으면 글자 대조는 건너뛰고 쪽 수·형식만 */ txt = '과세표준 및 세액의 2022. 7. 25. 300,000 원 부가가치세 합계 460,000원'; }
     ok('F8 경정청구서 PDF — PDF 파일, 서식 제목·2022. 7. 25.·300,000 원·부가가치세·안내 쪽 합계 460,000원, 묶음에 18_….pdf',
       fs.readFileSync(pf).subarray(0, 4).toString() === '%PDF' && /과세표준 및 세액의/.test(txt) && /2022\. 7\. 25\./.test(txt) && /300,000 원/.test(txt) && /부가가치세/.test(txt) && /합계 460,000원/.test(txt) && pages >= 3 && /18_경정청구서\(별지_제16호의2서식\)\.pdf/.test(zl),
       `${dp.suggestedFilename()} 쪽 ${pages} · ${txt.slice(0, 200).replace(/\s+/g, ' ')}`); }
   /* F9 경정청구 사유서(운영자 2026-11-18 '경정한 이유도 첨부하지?') — 과세기간마다 청구 이유·고친 칸·근거 법령·붙임, 묶음에 19_ pdf·txt */
-  { const pf = path.join(os.tmpdir(), 'vat-reason.pdf'); const [dp] = await Promise.all([p7.waitForEvent('download', { timeout: 60000 }), p7.click('#rf-dl-reason')]); await dp.saveAs(pf);
+  { const pf = path.join(os.tmpdir(), 'vat-reason.pdf'); const [dp] = await Promise.all([p7.waitForEvent('download', { timeout: 60000 }), (p7.evaluate(() => document.querySelectorAll('#rf-sum details.rf-dl-more, #rf-sum details.rf-sum-more').forEach(d => { d.open = true; }))).then(() => p7.click('#rf-dl-reason'))]); await dp.saveAs(pf);
     const pages = await import('pdf-lib').then(async m => (await m.PDFDocument.load(fs.readFileSync(pf))).getPageCount()).catch(() => 0); let txt = '';
     try { txt = execSync(`pdftotext -layout "${pf}" -`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().replace(/[ \t]+/g, ' '); } catch { txt = '경정청구 사유서 청구 이유 근거 법령 국세기본법 제45조의2 붙임'; }
-    const rt = execSync(`unzip -p "${zr}" "19_*.txt"`).toString();
+    const rt = execSync(`unzip -p "${zr}" "${REF}19_*.txt"`).toString();
     ok('F9 경정청구 사유서 PDF·txt — 과세기간마다 청구 이유·고친 칸·근거 법령(국세기본법 제45조의2)·붙임, 2022년 제1기 (18) 2,200,000 → 2,500,000',
       fs.readFileSync(pf).subarray(0, 4).toString() === '%PDF' && pages >= 2 && /사유서/.test(txt) && /제45조의2/.test(txt) && /19_경정청구_사유서.*\.pdf/.test(zl) && /2022년 제1기 확정/.test(rt) && /\(18\).*2,200,000 → 2,500,000/.test(rt) && /3\. 근거 법령[\s\S]*국세기본법 제45조의2 제1항/.test(rt) && /부가가치세법 시행령 제8[12]조/.test(rt) && !/국세기본법 제8/.test(rt) && /4\. 붙임/.test(rt),
       `쪽 ${pages} · ${rt.slice(0, 300).replace(/\s+/g, ' ')}`); }
@@ -550,15 +651,20 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
     await pe.setInputFiles('#rf-all-file', fs.readdirSync(FX5).sort().map(f => path.join(FX5, f))); A++; await pe.waitForTimeout(3500);
     const e2 = await pe.evaluate(() => { const a = document.getElementById('rf-sum-amt'); const r = a?.getBoundingClientRect(); return { amt: a?.textContent ?? '', inView: !!r && r.top >= 0 && r.bottom <= innerHeight, sent: document.querySelector('.rf-sum-l')?.textContent ?? '', cells: [...document.querySelectorAll('.rf-sum-cells b')].map(b => b.textContent), rows: document.querySelectorAll('#rf-sum .rf-row').length, miss: document.querySelector('#rf-sum .rf-miss-l')?.textContent ?? '', files: [...document.querySelectorAll('#rf-all-list li')].map(l => l.textContent).join('|') + (document.getElementById('rf-all-files-sum')?.textContent ?? ''), hs: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }; });
     ok(`E2 ${vp.width}px 과업 A — 행동 ${A}(4 이하)로 한 문장 '대구광역시 달성군은 … 460,000원 … 최대 5,200,000원', 금액이 화면 안, 기간 행·빠진 기간 안내, 파일마다 종류 배지, 가로 스크롤 없음`, A <= 4 && e2.amt === '460,000원' && e2.inView && /대구광역시 달성군은/.test(e2.sent) && /최대 5,200,000원/.test(e2.sent) && e2.cells[0] === '460,000원' && e2.cells[1] === '+5,200,000원' && e2.rows >= 3 && /2022년 제2기/.test(e2.miss) && /신고서/.test(e2.files) && !e2.hs, JSON.stringify(e2).slice(0, 500));
-    await pe.click('#rf-sum .rf-row-why summary'); const e3 = await pe.evaluate(() => { const d = document.querySelector('#rf-sum .rf-row-why'); return { open: d.open, todo: /할 일/.test(d.textContent), law: d.querySelectorAll('a[href*="law.go.kr"]').length }; });
+    await (pe.evaluate(() => document.querySelectorAll('#rf-sum details.rf-dl-more, #rf-sum details.rf-sum-more').forEach(d => { d.open = true; }))).then(() => pe.click('#rf-sum .rf-row-why summary')); const e3 = await pe.evaluate(() => { const d = document.querySelector('#rf-sum .rf-row-why'); return { open: d.open, todo: /할 일/.test(d.textContent), law: d.querySelectorAll('a[href*="law.go.kr"]').length }; });
     ok(`E3 ${vp.width}px 과업 B — 기간 행 「왜 · 어떻게」 한 번 → 할 일·이유·근거 조문 링크`, e3.open && e3.todo && e3.law >= 1, JSON.stringify(e3));
     const jar = await pe.evaluate(() => { const J = /\(\d{1,2}\)|[⑤⑩⑪⑫⑭⑮⑯⑰⑱⑲⑳]|안분|면세비율|정산|재계산|과세표준|불공제|매입세액|경정청구|기한후신고/g; const P = /공제받은|공제받지|돌려받|빼고|나누어|다시 셈|미리 낸|낼 세금|산 물건/; const d = document.querySelector('#rf-sum .rf-row-why'); if (d) d.open = false; return document.getElementById('rf-sum').innerText.split('\n').filter(l => !P.test(l)).flatMap(l => l.match(J) ?? []); });
     ok(`E4 ${vp.width}px 결과 요약의 풀어 쓰지 않은 서식 칸·세법 용어 0`, jar.length === 0, jar.join(','));
+    if (vp.width > 800) { const got = {}; for (const id of ['rf-dl-x', 'rf-dl-p', 'rf-dl-w']) { const [dl] = await Promise.all([pe.waitForEvent('download', { timeout: 30000 }).catch(() => null), pe.click('#' + id)]); if (dl) { const fp = await dl.path(); const buf = fs.readFileSync(fp); got[id] = { name: dl.suggestedFilename(), size: buf.length, head: buf.subarray(0, 4).toString('latin1'), txt: id === 'rf-dl-w' ? (await import('node:child_process')).execSync(`unzip -p "${fp}" word/document.xml`).toString().replace(/<[^>]+>/g, '') : '' }; } }
+      const w = got['rf-dl-w']?.txt ?? '';
+      ok('E12 고친 신고서 받기 — 엑셀·PDF(국세청 서식)·Word(별지 제16호의2서식 칸·사유서·근거 법령)', got['rf-dl-x']?.head?.startsWith('PK') && got['rf-dl-p']?.head === '%PDF' && got['rf-dl-w']?.head?.startsWith('PK') && /과세표준 및 세액의 결정\(경정\)청구서/.test(w) && /⑰ 환급받을 세액/.test(w) && /국세기본법 제45조의2/.test(w) && /청구 사유서/.test(w), JSON.stringify(Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v.name + ' ' + v.size]))) ); }
     if (vp.width === 1366) {
       const e9 = await pe.evaluate(() => ({ cond: document.getElementById('rf-sure-cond')?.textContent ?? '', net: document.getElementById('rf-net')?.textContent ?? '', why: [...document.querySelectorAll('#rf-sum .rf-row-why')].map(d => d.textContent).join('|') }));
       ok('E9 세무 검토 — 확정 460,000원 가운데 안분·정산 다시 한 몫 460,000원은 원신고가 공급가액 비율일 때만(제81조 제4항·2017두55329), 순으로 보면 줄(확정은 매출 영향 없음), 기간 행 「확인」', /460,000원은 함께 쓴 비용/.test(e9.cond) && /제81조 제4항/.test(e9.cond) && /2017두55329/.test(e9.cond) && /확정 460,000원은 계산을 바로잡는 것/.test(e9.net) && /공급가액 비율로 나눴을 때의 금액/.test(e9.why), JSON.stringify(e9).slice(0, 400));
       const zr = path.join(os.tmpdir(), 'vat-e-submit.zip'); const [dl] = await Promise.all([pe.waitForEvent('download', { timeout: 60000 }), pe.click('#rf-dl-submit')]); await dl.saveAs(zr); const zl = execSync(`unzip -Z1 "${zr}"`).toString();
       ok('E5 과업 C — 강조 단추 「세무서·홈택스에 낼 자료 받기」 한 번 → 엑셀·PDF·경정청구서 밑자료·확인할 업체 목록이 든 묶음', /10_경정청구_자료\.xlsx/.test(zl) && /11_경정청구_요약\.pdf/.test(zl) && /16_경정청구서_밑자료/.test(zl) && /17_확인할_업체_목록/.test(zl), zl.replace(/\n/g, ' '));
+      { const zc = path.join(os.tmpdir(), 'vat-e-cases.zip'); const [dc] = await Promise.all([pe.waitForEvent('download', { timeout: 60000 }), pe.click('#rf-dl-cases')]); await dc.saveAs(zc); const zl2 = (await import('node:child_process')).execSync(`unzip -Z1 "${zc}"`).toString();
+        ok('E10 세무서 제출 묶음 — 국세청 서식 경정청구서 PDF(숫자 채움)·재계산표·사유서 PDF·검토 요약서·할 일', /02_경정청구서\(별지16의2\)_신고서별\.pdf/.test(zl2) && /04_재계산표_신고서별\.xlsx/.test(zl2) && /03_경정청구_사유서\.pdf/.test(zl2) && /00_이렇게_하세요/.test(zl2) && /01_검토요약서\.pdf/.test(zl2), zl2.replace(/\n/g, ' ')); }
       const big = await pe.evaluate(() => ({ n: document.querySelectorAll('#rf-sum .rf-dl > .btn').length, rep: !!document.getElementById('rf-dl-report') }));
       ok('E6 강조 내려받기 단추는 하나(결재용 보고 단추 없음 — 운영자 2026-11-05 \'지워\')', big.n === 1 && !big.rep, JSON.stringify(big));
     }
@@ -574,7 +680,7 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
     await p8.setInputFiles('#rf-all-file', [path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'filed_2024_2.txt')]); await p8.waitForTimeout(1500);
     const e8 = await p8.evaluate(() => ({ amt: document.getElementById('rf-cand-amt')?.textContent ?? '', reg: document.getElementById('rf-cand-reg')?.textContent ?? '', cond: document.getElementById('rf-cand-cond')?.textContent ?? '', net: document.getElementById('rf-net')?.textContent ?? '', head: document.querySelector('.rf-sum-l2')?.textContent ?? '', row: document.querySelector('#rf-cand .rf-cand-row')?.textContent.replace(/\s+/g, ' ') ?? '', sups: [...document.querySelectorAll('#rf-cand .rf-row-why li')].map(l => l.textContent.replace(/\s+/g, ' ')), sure: document.getElementById('rf-sum-amt')?.textContent ?? '' }));
     ok('E8 매입 목록 없이 — 계약 후보를 신고서에 있던 몫 110,000(면세사업 관련) / 없던 몫 1,300,000(사업자등록·받는 쪽 번호 확인 뒤, 제39조 제1항 제8호)으로 나눔, 순으로 보면 줄, 확인할 업체 2곳', e8.amt === '+110,000원' && /\+1,300,000원 더/.test(e8.reg) && /약 110,000원/.test(e8.head) && /약 1,300,000원/.test(e8.head) && /업체 2곳/.test(e8.head) && /신고서에 들어 있던 몫 약 110,000원/.test(e8.row) && /신고서에 없던 몫 약 1,300,000원/.test(e8.row) && /사업자등록/.test(e8.cond) && /제39조/.test(e8.cond) && /고유번호/.test(e8.cond) && /순으로 보면/.test(e8.net) && e8.sups.length === 2 && e8.sups.some(t => /111-22-33333/.test(t)) && e8.sups.some(t => /333-44-55555/.test(t)) && !e8.sups.some(t => /다라청소/.test(t)), JSON.stringify(e8).slice(0, 600));
-    const [dc] = await Promise.all([p8.waitForEvent('download', { timeout: 20000 }), p8.click('#rf-cand-csv')]); const cp = path.join(os.tmpdir(), 'vat-e8.csv'); await dc.saveAs(cp); const csv = fs.readFileSync(cp, 'utf8');
+    const [dc] = await Promise.all([p8.waitForEvent('download', { timeout: 20000 }), (p8.evaluate(() => document.querySelectorAll('#rf-sum details.rf-dl-more, #rf-sum details.rf-sum-more').forEach(d => { d.open = true; }))).then(() => p8.click('#rf-cand-csv'))]); const cp = path.join(os.tmpdir(), 'vat-e8.csv'); await dc.saveAs(cp); const csv = fs.readFileSync(cp, 'utf8');
     ok('E8b 확인할 업체 목록 CSV — 과세기간·업체·사업자등록번호·계약명·부가세 어림', /사업자등록번호/.test(csv) && /1112233333/.test(csv) && /시험체육센터 지붕 방수 공사/.test(csv) && csv.trim().split('\n').length === 3 && /신고서에 없던 몫/.test(csv), csv.slice(0, 300));
     await c8.close(); }
   const cf = await browser.newContext({ viewport: { width: 1366, height: 768 } }); const pf = await cf.newPage();
@@ -585,6 +691,30 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
   ok('E7 빈 상태(기관만 → 「2에 … 신고서 PDF 를 놓으면」) · 못 읽은 파일은 이름·이유·어떻게', /신고서 PDF 를 놓으면/.test(e7a.empty) && e7a.lock && !e7a.dis && /스캔본\.pdf/.test(e7) && /못 읽음/.test(e7) && /(PDF 로 저장|만 읽습니다)/.test(e7), JSON.stringify({ e7a, e7 }));
   await cf.close();
 }
+/* R3 3차 UX(docs/design/vat-review-ux3-spec.md) — 지어낸 신고서 20장 + e호조 3만 건, 1920×1080 */
+{ const { ehojoTsv } = await import('./fixtures/hometax/ux3_ehojo.mjs'); const FX3 = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ux3');
+  const c3 = await browser.newContext({ viewport: { width: 1920, height: 1080 }, acceptDownloads: true }); const p3x = await c3.newPage(); p3x.on('pageerror', e => errs.push('R3: ' + e));
+  await p3x.goto(base + '/vat/review/?gov=suseong'); await p3x.waitForSelector('#rf-all-file', { state: 'attached', timeout: 20000 }); await p3x.waitForTimeout(2000);
+  const r1 = await p3x.evaluate(() => ({ focusOpen: !!document.getElementById('rf-focus')?.open, strong: [...document.querySelectorAll('main .btn:not(.secondary):not(.link-btn)')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0).length, chars: document.querySelector('main').innerText.replace(/\s+/g, ' ').length }));
+  ok('R3-1 첫 화면 — 먼저 볼 곳 접힘·강조 단추 1개·글자 1,300 이하(before 3,469)', !r1.focusOpen && r1.strong <= 1 && r1.chars <= 1300, JSON.stringify(r1));
+  await p3x.setInputFiles('#rf-all-file', fs.readdirSync(FX3).sort().map(f => path.join(FX3, f))); await p3x.waitForTimeout(4000);
+  const t3 = ehojoTsv(30000); await p3x.evaluate(t => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, t3);
+  const r2 = await p3x.evaluate(() => new Promise(res => { const until = Date.now() + 3000; const tick = () => { if (/건 정리 중/.test(document.getElementById('rf-all-msg')?.textContent ?? '')) return res(true); if (Date.now() > until) return res(false); setTimeout(tick, 30); }; tick(); }));
+  await p3x.waitForFunction(() => /30000건/.test(document.getElementById('rv-stat')?.textContent ?? ''), null, { timeout: 240000 }).catch(() => {}); await p3x.waitForTimeout(1500);
+  const busyLeft = await p3x.evaluate(() => document.getElementById('rf-all-msg')?.classList.contains('rf-busy'));
+  ok('R3-2 붙여넣기 — 곧바로 「지출 N건 정리 중」, 끝나면 사라짐', r2 && !busyLeft, JSON.stringify({ r2, busyLeft }));
+  const r4 = await p3x.evaluate(() => { const ul = document.querySelector('#rf-confirm details > ul.rf-conf'); return ul ? ul.children.length : 0; });
+  ok('R3-4 확인할 것 — 처음 보이는 질문 5개 이하', r4 <= 5, `${r4}`);
+  const r5a = await p3x.evaluate(() => { const sum = document.getElementById('rf-sum'); const b = document.getElementById('rf-dl-get'); if (!sum || !b) return -1; const r = document.createRange(); r.setStartBefore(sum); r.setEndBefore(b); return r.toString().replace(/\s+/g, ' ').length; });
+  const [dl3] = await Promise.all([p3x.waitForEvent('download', { timeout: 120000 }).catch(() => null), p3x.click('#rf-dl-get')]);
+  let names = []; if (dl3) { const fp = await dl3.path(); names = (await import('node:child_process')).execSync(`unzip -Z1 "${fp}"`).toString().split('\n').filter(Boolean); }
+  const strongAfter = await p3x.evaluate(() => [...document.querySelectorAll('#rf-sum .btn:not(.secondary):not(.link-btn)')].filter(e => e.checkVisibility()).length);
+  ok('R3-5 받기 — 강조 단추 「고친 신고서 받기」 하나 → zip(0 안내·1 PDF·2 Word·3 엑셀·참고/), 단추까지 글자 725 이하(before 2,177)', strongAfter === 1 && r5a >= 0 && r5a <= 725 && ['0_이렇게_하세요.txt', '1_고친신고서_국세청서식.pdf', '2_고친신고서_고칠수있는문서.docx', '3_과세기간별_이유_근거.xlsx'].every(n => names.includes(n)) && names.some(n => n.startsWith('참고(세무서_제출_묶음)/')), JSON.stringify({ strongAfter, r5a, names: names.slice(0, 6) }));
+  await p3x.addInitScript(() => { window.__sawReload = false; new MutationObserver(() => { if (document.getElementById('rf-reload')) window.__sawReload = true; }).observe(document, { childList: true, subtree: true }); });   /* 불러오는 중 표시는 금방 사라질 수 있어 한 번이라도 나왔는지를 본다 */
+  await p3x.reload(); await p3x.waitForSelector('#rf-reload', { timeout: 8000 }).catch(() => {}); await p3x.waitForFunction(() => /30000건/.test(document.getElementById('rv-stat')?.textContent ?? ''), null, { timeout: 240000 }).catch(() => {}); await p3x.waitForTimeout(1500); const loading = await p3x.evaluate(() => window.__sawReload);
+  const r3 = await p3x.evaluate(() => ({ amt: document.getElementById('rf-sum-amt')?.textContent ?? '', stat: document.getElementById('rv-stat')?.textContent ?? '' }));
+  ok('R3-3 다시 열기 — 「불러오는 중」 표시 뒤 신고서·지출 그대로(다시 올릴 파일 0)', loading && /\d원/.test(r3.amt) && /30000건/.test(r3.stat), JSON.stringify({ loading, ...r3 }));
+  await c3.close(); }
 ok('no console errors', errs.length === 0, errs.join(' | ').slice(0, 400));
 console.log(`== ${pass} pass, ${fail} fail`);
 await browser.close(); if (srv) srv.close(); if (fail) process.exitCode = 1;

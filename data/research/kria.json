@@ -3,7 +3,7 @@
  "name": "한국AI·로봇산업협회(KRIA)",
  "group": "분야 기관",
  "home": "https://www.korearobot.or.kr",
- "fetched": "2026-11-22",
+ "fetched": "2026-11-29",
  "status": "OK",
  "method": "목록 페이지(행)",
  "items": [
@@ -53,12 +53,6 @@
    "title": "제조 공정 피지컬AI 기술 세미나 참석 안내(10/27(화), 광주)",
    "url": "https://www.korearobot.or.kr/information/notice.htm#제조-공정-피지컬AI-기술-세미나-참석-안내-10-27-화-광주-",
    "date": "2026-10-15",
-   "summary": ""
-  },
-  {
-   "title": "美 FCC 첨단로봇 수입규제 대응지원단 발족 안내",
-   "url": "https://www.korearobot.or.kr/information/notice.htm#美-FCC-첨단로봇-수입규제-대응지원단-발족-안내",
-   "date": "2026-09-16",
    "summary": ""
   }
  ],

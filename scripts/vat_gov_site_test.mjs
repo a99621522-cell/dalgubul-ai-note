@@ -27,12 +27,16 @@ const rev = await pg.evaluate(async () => (await (await fetch('/vat-revenue.json
 ok('G8 세입예산서가 그 지자체만', rev.every(k => k === gov), rev.join(','));
 /* 지자체 맞춤 '먼저 볼 곳'(govs.yml focus) — 묶음이 있는 지자체만 */
 if ((D.govs?.[0]?.focus ?? []).length) {
+  ok('G11b 먼저 볼 곳은 처음에 접힘(3차 UX)', await pg.evaluate(() => !document.getElementById('rf-focus')?.open), ''); await pg.evaluate(() => { const d = document.getElementById('rf-focus'); if (d) d.open = true; });
   const g = await pg.$$eval('#rf-focus .rf-focus-g', els => els.length);
   ok('G11 먼저 볼 곳 묶음', g >= 2 && await pg.locator('#rf-focus').isVisible(), `${g}묶음`);
   const own = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.run === 'entrusted_own').length);
   const shown = await pg.$$eval('#rf-focus details li', els => els.length);
   ok('G12 신고에 넣지 않는 곳 = 수탁기관 자기 사업 시설', shown === own && (own > 0 || !D.govs[0].exclude_note), `${shown}/${own}`);   // exclude_note 를 둔 지자체는 그런 시설이 있어야 한다
-  const box = pg.locator('#rf-focus .rf-area').first();
+  { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.length); const conf = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area).length);
+    ok('G13b 기관이 면적을 확인한 시설은 면적 칸 숨김·확인값 표시', hid === Math.min(hid, conf) && (conf === 0 || (hid > 0 && await pg.locator('#rf-focus .vbadge.ok').count() > 0)), `${hid}/${conf}`);
+    const ob = pg.locator('#rf-focus [data-area-open]').first(); if (await ob.count()) await ob.click(); }
+  const box = pg.locator('#rf-focus .rf-area:not([hidden])').first();
   if (!(D.govs[0].focus ?? []).some(g => g.area)) { /* 면적 나누기 묶음이 없는 지자체 */ } else if (await box.count()) {
     const fid = await box.getAttribute('data-fid');
     await box.locator('[data-area-tot]').fill('1000'); await box.locator('[data-area-tax]').fill('250');
@@ -50,6 +54,22 @@ if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른
   const bad = [...txt.matchAll(rx)].map(m => m[0]);
   ok('G14 공단·대행·군 문구 없음(접힌 곳 포함)', bad.length === 0, bad.slice(0, 3).join(' | '));
 }
+/* G15 예전 예시 설정으로 만든 브라우저(preset_sig 없음·시설 수 다름)는 열 때 새 설정으로 바뀌고, 돌려받기 기록의 시설 지정은 이름으로 이어진다(2026-11-25) */
+if ((D.presets ?? []).length) { const o0 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1'))); const f0 = o0.facilities[0];
+  await pg.evaluate(([o, f]) => { const old = { ...o, preset_sig: undefined, facilities: o.facilities.slice(0, 3).map((x, i) => ({ ...x, id: 'old' + i })) }; localStorage.setItem('vat-org-v1', JSON.stringify(old)); localStorage.setItem('vat-review-v1', JSON.stringify({ v: 1, reg: '', rows: [], filed: {}, sup: {}, biz: { '시험사업': { fid: 'old0', use: 'this' } } })); }, [o0, f0]);
+  await pg.reload(); await pg.waitForTimeout(2500);
+  const o1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1'))); const r1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}'));
+  const nid = o1.facilities.find(x => x.name === f0.name)?.id;
+  ok('G15 예전 설정 → 새 예시 설정으로 바뀜·시설 지정 이어짐', o1.facilities.length === o0.facilities.length && !!o1.preset_sig && r1.biz?.['시험사업']?.fid === nid, `${o1.facilities.length}/${o0.facilities.length} ${o1.preset_sig} ${r1.biz?.['시험사업']?.fid}→${nid}`); }
+/* G16 조성공사 공사 내역서(산출내역서 엑셀·기입표 한글, 값은 지어냄)를 놓으면 토지 공종 확인 시설이 공종별로 나뉘어 청구로 옮겨진다(vat_works.ts, 2026-11-30) */
+if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === false))) { const WX = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'works');
+  const land = (D.presets[0].facilities ?? []).filter(f => f.confirmed?.land === false).map(f => f.name);
+  const wf = fs.readdirSync(WX).filter(f => /\.(hwpx|xlsx)$/.test(f)).map(f => ({ name: f, mimeType: 'application/octet-stream', buffer: fs.readFileSync(path.join(WX, f)) }));   /* 한글 파일 이름은 buffer 로(Playwright 가 경로의 한글 이름을 놓치는 일) */
+  await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', wf); await pg.waitForTimeout(5000);
+  const w = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')); const hit = Object.keys(w).filter(k => land.includes(k));
+  const li = await pg.locator('#rf-all-list li', { hasText: '공사 내역서' }).count();
+  ok('G16 공사 내역서 → 본공사 공종 나눔(공제 몫 저장·목록 표시)', hit.length >= 1 && li >= 1 && hit.every(k => w[k].eff > 0 && w[k].eff < 1), `${hit.length}곳 ${hit.map(k => w[k].eff).join(',')} · 목록 ${li}`);
+  await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();
 console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

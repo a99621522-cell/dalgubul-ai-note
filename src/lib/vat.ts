@@ -3,13 +3,13 @@ import { lockGov } from './vatLock';
 import fs from 'node:fs';
 import yaml from 'js-yaml';
 /** 지자체 부가가치세 매입세액 점검기 규칙(data/vat/rules.yml, 운영자 지시 2026-10-27). 조문 번호·뜻만, 평가 없음. 브라우저 판정은 src/scripts/vat_check.ts */
-export type Basis = { law: 'act' | 'decree' | 'rule' | 'basic' | 'special' | 'special_decree'; art: string };
+export type Basis = { law: 'act' | 'decree' | 'rule' | 'basic' | 'special' | 'special_decree' | 'waste'; art: string };
 export type Facility = { key: string; name: string; status: 'taxable' | 'exempt' | 'check'; group: string; note: string; verify?: boolean; interp?: boolean; cond?: string; rulings?: string[]; basis: Basis[] };
 export type Opt = { key: string; name: string };
 export type NonDed = { key: string; no: string; name: string; fix: string; basis: Basis[] };
 export type Skip = { key: string; name: string; cond: string; ratio_lt?: number; amount_lt?: number };
 export type CheckItem = { stage: string; id: string; text: string; basis: Basis[] };
-export type Preset = { key: string; org: string; read: string; note: string; findings?: string[]; sources: { title: string; url: string; eff: string }[]; facilities: { name: string; type: string; op?: string; run?: string; share?: number; contractor?: string; term?: string; note?: string; alias?: string[]; ask?: unknown[] }[] };
+export type Preset = { key: string; org: string; read: string; note: string; findings?: string[]; sources: { title: string; url: string; eff: string }[]; facilities: { name: string; type: string; op?: string; run?: string; share?: number; contractor?: string; term?: string; note?: string; alias?: string[]; ask?: unknown[]; confirmed?: Record<string, unknown>; rev_split?: { taxable: number; exempt: number; basis: string }; split?: { match: string; to: string }[]; sub?: boolean; parking?: 'common' }[] };
 export type VatRules = {
   version: string; verified?: { date: string; act: string; decree: string; rule: string }; law_url: string; laws: Record<string, string>;
   taxable_principle: { summary: string; basis: Basis[]; notes: string[] };
@@ -42,7 +42,7 @@ export function vatRules(): VatRules | null {
 }
 /** 국가법령정보센터 조문 링크: https://www.law.go.kr/법령/부가가치세법/제39조 */
 export const lawUrl = (r: VatRules, b: Basis) => r.law_url.replace('{law}', r.laws[b.law]).replace('{art}', b.art);
-export const lawName = (r: VatRules, b: Basis) => ({ act: '법', decree: '시행령', rule: '시행규칙', basic: '국세기본법', special: '조특법', special_decree: '조특법 시행령' } as Record<string, string>)[b.law] + ' ' + b.art;
+export const lawName = (r: VatRules, b: Basis) => ({ act: '법', decree: '시행령', rule: '시행규칙', basic: '국세기본법', special: '조특법', special_decree: '조특법 시행령', waste: '폐기물관리법' } as Record<string, string>)[b.law] + ' ' + b.art;
 /** 예시 설정(data/vat/presets/*.yml — 공개 자치법규로 만든 시설 목록, 운영 방식·등록번호 없음) */
 export function vatPresets(): Preset[] {
   const dir = 'data/vat/presets'; if (!fs.existsSync(dir)) return [];
@@ -59,7 +59,7 @@ export function vatOrgNumbers(): OrgNo[] {
 /** 지자체별 특성(data/vat/govs.yml) + 자료 범위(예시 설정 시설 수·세입예산서 줄 수·나라장터 계약 기간과 건수) */
 /** 지자체 맞춤 '먼저 볼 곳'(govs.yml focus — 2026-11-08 수성구 전용 사이트) */
 export type GovFocus = { key: string; title: string; match: string; why: string; todo?: string; area?: boolean };
-export type GovProfile = { key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: GovFocus[]; exclude_note?: string; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } };
+export type GovProfile = { key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: GovFocus[]; exclude_note?: string; aliases?: Record<string, string[]>; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } };
 export function vatGovs(): GovProfile[] {
   const p = 'data/vat/govs.yml'; if (!fs.existsSync(p)) return []; const L = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { govs?: GovProfile[] }).govs ?? []);
   const presets = vatPresets();

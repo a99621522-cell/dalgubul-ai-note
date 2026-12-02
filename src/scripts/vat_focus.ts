@@ -34,14 +34,14 @@ export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boole
   const groups = gp.focus.map((g: Focus) => {
     const r = rx(g.match); const fs = r ? org.facilities.filter(f => f.track !== false && r.test(f.name) && !used.has(f.id)) : []; fs.forEach(f => used.add(f.id));
     if (!fs.length) return '';
-    const sum = fs.reduce((s, f) => s + money(f), 0);
+    const sum = fs.reduce((s, f) => s + (facilityStatus(D, f) !== 'exempt' || (typeof f.share === 'number' && f.share > 0) ? money(f) : 0), 0);   /* 면세 쪽 시설(무료 구역·체험관 등 split 으로 나눈 곳)의 계약은 묶음 합에서 뺀다 — 과세 몫만(2026-12-02 달서구: 캠핑장 묶음 5.55억 → 2.23억) */
     const rows = fs.map(f => {
       const st = facilityStatus(D, f); const m = money(f);
       const conf = !!f.confirmed?.area && !f.answers?.area;   /* 기관이 면적을 확인해 준 시설은 칸을 숨기고 확인값만 — 고칠 때만 연다(운영자 2026-11-25 '반영했는데 이런 화면이 있어?') */
       const area = g.area ? `${conf ? `<button type="button" class="link-btn" data-area-open="${esc(f.id)}">면적 다시 넣기</button>` : ''}<div class="rf-area" data-fid="${esc(f.id)}"${conf ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>` : '';
       return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' ? `<br><span class="note">${shareLabel(f, U)}</span>` : ''}${area}</li>`;
     }).join('');
-    return `<li class="rf-focus-g"><p class="rf-focus-t"><b>${esc(g.title)}</b>${sum ? ` <span class="meta">${unit} 합 ${fmt(sum)}원</span>` : ''}</p>
+    return `<li class="rf-focus-g"><p class="rf-focus-t"><b>${esc(g.title)}</b>${sum ? ` <span class="meta">${unit} 과세 몫 합 ${fmt(sum)}원</span>` : ''}</p>
       <p class="note">${esc(g.why)}</p>${g.todo ? `<p class="note"><b>할 일</b> ${esc(g.todo)}</p>` : ''}<ul class="rf-focus-f">${rows}</ul></li>`;
   }).filter(Boolean);
   if (!groups.length) return '';

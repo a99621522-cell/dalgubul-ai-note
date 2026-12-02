@@ -32,8 +32,15 @@ export const ctrKey = (c: Ctr) => 'C|' + (c.no || `${c.k}|${c.nm}|${c.date}`);
 /** 계약 → 시설(공개 지출 자료 탭 '나라장터 계약' 표와 같은 순서: 사람이 고른 것 > 매핑표 > 시설 이름 일치) */
 export function ctrAssign(org: Org | null, c: Ctr, asg = pubAsg()): CtrAsg {
   const k = ctrKey(c); if (asg[k]) return { a: asg[k], how: '지정', via: '지정' }; if (!org) return { a: undefined, how: '' };
-  const m = matchMap(org, c.nm, c.dept); if (m) return { a: { fid: m.fid, use: m.use === 'multi' || m.use === 'admin' ? m.use : 'this' }, how: '자동', via: '매핑표' };
-  const f = matchFacilityName(org, c.nm); return f ? { a: { fid: f.id, use: 'this' }, how: '자동', via: '이름' } : { a: undefined, how: '' };
+  const m = matchMap(org, c.nm, c.dept); if (m) return { a: ctrSplit(org, { fid: m.fid, use: m.use === 'multi' || m.use === 'admin' ? m.use : 'this' }, c.nm), how: '자동', via: '매핑표' };
+  const f = matchFacilityName(org, c.nm); return f ? { a: ctrSplit(org, { fid: f.id, use: 'this' }, c.nm), how: '자동', via: '이름' } : { a: undefined, how: '' };
+}
+/** 시설의 split 규칙(예시 설정)을 계약 이름에도 — 돌려받기 건별 판정(vat_review.ts splitOf)과 같게. 없으면 신고서만 올렸을 때 계약 어림에 무료·면세 구역 공사(예: 같은 부지 목재문화관 건립)가 과세 시설 몫으로 들어간다(2026-12-02 달서구) */
+const splitRe = new Map<string, RegExp>();
+function ctrSplit(org: Org, a: Asg, nm: string): Asg {
+  const f = org.facilities.find(x => x.id === a.fid); if (!f?.split?.length) return a;
+  for (const s of f.split) { let re = splitRe.get(s.match); if (!re) { try { re = new RegExp(s.match); } catch { continue; } splitRe.set(s.match, re); } if (re.test(nm)) { const to = org.facilities.find(x => x.name === s.to); if (to) return { ...a, fid: to.id }; } }
+  return a;
 }
 export const ctrPeriod = (c: Ctr) => claimPeriod(c.date)?.key ?? '';
 /** 금차 계약금액 먼저 — 장기계속·계속비는 총계약금액이 차수 계약마다 되풀이되어 더하면 몇 배가 된다(2026-11-05 달성군) */

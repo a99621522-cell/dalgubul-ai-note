@@ -20,7 +20,7 @@ const presetAsk = (D: Data, org: Org) => { const m = new Map<string, AskDef[]>()
 /** 패치를 시설 사본에 */
 const patched = (f: OrgFacility, p?: AskOpt['patch']): OrgFacility => { const g = { ...f }; if (p?.type) g.type = p.type; if (p?.run) g.run = p.run as Run; if (p && p.share !== undefined) { if (p.share === null) delete g.share; else g.share = p.share; } return g; };
 /** 시설 지출 가운데 공제로 세는 몫(judgeRow 의 shareOn 과 같은 뜻: 과세면 과세 몫, 면세면 과세 몫만, 확인·수탁기관·대행은 세지 않음) */
-const rateOf = (D: Data, f: OrgFacility) => { const st = facilityStatus(D, f); return st === 'taxable' ? (f.share ?? 1) : st === 'exempt' ? (f.share ?? 0) : 0; };
+const rateOf = (D: Data, f: OrgFacility) => { if (f.pmode) return 0; const st = facilityStatus(D, f); return st === 'taxable' ? (f.share ?? 1) : st === 'exempt' ? (f.share ?? 0) : 0; };
 const swing = (D: Data, f: OrgFacility, def: AskDef) => { const r0 = rateOf(D, f); return Math.max(0, ...def.opts.map(o => Math.abs(rateOf(D, patched(f, o.patch)) - r0))); };
 const setPatch = (f: OrgFacility, p?: AskOpt['patch']) => { if (!p) return; if (p.type) f.type = p.type; if (p.run) f.run = p.run as Run; if (p.salesTaxed !== undefined) f.salesTaxed = p.salesTaxed; if (p.share !== undefined) { if (p.share === null) delete f.share; else f.share = p.share; } };
 

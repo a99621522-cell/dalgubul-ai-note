@@ -19,7 +19,7 @@ import { loadBig, saveBig } from './vat_store';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
 import { applyWorks, worksAll, readWorks, worksTarget, worksPut, worksHtml } from './vat_works';
-import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, cwSel, toast, vatConfirm, readJsonFile, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
+import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, cwSel, toast, vatConfirm, readJsonFile, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
 
 type Src = 'inv' | 'card';
 type UseK = 'this' | 'multi' | 'admin';
@@ -205,13 +205,16 @@ function init(D: Data) {
     const er = filedOf(r.pkey).er; let rate = o.v === 'ok' ? 1 : o.v === 'split' ? (er === null ? null : 1 - er / 100) : o.v === 'no' || o.v === 'none' ? 0 : null;
     let cat: RowOut['cat'] = o.v === 'split' && er === null ? 'noratio' : o.v;
     /* 과세·면세가 섞인 건물(시설 설정 share = 과세 몫, 면적·공급가액 비율 — 시행령 제81조 제4항): 그 시설 전용 지출도 과세 몫만 공제 */
-    const shareOn = !!f && typeof f.share === 'number' && f.share >= 0 && f.share < 1 && a?.use === 'this' && (o.v === 'ok' || (use === 'exempt' && o.v === 'no'));
-    if (shareOn) { rate = f!.share!; cat = 'split'; }
+    const fsh = f ? periodShare(f, r.pkey) : undefined; const own = a?.use === 'this' && (o.v === 'ok' || (use === 'exempt' && o.v === 'no'));
+    /* 과세기간별 공급가액 비율 시설(pmode)인데 그 기간 대관료·사용료를 아직 넣지 않았으면 청구하지 않는다(확인 뒤) — 2026-12-02 대구스타디움 */
+    if (f?.pmode && own && fsh === null) return { v: 'check', rate: null, label: `${o.title} · 「${f.name}」 ${r.pkey.replace('-', '년 제')}기 공급가액 비율 확인 뒤`, f, claim: 0, cat: 'check', basis: [...o.basis, { law: 'decree', art: '제81조' }], why: [`「${f.name}」은 과세(공연·행사 대관 등)와 면세(경기·운동 사용 등)를 함께 하는 시설이라 공통 지출은 그 과세기간의 공급가액 비율로 나눕니다(시행령 제81조 제1항, 사업단위별 — 서면-2017-부가-1499). 이 과세기간의 과세·면세 공급가액(대관 대장·세입 실적)을 '먼저 볼 곳'의 그 시설 칸에 넣으면 그 비율로 청구합니다.`] };
+    const shareOn = !!f && typeof fsh === 'number' && fsh >= 0 && fsh < 1 && own;
+    if (shareOn) { rate = fsh!; cat = 'split'; }
     const fr = f ? facilityRule(D, f) : undefined; const basis = [...o.basis, ...(fr && (use === 'taxable' || use === 'exempt') ? fr.basis : []), ...(use === 'common' ? (D.rules.admin_common?.basis ?? []) : [])].filter((b, i, A) => A.findIndex(x => x.law === b.law && x.art === b.art) === i);
     if (cwo) { for (const b of cwo.basis) if (!basis.some(x => x.law === b.law && x.art === b.art)) basis.push(b); }
     if (shareOn && !basis.some(x => x.law === 'decree' && x.art === '제81조')) basis.push({ law: 'decree', art: '제81조' });
     const wk = shareOn ? f!.answers?.works : undefined; if (wk && !basis.some(x => x.law === 'decree' && x.art === '제80조')) basis.push({ law: 'decree', art: '제80조' });   /* 공사 내역서로 공종을 나눈 본공사(vat_works.ts) */
-    return { v: shareOn ? 'split' : o.v, rate, label: (cwo ? `${o.title} · ${cwo.short}` : o.title) + (shareOn ? ` · 같이 쓰는 건물 — 과세 몫 ${Math.round(f!.share! * 100)}%` : ''), f, claim: rate === null ? 0 : Math.floor(r.tax * rate), cat, basis, why: shareOn ? [wk ? `「${f!.name}」은 ${wk.label} — 토지 조성(부지 정지·흙깎기·흙쌓기·벌목)과 무료 구역·주차장 공종은 빼고, 유료 구장 전용 공종은 전액, 같이 쓰는 공종은 유료 면적 비율로 나눠 공제합니다(부가가치세법 제39조 제1항 제7호, 시행령 제80조·제81조 제4항).` : `「${f!.name}」은 과세·면세 공간이 섞인 건물이라 과세 몫 ${Math.round(f!.share! * 100)}%(시설 설정 — 면적·공급가액 비율)만 공제합니다(시행령 제81조 제4항).`, ...(cwo ? [cwo.why] : []), ...o.why] : cwo ? [cwo.why, ...o.why] : o.why };
+    return { v: shareOn ? 'split' : o.v, rate, label: (cwo ? `${o.title} · ${cwo.short}` : o.title) + (shareOn ? (f!.pmode ? ` · ${r.pkey.replace('-', '년 제')}기 공급가액 비율 — 과세 몫 ${Math.round(fsh! * 1000) / 10}%` : ` · 같이 쓰는 건물 — 과세 몫 ${Math.round(fsh! * 100)}%`) : ''), f, claim: rate === null ? 0 : Math.floor(r.tax * rate), cat, basis, why: shareOn ? [wk ? `「${f!.name}」은 ${wk.label} — 토지 조성(부지 정지·흙깎기·흙쌓기·벌목)과 무료 구역·주차장 공종은 빼고, 유료 구장 전용 공종은 전액, 같이 쓰는 공종은 유료 면적 비율로 나눠 공제합니다(부가가치세법 제39조 제1항 제7호, 시행령 제80조·제81조 제4항).` : (f!.pmode ? `「${f!.name}」은 과세·면세 공급이 섞인 시설이라 ${r.pkey.replace('-', '년 제')}기 과세·면세 공급가액(${fmt(f!.psplit![r.pkey].tax)}천원 · ${fmt(f!.psplit![r.pkey].ex)}천원)의 비율 ${Math.round(fsh! * 1000) / 10}%만 공제합니다(시행령 제81조 제1항, 사업단위별 — 서면-2017-부가-1499).` : `「${f!.name}」은 과세·면세 공간이 섞인 건물이라 과세 몫 ${Math.round(fsh! * 100)}%(시설 설정 — 면적·공급가액 비율)만 공제합니다(시행령 제81조 제4항).`), ...(cwo ? [cwo.why] : []), ...o.why] : cwo ? [cwo.why, ...o.why] : o.why };
   };
 
   /* ── ② 과세기간별 신고 값 + ③ 공급자별 귀속 + ④ 결과 ── */

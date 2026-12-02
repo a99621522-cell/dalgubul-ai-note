@@ -45,6 +45,16 @@ if ((D.govs?.[0]?.focus ?? []).length) {
     const lab = await pg.locator(`#rf-focus .rf-area[data-fid="${fid}"]`).evaluate(el => el.parentElement.textContent);
     ok('G13 면적 두 칸 → 과세 몫 25% 저장·표시', sh === 0.25 && /25%/.test(lab), `share ${sh}`);
   } else ok('G13 면적 칸', false, '없음');
+  /* G17 과세기간별 공급가액 칸(예시 설정 period_split — 대구스타디움 공연 대관, 2026-12-02): 넣으면 그 기간 비율 저장·표시 */
+  { const pb = pg.locator('#rf-focus .rf-period').first();
+    if (await pb.count()) { await pg.evaluate(() => { const d = document.getElementById('rf-focus'); if (d) d.open = true; document.querySelectorAll('#rf-focus .rf-period').forEach(x => { x.open = true; }); });
+      const fid = await pb.getAttribute('data-fid'); const k = await pb.locator('[data-ps-tax]').first().getAttribute('data-ps-tax');
+      await pb.locator('[data-ps-tax]').first().fill('900'); await pb.locator('[data-ps-ex]').first().fill('100');
+      await Promise.all([pg.waitForLoadState('load'), pb.locator('[data-ps-go]').click()]); await pg.waitForTimeout(2500);
+      const ps = await pg.evaluate(id => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.find(f => f.id === id)?.psplit, fid);
+      const lab = await pg.locator(`#rf-focus .rf-period[data-fid="${fid}"]`).evaluate(el => el.parentElement.textContent);
+      ok('G17 과세기간별 공급가액 칸 → 그 기간 값 저장·「1개 기간 입력」 표시', ps?.[k]?.tax === 900 && ps?.[k]?.ex === 100 && /1개 기간 입력/.test(lab), JSON.stringify(ps));
+    } }
 }
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);

@@ -2,7 +2,7 @@
  *  ① 기관을 고르면 그 지자체 계약을 받아 과세기간별로 묶고, ② 신고 매입세액 옆에 '과세 시설일 법한 계약 세액 추정'을 놓아 먼저 볼 기간을 고르며,
  *  ③ 홈택스 매입 목록의 공급자 사업자등록번호를 계약 업체 번호와 맞춰 시설을 저절로 붙인다(사람이 고르는 건을 줄임).
  *  추정은 참고(계약금액 × 10/110) — 돌려받을 금액이 아니다. 시설 지정은 공개 지출 자료 탭과 같은 저장소(localStorage vat-pub-v1)를 쓴다. 새 판정 규칙 없음. */
-import { matchMap, matchFacilityName, facilityStatus, bizType, bizTypeRank, claimPeriod, guessCw, type Data, type Org } from './vat_rules';
+import { matchMap, matchFacilityName, facilityStatus, bizType, bizTypeRank, claimPeriod, guessCw, periodShare, type Data, type Org } from './vat_rules';
 
 export type GovMeta = { key: string; name: string; contracts?: { from: string; to: string; rows: number; fetched: string } | null };
 export type Ctr = { k: '공사' | '용역' | '물품'; no: string; nm: string; inst: string; dept: string; dmn: string[]; date: string; tot: number; amt: number; mth: string; lng: string; cls: string; corps: { nm: string; no: string; sh?: string; st?: string }[]; url: string; fin?: string };
@@ -62,8 +62,9 @@ export async function contractsCtx(D: Data, org: Org | null): Promise<CtrCtx | n
     /* 공사 갈래가 도로·부지 토목이면(고른 값 > 짐작) 공제 없음으로 본다 — '파크골프장 진입도로 개설공사'·'임대주택단지간 도시계획도로' */
     const cw = c.k === '공사' ? (a?.cw || guessCw(c.nm)) : undefined; const gc = guessCw(c.nm); const zero = cw === 'c_road' || cw === 'c_land' || cw === 'c_exempt' || (c.k !== '공사' && gc === 'c_road');   /* 도로 확장 타당성·설계 용역도 시설 지출이 아니다 */
     const exemptCorp = c.corps.length > 0 && c.corps.every(p => p.st === '면세');   /* 면세사업자는 계산서만 — 매입세액 없음(국세청 상태조회, 2026-12-01) */
-    const taxable = !!a && !zero && !exemptCorp && (a.fid === 'admin' || a.use !== 'this' || fs === 'taxable' || fs === 'check' || (fs === 'exempt' && typeof f?.share === 'number' && f.share > 0)); const likely = !a && !zero && bizTypeRank(bizType(D, c.nm)) === 0;
-    const sh = f && typeof f.share === 'number' && a?.use === 'this' ? f.share : 1; const est = exemptCorp ? 0 : Math.floor(ctrMoney(c) * 10 / 110 * (taxable ? sh : 1)); const parts = spread(c.date, c.fin, est); const span = parts.length > 1 ? `${parts[0].p}~${parts[parts.length - 1].p}` : '';
+    const taxable = !!a && !zero && !exemptCorp && (a.fid === 'admin' || a.use !== 'this' || fs === 'taxable' || fs === 'check' || (fs === 'exempt' && typeof f?.share === 'number' && f.share > 0) || !!(f?.pmode && fs !== 'own' && fs !== 'agency')); const likely = !a && !zero && bizTypeRank(bizType(D, c.nm)) === 0;
+    const pm = !!(f?.pmode && a?.use === 'this' && taxable);   /* 과세기간별 공급가액 비율 시설: 기간마다 그 기간 비율(없으면 0 — 확인 뒤) */
+    const sh = !pm && f && typeof f.share === 'number' && a?.use === 'this' ? f.share : 1; const est = exemptCorp ? 0 : Math.floor(ctrMoney(c) * 10 / 110 * (taxable ? sh : 1)); const parts = spread(c.date, c.fin, est).map(x => pm ? { p: x.p, est: Math.floor(x.est * (periodShare(f!, x.p) ?? 0)) } : x); const span = parts.length > 1 ? `${parts[0].p}~${parts[parts.length - 1].p}` : '';
     return parts.map(x => ({ ck: ctrKey(c), span, c, p: x.p, a, how, via, cw, taxable, likely, est: x.est })); }).flat();
   /* 업체 등록번호 → 시설: 그 업체의 시설이 붙은 계약이 모두 같은 시설일 때만(여러 시설과 계약한 업체는 사람이 고른다) */
   const by = new Map<string, { a: Asg; nm: string; nms: string[]; n: number; bad: boolean }>();

@@ -3,7 +3,7 @@
  *  금액은 이미 있는 값만 모은다: 매입 목록을 올렸으면 시설별 세액(facTax), 아니면 경정청구가 되는 과세기간의 나라장터 계약 세액 어림(참고).
  *  area 묶음은 '전체 면적 / 과세로 쓰는 면적' 두 칸으로 시설 과세 몫(share)을 정한다(시행령 제81조 제4항) — 새 판정 규칙 없음, share 는 질문 엔진이 쓰는 그 값.
  *  판정은 참고이며 기관의 판단이 아니다. */
-import { esc, fmt, setOrg, ymd, facilityStatus, STATUS_LABEL_SHORT, govUnit, type Data, type Org, type OrgFacility } from './vat_rules';
+import { esc, fmt, setOrg, ymd, facilityStatus, STATUS_LABEL_SHORT, govUnit, claimPeriod, type Data, type Org, type OrgFacility } from './vat_rules';
 
 type Focus = NonNullable<NonNullable<Data['govs']>[number]['focus']>[number];
 export type Stake = Map<string, { tax: number; est: number }>;
@@ -11,6 +11,7 @@ export type Stake = Map<string, { tax: number; est: number }>;
 const rx = (s: string) => { try { return new RegExp(s); } catch { return null; } };
 /** 과세 몫 표시 — 면적으로 정함 / 답함 / 조사 기본값(추정) / 없음 */
 function shareLabel(f: OrgFacility, U = '기관'): string {
+  if (f.pmode) { const n = Object.values(f.psplit ?? {}).filter(v => v.tax + v.ex > 0).length; return `과세 몫 — 과세기간마다 그 기간 과세·면세 공급가액 비율(시행령 제81조 제1항) <span class="vbadge${n ? ' ok' : ''}">${n ? `${n}개 기간 입력` : '입력 전 — 청구하지 않음'}</span>`; }
   if (f.confirmed?.area && typeof f.share === 'number' && !f.answers?.area) {
     /* 기관이 확인해 준 면적('[날짜 구 확인]'·'[날짜 군 확인]')과 공개 자료(건축물대장·누리집·설계 면적)로 세션이 정한 면적을 가른다(운영자 2026-12-01 '자료 요구하지 말고') */
     const note = f.note ?? ''; const pct = Math.round(f.share * 1000) / 10;
@@ -39,7 +40,7 @@ export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boole
       const st = facilityStatus(D, f); const m = money(f);
       const conf = !!f.confirmed?.area && !f.answers?.area;   /* 기관이 면적을 확인해 준 시설은 칸을 숨기고 확인값만 — 고칠 때만 연다(운영자 2026-11-25 '반영했는데 이런 화면이 있어?') */
       const area = g.area ? `${conf ? `<button type="button" class="link-btn" data-area-open="${esc(f.id)}">면적 다시 넣기</button>` : ''}<div class="rf-area" data-fid="${esc(f.id)}"${conf ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>` : '';
-      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' ? `<br><span class="note">${shareLabel(f, U)}</span>` : ''}${area}</li>`;
+      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' || f.pmode ? `<br><span class="note">${shareLabel(f, U)}</span>` : ''}${f.pmode ? periodBox(f) : area}</li>`;
     }).join('');
     return `<li class="rf-focus-g"><p class="rf-focus-t"><b>${esc(g.title)}</b>${sum ? ` <span class="meta">${unit} 과세 몫 합 ${fmt(sum)}원</span>` : ''}</p>
       <p class="note">${esc(g.why)}</p>${g.todo ? `<p class="note"><b>할 일</b> ${esc(g.todo)}</p>` : ''}<ul class="rf-focus-f">${rows}</ul></li>`;
@@ -51,9 +52,26 @@ export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boole
     <ol class="rf-focus-l">${groups.join('')}</ol>${ex}</details>`;
 }
 
+/** 경정청구가 되는 과세기간(끝난 것만) — 'YYYY-H' */
+function openPeriods(today = new Date()): string[] { const out: string[] = []; for (let y = today.getFullYear() - 6; y <= today.getFullYear(); y++) for (const h of [1, 2]) { const p = claimPeriod(`${y}-${h === 1 ? '03' : '09'}-01`, today); const end = new Date(y, h === 1 ? 6 : 12, 1); if (p && p.days >= 0 && end <= today) out.push(p.key); } return out; }
+/** 과세기간별 공급가액 칸 — 과세(공연·행사 대관료 등)·면세(경기·운동 사용료 등), 천원 */
+function periodBox(f: OrgFacility): string {
+  const rows = openPeriods().map(k => { const v = f.psplit?.[k]; const r = v && v.tax + v.ex > 0 ? `${Math.round(v.tax / (v.tax + v.ex) * 1000) / 10}%` : '—';
+    return `<tr><th scope="row">${esc(k.replace('-', '년 제'))}기</th><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-tax="${k}" value="${v ? v.tax : ''}" aria-label="${esc(k)} 과세 공급가액(천원)"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-ex="${k}" value="${v ? v.ex : ''}" aria-label="${esc(k)} 면세 공급가액(천원)"></td><td>${r}</td></tr>`; }).join('');
+  return `<details class="vat-more rf-period" data-fid="${esc(f.id)}"><summary>과세기간별 공급가액 넣기 <span class="meta">대관 대장·세입 실적, 천원</span></summary><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">과세 — 공연·행사 대관료 등</th><th scope="col">면세 — 경기·운동 사용료 등</th><th scope="col">과세 몫</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">비운 과세기간은 청구하지 않습니다. 시가 주최한 행사처럼 대관료를 받지 않은 사용은 넣지 않습니다.</p><button type="button" class="btn secondary" data-ps-go>이 값으로 다시 계산</button> <span class="note" data-ps-msg role="status"></span></details>`;
+}
+
 /** 면적 두 칸 → 과세 몫. 적용하면 저장하고 다시 계산(새로 읽기) */
 export function wireFocus(root: HTMLElement, org: Org | null, onDone: () => void) {
   if (!org) return;
+  root.querySelectorAll<HTMLElement>('.rf-period').forEach(box => {
+    const f = org.facilities.find(x => x.id === box.dataset.fid); if (!f) return;
+    box.querySelector<HTMLButtonElement>('[data-ps-go]')!.addEventListener('click', () => {
+      const ps: Record<string, { tax: number; ex: number }> = {};
+      box.querySelectorAll<HTMLInputElement>('[data-ps-tax]').forEach(i => { const k = i.dataset.psTax!; const ex = box.querySelector<HTMLInputElement>(`[data-ps-ex="${k}"]`); const t = Number(i.value || 0), e = Number(ex?.value || 0); if (t > 0 || e > 0) ps[k] = { tax: Math.max(0, t), ex: Math.max(0, e) }; });
+      f.psplit = ps; f.note = `${f.note ?? ''} [과세기간별 공급가액 ${ymd(new Date())}] ${Object.keys(ps).length}개 기간 입력`.trim(); setOrg(org); onDone();
+    });
+  });
   root.querySelectorAll<HTMLButtonElement>('[data-area-open]').forEach(b => b.addEventListener('click', () => { const box = root.querySelector<HTMLElement>(`.rf-area[data-fid="${CSS.escape(b.dataset.areaOpen!)}"]`); if (box) { box.hidden = false; b.hidden = true; box.querySelector<HTMLInputElement>('input')?.focus(); } }));
   root.querySelectorAll<HTMLElement>('.rf-area').forEach(box => {
     const f = org.facilities.find(x => x.id === box.dataset.fid); if (!f) return;

@@ -16,7 +16,7 @@ const RUN_OPTS = (u: string): AskDef['opts'] => [
 const SALES_DEF: AskDef = { id: 'sales', q: '', opts: [{ label: '예 — 과세 매출로 신고해 왔음', patch: { salesTaxed: true } }, { label: '아니오 — 면세로 신고(또는 신고 안 함)', patch: { salesTaxed: false } }], gyes: 0 };
 /** 시설 메모의 '[세입예산서 …] … N천원' 들을 더한 연간 세입(원) */
 export const revenueOf = (f: OrgFacility) => { let t = 0; for (const m of (f.note ?? '').matchAll(/\[세입예산서[^\]]*\][^[]*?([\d,]+)천원/g)) t += Number(m[1].replace(/,/g, '')) * 1000; return t; };
-const presetAsk = (D: Data, org: Org) => { const m = new Map<string, AskDef[]>(); const p = (D.presets ?? []).find(x => x.org === org.org || org.org.includes(x.org.replace(/^대구광역시\s*/, ''))); for (const f of p?.facilities ?? []) if (f.ask?.length) { m.set(f.name, f.ask); for (const a of f.alias ?? []) m.set(a, f.ask); } return m; };
+const presetAsk = (D: Data, org: Org) => { const m = new Map<string, AskDef[]>(); const tail = (n: string) => n.replace(/^대구광역시\s*/, ''); const p = (D.presets ?? []).find(x => x.org === org.org) ?? (D.presets ?? []).find(x => tail(x.org) && org.org.includes(tail(x.org)));   /* '대구광역시' 예시는 꼬리가 빈 글자라 포함 검사에 모든 구·군이 걸린다 — 같은 이름 먼저, 꼬리는 빈 글자가 아닐 때만(2026-12-02 대구시 예시 추가 때 남구 확인 질문이 사라지던 것) */ for (const f of p?.facilities ?? []) if (f.ask?.length) { m.set(f.name, f.ask); for (const a of f.alias ?? []) m.set(a, f.ask); } return m; };
 /** 패치를 시설 사본에 */
 const patched = (f: OrgFacility, p?: AskOpt['patch']): OrgFacility => { const g = { ...f }; if (p?.type) g.type = p.type; if (p?.run) g.run = p.run as Run; if (p && p.share !== undefined) { if (p.share === null) delete g.share; else g.share = p.share; } return g; };
 /** 시설 지출 가운데 공제로 세는 몫(judgeRow 의 shareOn 과 같은 뜻: 과세면 과세 몫, 면세면 과세 몫만, 확인·수탁기관·대행은 세지 않음) */

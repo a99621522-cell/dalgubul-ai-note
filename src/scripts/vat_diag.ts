@@ -17,7 +17,7 @@ export type DiagIn = {
   other: { tax: number; n: number; fixTax: number };
   gate?: { inv: number; card: number; c1012: number | null; c15: number | null; c16: number | null; c17: number | null; c18: number | null; ndSum: number | null };
 };
-export type Finding = { key: string; title: string; what: string; how: string; effect: number | null; effectNote: string; basis: Basis[] };
+export type Finding = { key: string; title: string; what: string; how: string; effect: number | null; effectNote: string; basis: Basis[]; stype?: string /* sales-exempt: 면세로 돌릴 시설 유형 — 같은 기간 그 유형 시설 매입세액과 상계 */ };
 export type FixRow = { cell: string; label: string; before: number | null; after: number | null; src?: string };
 export type GateRow = { name: string; list: number | null; filed: number | null; state: 'ok' | 'more' | 'less' | 'na'; note: string };
 export type Diag = { facs?: string[]; corrected?: CorrDoc[]; gate?: GateRow[]; prov?: boolean; upto?: number; types: string[]; k: string; name: string; state: 'claim' | 'late' | 'unknown' | 'ok' | 'over' | 'expired'; gain: number; cond: number; findings: Finding[]; fixed: FixRow[]; claim: string; days: number; due: string };
@@ -177,7 +177,7 @@ export function filedChecks(D: Data, docs: FiledDocLite[], taxableFacs: string[]
     if ((c17 ?? 0) > 0 && !d.nd) o.findings.push({ key: 'nd-missing', title: `${tag} — 불공제 명세서가 없음`, what: `(17) 공제받지 못할 매입세액 ${fmt(c17!)}원의 사유(면세사업 관련·안분 등)가 보이지 않습니다.`, how: '신고서와 함께 낸 「공제받지못할매입세액명세서」 PDF 도 ②에 올리면 사유별로 다시 계산합니다.', effect: null, effectNote: '명세서를 올리면 계산', basis: [B('decree', '제81조')] });
     /* 매출 쪽 — 과세표준 명세에 면세 시설 수입으로 보이는 업종이 있으면(낸 매출세액 최대, 그 시설 매입세액 공제분은 빠짐 — 순효과) */
     for (const b of d.base ?? []) { const t = SALES_KW.find(x => x.re.test(b.label)); const fr = t && D.facilities.find(x => x.key === t.type); if (!t || fr?.status !== 'exempt') continue; const tax = Math.floor(b.amt / 10); o.upto += tax;
-      o.findings.push({ key: 'sales-exempt', title: `${tag} — 면세 수입을 과세 매출로 신고했을 수 있음: ${b.label}`, what: `과세표준 명세에 '${b.label}' ${fmt(b.amt)}원이 과세 매출로 들어 있습니다. ${fr.name}은 지자체가 직접 운영하면 면세(부가가치세법 제26조 제1항 제19호)입니다. 그렇다면 낸 매출세액 ${fmt(tax)}원은 낼 필요가 없던 세금입니다.`, how: `그 수입이 직영 ${t.what} 수입인지 세입 결의로 확인 → 맞으면 경정청구서의 과세표준을 ${fmt(b.amt)}원 줄이고 면세 수입금액으로 옮깁니다. 다만 그 시설 지출 매입세액을 공제받아 왔다면 그만큼은 불공제로 바뀝니다(순효과로 봄).`, effect: tax, effectNote: '최대 — 직영 면세 시설 수입으로 확인되는 만큼(그 시설 매입세액 공제분은 빠짐)', basis: [{ law: 'act', art: '제26조' }, { law: 'basic', art: '제45조의2' }] }); }
+      o.findings.push({ key: 'sales-exempt', stype: t.type, title: `${tag} — 면세 수입을 과세 매출로 신고했을 수 있음: ${b.label}`, what: `과세표준 명세에 '${b.label}' ${fmt(b.amt)}원이 과세 매출로 들어 있습니다. ${fr.name}은 지자체가 직접 운영하면 면세(부가가치세법 제26조 제1항 제19호)입니다. 그렇다면 낸 매출세액 ${fmt(tax)}원은 낼 필요가 없던 세금입니다.`, how: `그 수입이 직영 ${t.what} 수입인지 세입 결의로 확인 → 맞으면 경정청구서의 과세표준을 ${fmt(b.amt)}원 줄이고 면세 수입금액으로 옮깁니다. 다만 그 시설 지출 매입세액을 공제받아 왔다면 그만큼은 불공제로 바뀝니다(순효과로 봄).`, effect: tax, effectNote: '최대 — 직영 면세 시설 수입으로 확인되는 만큼(그 시설 매입세액 공제분은 빠짐)', basis: [{ law: 'act', art: '제26조' }, { law: 'basic', art: '제45조의2' }] }); }
     out.set(k, o);
   }
   /* 예정 → 확정 정산(시행령 제82조): 예정 때 안분한 공통매입세액을 확정 때 6개월 면세비율로 다시 셈 */

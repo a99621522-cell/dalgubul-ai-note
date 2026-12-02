@@ -20,12 +20,14 @@ function shareLabel(f: OrgFacility, U = '기관'): string {
     return `과세 몫 ${pct}% <span class="vbadge ok">공개 자료로 정함</span> — 건축물대장·관리기관 누리집·설계 면적${/적게 잡/.test(note) ? ', 공개 자료로 셀 수 있는 만큼만(적게 잡음)' : ''}`;
   }
   const a = f.answers?.area; if (a) return `과세 몫 ${Math.round((f.share ?? 0) * 1000) / 10}% — ${esc(a.label)}`;
+  if (f.share === 0 && !Object.values(f.answers ?? {}).some(x => !x.auto)) return `과세 몫 — 과세로 쓰는 면적 비율(시행령 제81조 제4항) <span class="vbadge">면적 넣기 전 — 청구하지 않음</span>`;   /* 공개 자료로 면적을 셀 수 없는 시설은 어림 비율을 두지 않는다(운영자 2026-12-02 '퍼센트는 무슨 근거야?') */
   if (typeof f.share !== 'number') return '과세 몫 지정 없음(시설 전체를 한 성격으로 봄)';
   const man = Object.values(f.answers ?? {}).some(x => !x.auto); const pct = Math.round(f.share * 1000) / 10;
   return man ? `과세 몫 ${pct}%(확인 질문 답)` : `과세 몫 ${pct}% <b class="rf-guess">추정</b> — 조사로 정한 기본값, 면적을 넣으면 바뀝니다`;
 }
 
-export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boolean): string {
+type Recalc = Record<string, { k: string; adj: number; s0: number; s1: number; n: number; desc: string }[]>;
+export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boolean, recalc?: Recalc): string {
   if (!org) return '';
   const tail = (n: string) => n.replace(/^대구광역시\s*/, ''); const gp = (D.govs ?? []).find(g => org.org === g.name) ?? (D.govs ?? []).find(g => tail(g.name) && org.org.endsWith(tail(g.name)));   /* '대구광역시'는 꼬리가 빈 글자라 모든 기관에 맞던 것(2026-11-24 수성구 화면에 대구시 묶음) */
   if (!gp?.focus?.length) return '';
@@ -39,8 +41,10 @@ export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boole
     const rows = fs.map(f => {
       const st = facilityStatus(D, f); const m = money(f);
       const conf = !!f.confirmed?.area && !f.answers?.area;   /* 기관이 면적을 확인해 준 시설은 칸을 숨기고 확인값만 — 고칠 때만 연다(운영자 2026-11-25 '반영했는데 이런 화면이 있어?') */
+      const areaBox = (hid: boolean) => `<div class="rf-area" data-fid="${esc(f.id)}"${hid ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>`;
+      const pmArea = f.pmode ? `<details class="vat-more"><summary>면적도 넣기(선택) <span class="meta">${f.answers?.area ? esc(f.answers.area.label) : '개관 전 공사·건물 관리비용'}</span></summary><p class="note">공급가액이 없는 과세기간(개관 전 건립 등)의 공사는 예정사용면적(시행령 제81조 제4항 단서), 청소·경비·시설관리처럼 면적으로 가를 수 있는 건물 관리비는 면적 비율(조심2014서3012)로 나눕니다. 넣지 않으면 그 몫은 청구하지 않습니다.</p>${areaBox(false)}</details>` : '';
       const area = g.area ? `${conf ? `<button type="button" class="link-btn" data-area-open="${esc(f.id)}">면적 다시 넣기</button>` : ''}<div class="rf-area" data-fid="${esc(f.id)}"${conf ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>` : '';
-      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' || f.pmode ? `<br><span class="note">${shareLabel(f, U)}</span>` : ''}${f.pmode ? periodBox(f) : area}</li>`;
+      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' || f.pmode ? `<br><span class="note">${shareLabel(f, U)}</span>` : ''}${f.entrust_plan ? `<br><span class="note"><span class="vbadge">위탁 예정</span> ${esc(f.entrust_plan)} — 지난 공제는 그대로, 무상 위탁이면 위탁 때 남은 가치만큼 간주공급(법 제10조) 가능 · 유상 위탁(사용료)이면 임대로 이어짐</span>` : ''}${f.pmode ? periodBox(f) + pmArea + recalcBox(recalc?.[f.id]) : area}</li>`;
     }).join('');
     return `<li class="rf-focus-g"><p class="rf-focus-t"><b>${esc(g.title)}</b>${sum ? ` <span class="meta">${unit} 과세 몫 합 ${fmt(sum)}원</span>` : ''}</p>
       <p class="note">${esc(g.why)}</p>${g.todo ? `<p class="note"><b>할 일</b> ${esc(g.todo)}</p>` : ''}<ul class="rf-focus-f">${rows}</ul></li>`;
@@ -56,9 +60,18 @@ export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boole
 function openPeriods(today = new Date()): string[] { const out: string[] = []; for (let y = today.getFullYear() - 6; y <= today.getFullYear(); y++) for (const h of [1, 2]) { const p = claimPeriod(`${y}-${h === 1 ? '03' : '09'}-01`, today); const end = new Date(y, h === 1 ? 6 : 12, 1); if (p && p.days >= 0 && end <= today) out.push(p.key); } return out; }
 /** 과세기간별 공급가액 칸 — 과세(공연·행사 대관료 등)·면세(경기·운동 사용료 등), 천원 */
 function periodBox(f: OrgFacility): string {
+  const L = f.plabel ?? { tax: '공연·행사 대관료 등', ex: '경기·운동 사용료 등' };
   const rows = openPeriods().map(k => { const v = f.psplit?.[k]; const r = v && v.tax + v.ex > 0 ? `${Math.round(v.tax / (v.tax + v.ex) * 1000) / 10}%` : '—';
     return `<tr><th scope="row">${esc(k.replace('-', '년 제'))}기</th><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-tax="${k}" value="${v ? v.tax : ''}" aria-label="${esc(k)} 과세 공급가액(천원)"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-ex="${k}" value="${v ? v.ex : ''}" aria-label="${esc(k)} 면세 공급가액(천원)"></td><td>${r}</td></tr>`; }).join('');
-  return `<details class="vat-more rf-period" data-fid="${esc(f.id)}"><summary>과세기간별 공급가액 넣기 <span class="meta">대관 대장·세입 실적, 천원</span></summary><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">과세 — 공연·행사 대관료 등</th><th scope="col">면세 — 경기·운동 사용료 등</th><th scope="col">과세 몫</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">비운 과세기간은 청구하지 않습니다. 시가 주최한 행사처럼 대관료를 받지 않은 사용은 넣지 않습니다.</p><button type="button" class="btn secondary" data-ps-go>이 값으로 다시 계산</button> <span class="note" data-ps-msg role="status"></span></details>`;
+  return `<details class="vat-more rf-period" data-fid="${esc(f.id)}"><summary>과세기간별 공급가액 넣기 <span class="meta">세입 실적·대장, 천원</span></summary><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">과세 — ${esc(L.tax)}</th><th scope="col">면세 — ${esc(L.ex)}</th><th scope="col">과세 몫</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">비운 과세기간은 청구하지 않습니다. 돈을 받지 않은 사용(기관이 주최한 행사 등)은 넣지 않습니다.</p><button type="button" class="btn secondary" data-ps-go>이 값으로 다시 계산</button> <span class="note" data-ps-msg role="status"></span></details>`;
+}
+
+/** 재계산(시행령 제83조) — 취득 과세기간 비율로 공제한 공사·설비를, 뒤 과세기간 비율이 5%p 넘게 바뀐 기간마다 다시 셈. 청구 금액에 넣지 않고 보이기만 */
+function recalcBox(L?: { k: string; adj: number; s0: number; s1: number; n: number; desc: string }[]): string {
+  if (!L?.length) return '';
+  const by = new Map<string, number>(); for (const x of L) by.set(x.k, (by.get(x.k) ?? 0) + x.adj); const tot = [...by.values()].reduce((s, v) => s + v, 0);
+  const rows = [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => `<tr><th scope="row">${esc(k.replace('-', '년 제'))}기</th><td class="num">${v >= 0 ? '+' : ''}${fmt(v)}</td><td>${v >= 0 ? '그 기간 추가 공제(경정청구)' : '그 기간 납부(가산할 매입세액)'}</td></tr>`).join('');
+  return `<details class="vat-more"><summary>재계산(시행령 제83조) ${by.size}개 기간 <span class="meta">합 ${tot >= 0 ? '+' : ''}${fmt(tot)}원 — 청구 금액에 넣지 않음</span></summary><p class="note">공사·설비는 취득한 과세기간 비율로 공제하고, 뒤 과세기간 비율이 마지막으로 정한 비율보다 5%p 넘게 바뀌면 매입세액 × (1 − 체감률 × 경과 과세기간 수) × 비율 증감만큼 다시 셉니다(건물·구축물 5%·20과세기간, 그 밖 25%·4과세기간). 늘면 그 기간 경정청구에 더하고, 줄면 그 기간 수정신고로 냅니다 — 세무서가 함께 보므로 아래 두 방향을 모두 적었습니다.</p><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">재계산 세액(원)</th><th scope="col">뜻</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 
 /** 면적 두 칸 → 과세 몫. 적용하면 저장하고 다시 계산(새로 읽기) */

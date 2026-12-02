@@ -30,7 +30,7 @@ const days = (to: string, today: string) => Math.round((new Date(to).getTime() -
 const tax = (d: FiledDoc, n: number) => d.cells[n]?.tax ?? null;
 const amt = (d: FiledDoc, n: number) => d.cells[n]?.amt ?? null;
 
-export type CbIn = { org: string; reg: string; today: string; docs: FiledDoc[]; rows: CbRow[]; revText?: Record<string, string>; cand?: CbCand[]; corr?: Map<string, CorrDoc[]>; revByFac?: Record<string, number>; areaFac?: string[]; needArea?: string[]; needLand?: string[]; conf?: Conf; deptByFac?: Record<string, string>; bizSt?: Record<string, string> };
+export type CbIn = { entrust?: Record<string, string> /* 위탁(수탁자 자기 사업)으로 바꿀 예정인 시설 — 간주공급 경고 */; pmFac?: string[] /* 과세기간별 공급가액 비율 시설 — 넣은 실적 비율이라 추정 아님 */; org: string; reg: string; today: string; docs: FiledDoc[]; rows: CbRow[]; revText?: Record<string, string>; cand?: CbCand[]; corr?: Map<string, CorrDoc[]>; revByFac?: Record<string, number>; areaFac?: string[]; needArea?: string[]; needLand?: string[]; conf?: Conf; deptByFac?: Record<string, string>; bizSt?: Record<string, string> };
 /** 제출 전 확인(화면에서 누름, 2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') — 시설별 관람석·강습료·과세 매출 신고, 당초 안분 기준, 3등급 수정신고를 같이 낼지. 'yes'·'no' 만, 비면 모름 */
 export type Conf = { fac?: Record<string, { seats?: 'yes' | 'no'; lessons?: 'yes' | 'no' | 'split'; sales?: 'yes' | 'no' }>; apport?: 'supply' | 'other'; g3?: 'together' | 'later'; at?: string };   /* revByFac: 시설 이름 → 세입예산 연 수입(원, 기관 설정 메모의 세입예산서 줄) */   /* corr: 신고서 숫자만으로 고친 값(진단의 안분 재계산 등) */
 const short = (n: string) => n.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
@@ -100,7 +100,7 @@ function gradeFac(D: Data, o: CbIn, f: { fac: string; type?: string; share?: num
   if (f.type === 'sports' && STADIUM.test(f.fac) && cf?.seats !== 'no' && (!known || spect)) return { grade: 4, why: '관람석을 갖춘 경기장인지 확인 필요 — 관람석이 있으면 경기장 운영업으로 면세', q: ['Q12'] };
   if ((o.needLand ?? []).includes(f.fac)) return { grade: 4, why: '조성공사 본공사에 토지 조성 공종(부지 정지·절토·성토·옹벽·벌목)이 섞였을 수 있음 — 토지의 자본적 지출 매입세액은 과세 시설이어도 불공제라(부가가치세법 제39조 제1항 제7호, 시행령 제80조) 공사 내역서로 그 공종을 뺀 뒤 청구', q: ['Q19'] };   /* 2026-11-30 법령 검토 */
   if ((o.needArea ?? []).includes(f.fac) && !(o.areaFac ?? []).includes(f.fac)) return { grade: 4, why: '조성공사에 유료 대관 공간과 무료 개방 구역(주차장·조경·산책로·무료 구장)이 섞였을 수 있음 — 설계·준공도면 면적으로 나눈 뒤 과세 면적 비율로 청구(시행령 제81조 제4항, 무료 구역은 고유업무라 불공제)', q: ['Q19'] };   /* 2026-11-25 운영자 '무료 구역을 빼지 않고 전액 청구하면 가산세' */
-  if (typeof f.share === 'number' && f.share < 1 && !(o.areaFac ?? []).includes(f.fac)) return { grade: 4, why: `같이 쓰는 건물 — 과세 몫 ${Math.round(f.share * 100)}%는 추정, 용도별 면적표로 정해야 함`, q: ['Q19'] };
+  if (typeof f.share === 'number' && f.share < 1 && !(o.areaFac ?? []).includes(f.fac) && !(o.pmFac ?? []).includes(f.fac)) return { grade: 4, why: `같이 쓰는 건물 — 과세 몫 ${Math.round(f.share * 100)}%는 추정, 용도별 면적표로 정해야 함`, q: ['Q19'] };
   if (cf?.sales === 'no') return { grade: 3, why: '그 기간 사용료를 과세 매출로 신고하지 않음(청구인 확인) — 이번 청구에서 뺌(청구하면 세무서가 매출세액·가산세를 함께 경정해 더 낼 수 있음)', q: ['Q10', 'Q28'], gap: '사용료' };
   if (f.type && gap.has(f.type) && cf?.sales !== 'yes') return { grade: 3, why: `신고서 과세표준 명세에 ${GAP[f.type][1]} 매출이 없음 — 사용료를 과세 매출로 신고했는지 먼저 확인`, q: ['Q10', 'Q28'], gap: GAP[f.type][1] };
   return { grade: 2, why: '과세 매출을 신고하는 시설의 지출 — 세금계산서·계약서로 그 시설 것임을 보임', q: ['Q09', 'Q16'] };
@@ -229,7 +229,11 @@ export function caseBook(D: Data, o: CbIn, pick?: (g: Grade) => boolean, lead: S
     const out: string[] = []; if (!c.gain) return out; const F = facs(c);
     if (c.mode === 'corr') return ['원래 신고서의 「공제받지 못할 매입세액 명세서」가 공급가액 비율로 나눴는지 확인 — 매입가액·면적 기준이면 이 금액은 맞지 않습니다(시행령 제81조 제4항, 대법원 2017두55329)', '안분에 쓴 총공급가액·면세공급가액을 그 기간 장부와 대조'];
     out.push(`이 시설들이 그 기간에 사용료를 과세 매출로 신고해 왔는지 — 신고서 과세표준 명세(업종)와 조례 사용료 표('부가가치세 포함' 문구)로 확인: ${F.slice(0, 6).map(f => f.fac).join(', ')}`);
-    for (const f of F) if (typeof f.share === 'number' && f.share < 1) out.push(`「${f.fac}」은 과세 몫 ${Math.round(f.share * 100)}%로 계산했습니다(추정 기본값) — 건축물대장·사용허가서의 면적으로 과세로 쓰는 비율을 확인(시행령 제81조 제4항)`);
+    for (const f of F) if (typeof f.share === 'number' && f.share < 1) out.push((o.pmFac ?? []).includes(f.fac) ? `「${f.fac}」은 과세 몫 ${Math.round(f.share * 1000) / 10}%로 계산했습니다 — 이 과세기간 과세·면세 공급가액 실적(입력값)의 비율(시행령 제81조 제1항). 세무서에 그 기간 세입 실적·대장을 냅니다` : (o.areaFac ?? []).includes(f.fac) ? `「${f.fac}」은 과세 몫 ${Math.round(f.share * 1000) / 10}%로 계산했습니다 — 면적(확인값·입력값)의 비율(시행령 제81조 제4항). 면적 근거(건축물대장·설계도서·임대 대장)를 붙입니다` : `「${f.fac}」은 과세 몫 ${Math.round(f.share * 100)}%로 계산했습니다(추정 기본값) — 건축물대장·사용허가서의 면적으로 과세로 쓰는 비율을 확인(시행령 제81조 제4항)`);
+    /* 위탁 예정 시설(운영자 2026-12-02 '7번') — 지난 공제는 그대로지만 위탁 뒤 쓰임에 따라 간주공급이 생길 수 있음 */
+    for (const f of F) { const plan = o.entrust?.[f.fac]; if (plan) out.push(`위탁 예정 — 「${f.fac}」: ${plan}. 지난 과세기간 공제(이 청구)는 그때 과세 사업에 썼으므로 그대로입니다. 다만 위탁 뒤 수탁자가 자기 사업으로 이용료를 받고 기관은 대가 없이 시설을 넘기면, 공제받은 건물·설비를 과세 사업에 쓰지 않게 되어 남은 가치(취득가액 × (1 − 체감률 × 경과 과세기간 수), 건물 5%·그 밖 25%)만큼 간주공급(부가가치세법 제10조, 시행령 제66조)으로 매출세액을 낼 수 있습니다. 수탁자에게 사용료를 받는 유상 위탁이면 부동산 임대(과세)로 이어져 간주공급이 아닙니다 — 위탁 협약 전에 사용료 방식을 관할 세무서와 맞춥니다`); }
+    /* 안분 단위 맞추기(운영자 2026-12-02 '5번'): 당초 신고가 사업장 전체 면세비율로 공통매입세액을 나눴는데 이 청구는 시설(사업단위)별 비율로 나눈 몫이 있으면 같은 지출이 두 번 들어가지 않게 */
+    if (F.some(f => typeof f.share === 'number' && f.share < 1) && ((c.d as { nd?: { common?: { tax: number } } }).nd?.common?.tax ?? 0) > 0) out.push(`안분 단위 — 당초 신고는 사업장 전체 면세비율로 공통매입세액 ${fmt((c.d as { nd?: { common?: { tax: number } } }).nd!.common!.tax)}원을 나눴습니다. 이 청구는 시설(사업단위)별 비율로 나눈 몫이 있어, 그 지출이 당초 공통매입세액에 들어 있었다면 공통매입세액에서 빼고 시설 비율로만 계산합니다(같은 지출 두 번 공제 방지). 사업단위별 안분은 인정되지만(서면-2017-부가-1499) 기준을 바꾸는 까닭을 사유서에 적고 관할 세무서와 먼저 맞춥니다`);
     if (c.mode === 'list') { const cl = c.rows.filter(r => r.claim); const noAp = cl.filter(r => !r.apno), mv = cl.filter(r => r.dpay);
       if (mv.length) out.push(`작성일자(승인번호 앞 8자리)와 지출일이 다른 세금계산서 ${mv.length}건 — 과세기간은 작성일자(공급시기)로 넣었습니다: ${mv.slice(0, 3).map(r => `${r.d} 작성 · ${r.dpay} 지출 · ${r.desc.slice(0, 24)}`).join(' / ')}`);
       const bz = o.bizSt ?? {}; const reg = (r: CbRow) => r.sreg.replace(/\D/g, '');

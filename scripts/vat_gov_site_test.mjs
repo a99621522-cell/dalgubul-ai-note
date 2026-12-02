@@ -36,7 +36,7 @@ if ((D.govs?.[0]?.focus ?? []).length) {
   { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.length); const conf = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area).length);
     ok('G13b 기관이 면적을 확인한 시설은 면적 칸 숨김·확인값 표시', hid === Math.min(hid, conf) && (conf === 0 || (hid > 0 && await pg.locator('#rf-focus .vbadge.ok').count() > 0)), `${hid}/${conf}`);
     const ob = pg.locator('#rf-focus [data-area-open]').first(); if (await ob.count()) await ob.click(); }
-  const box = pg.locator('#rf-focus .rf-area:not([hidden])').first();
+  const box = pg.locator('#rf-focus li > .rf-area:not([hidden])').first();   /* 과세기간별 시설의 '면적도 넣기(선택)' 칸(접힘)은 빼고 */
   if (!(D.govs[0].focus ?? []).some(g => g.area)) { /* 면적 나누기 묶음이 없는 지자체 */ } else if (await box.count()) {
     const fid = await box.getAttribute('data-fid');
     await box.locator('[data-area-tot]').fill('1000'); await box.locator('[data-area-tax]').fill('250');
@@ -55,6 +55,12 @@ if ((D.govs?.[0]?.focus ?? []).length) {
       const lab = await pg.locator(`#rf-focus .rf-period[data-fid="${fid}"]`).evaluate(el => el.parentElement.textContent);
       ok('G17 과세기간별 공급가액 칸 → 그 기간 값 저장·「1개 기간 입력」 표시', ps?.[k]?.tax === 900 && ps?.[k]?.ex === 100 && /1개 기간 입력/.test(lab), JSON.stringify(ps));
     } }
+  /* G18 근거 없는 비율 정리(2026-12-02): 과세기간별 시설은 예시 설정의 수입 이름을 칸 머리에, 면적을 모르는 시설은 '면적 넣기 전 — 청구하지 않음', 위탁 예정 시설은 표시 */
+  { const o = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}')); const ft = await pg.evaluate(() => { const d = document.getElementById('rf-focus'); return d ? d.textContent.replace(/\s+/g, ' ') : ''; });
+    const pl = (o.facilities ?? []).filter(f => f.pmode && f.plabel); const z = (o.facilities ?? []).filter(f => f.share === 0 && !Object.values(f.answers ?? {}).some(x => !x.auto)); const en = (o.facilities ?? []).filter(f => f.entrust_plan);
+    const shown = (f) => ft.includes(f.name);
+    const okPl = pl.filter(shown).every(f => ft.includes(f.plabel.tax)); const okZ = !z.some(shown) || /면적 넣기 전 — 청구하지 않음/.test(ft); const okE = !en.some(shown) || /위탁 예정/.test(ft);
+    ok('G18 과세기간별 수입 이름·면적 넣기 전 청구 안 함·위탁 예정 표시', okPl && okZ && okE, `plabel ${pl.length} · share0 ${z.length} · 위탁 ${en.length}`); }
 }
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);

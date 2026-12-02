@@ -18,17 +18,17 @@ const SALES_DEF: AskDef = { id: 'sales', q: '', opts: [{ label: '예 — 과세 
 export const revenueOf = (f: OrgFacility) => { let t = 0; for (const m of (f.note ?? '').matchAll(/\[세입예산서[^\]]*\][^[]*?([\d,]+)천원/g)) t += Number(m[1].replace(/,/g, '')) * 1000; return t; };
 const presetAsk = (D: Data, org: Org) => { const m = new Map<string, AskDef[]>(); const tail = (n: string) => n.replace(/^대구광역시\s*/, ''); const p = (D.presets ?? []).find(x => x.org === org.org) ?? (D.presets ?? []).find(x => tail(x.org) && org.org.includes(tail(x.org)));   /* '대구광역시' 예시는 꼬리가 빈 글자라 포함 검사에 모든 구·군이 걸린다 — 같은 이름 먼저, 꼬리는 빈 글자가 아닐 때만(2026-12-02 대구시 예시 추가 때 남구 확인 질문이 사라지던 것) */ for (const f of p?.facilities ?? []) if (f.ask?.length) { m.set(f.name, f.ask); for (const a of f.alias ?? []) m.set(a, f.ask); } return m; };
 /** 패치를 시설 사본에 */
-const patched = (f: OrgFacility, p?: AskOpt['patch']): OrgFacility => { const g = { ...f }; if (p?.type) g.type = p.type; if (p?.run) g.run = p.run as Run; if (p && p.share !== undefined) { if (p.share === null) delete g.share; else g.share = p.share; } return g; };
+const patched = (f: OrgFacility, p?: AskOpt['patch']): OrgFacility => { const g = { ...f }; if (p?.type) g.type = p.type; if (p?.run) g.run = p.run as Run; if (p && p.share !== undefined) { if (p.share === null) delete g.share; else g.share = p.share; } if (p?.period_split) { g.pmode = true; g.plabel = p.period_split; } return g; };
 /** 시설 지출 가운데 공제로 세는 몫(judgeRow 의 shareOn 과 같은 뜻: 과세면 과세 몫, 면세면 과세 몫만, 확인·수탁기관·대행은 세지 않음) */
 const rateOf = (D: Data, f: OrgFacility) => { if (f.pmode) return 0; const st = facilityStatus(D, f); return st === 'taxable' ? (f.share ?? 1) : st === 'exempt' ? (f.share ?? 0) : 0; };
 const swing = (D: Data, f: OrgFacility, def: AskDef) => { const r0 = rateOf(D, f); return Math.max(0, ...def.opts.map(o => Math.abs(rateOf(D, patched(f, o.patch)) - r0))); };
-const setPatch = (f: OrgFacility, p?: AskOpt['patch']) => { if (!p) return; if (p.type) f.type = p.type; if (p.run) f.run = p.run as Run; if (p.salesTaxed !== undefined) f.salesTaxed = p.salesTaxed; if (p.share !== undefined) { if (p.share === null) delete f.share; else f.share = p.share; } };
+const setPatch = (f: OrgFacility, p?: AskOpt['patch']) => { if (!p) return; if (p.type) f.type = p.type; if (p.run) f.run = p.run as Run; if (p.salesTaxed !== undefined) f.salesTaxed = p.salesTaxed; if (p.share !== undefined) { if (p.share === null) delete f.share; else f.share = p.share; } if (p.period_split) { f.pmode = true; f.plabel = p.period_split; } };
 
 /** 기본값 적용(묻지 않고) — 아직 답이 없는 예시 질문에 default 답을 넣는다. 바뀐 것이 있으면 true */
 export function applyAskDefaults(f: OrgFacility, defs: AskDef[] | undefined): boolean {
   let ch = false;
   for (const def of defs ?? []) { if (def.default == null || f.answers?.[def.id]) continue; const o = def.opts[def.default]; if (!o) continue;
-    (f.answers ??= {})[def.id] = { label: o.label, at: ymd(new Date()), auto: true, prev: { type: f.type, run: f.run, share: f.share } }; setPatch(f, o.patch); ch = true; }
+    (f.answers ??= {})[def.id] = { label: o.label, at: ymd(new Date()), auto: true, prev: { type: f.type, run: f.run, share: f.share, pmode: !!f.pmode } }; setPatch(f, o.patch); ch = true; }
   return ch;
 }
 export function applyDefaults(D: Data, org: Org | null): boolean { if (!org) return false; const PA = presetAsk(D, org); let ch = false; for (const f of org.facilities) if (applyAskDefaults(f, PA.get(f.name))) ch = true; if (ch) setOrg(org); return ch; }
@@ -51,7 +51,7 @@ export function buildQuestions(D: Data, org: Org | null, stake: Map<string, { ta
     const rev = revenueOf(f);
     /* 신고서 과세표준 명세를 읽었고 그 시설 업종(종량제·주차·농기계 등 명세 글자로 알아보는 것)이 명세에 없으면 과세 매출에 넣었을 수 없어 묻지 않는다(2026-11-24) */
     const bt = o.baseTypes; const notInBase = !!bt && bt.known.includes(f.type) && !bt.seen.includes(f.type);
-    if (o.salesFiled && rev > 0 && st === 'exempt' && f.run !== 'entrusted_own' && !f.answers?.sales && !notInBase) sales.push({ fid: f.id, fname: f.name, def: SALES_DEF, value: Math.floor(rev * 10 / 110) * years, yes: 0 });
+    if (o.salesFiled && rev > 0 && st === 'exempt' && f.run !== 'entrusted_own' && !f.answers?.sales && !notInBase) sales.push({ fid: f.id, fname: f.name, def: SALES_DEF, value: Math.max(0, Math.floor(rev * 10 / 110) * years - money(f)), yes: 0 });   /* 면세로 돌리면 그 시설에서 공제받아 온 매입세액은 불공제로 바뀌어 상계(2026-12-02) */
   }
   /* 매출: 신고서에 과세 매출이 있을 때만(없으면 면세 수입을 과세로 신고했을 수 없음) 한 질문으로 */
   const out: Question[] = [...single, ...groups.values()].filter(q => q.members.length && (q.forced || forced.has(q.key) || q.value >= T));
@@ -62,13 +62,15 @@ export function buildQuestions(D: Data, org: Org | null, stake: Map<string, { ta
 /** 답 적용 — 이전 값은 answers[].prev 에 남겨 되돌릴 수 있게. i=null 은 '모름'(기본값 그대로) */
 export function answer(org: Org, fid: string, def: AskDef, i: number | null) {
   const f = org.facilities.find(x => x.id === fid); if (!f) return; const opt = i === null ? null : def.opts[i]; const prevA = f.answers?.[def.id];
-  (f.answers ??= {})[def.id] = { label: opt ? opt.label : `모름 — ${prevA?.auto ? `기본값(${prevA.label}) 그대로` : '바꾸지 않음'}`, at: ymd(new Date()), prev: prevA?.prev ?? { type: f.type, run: f.run, share: f.share } };
-  if (opt) { if (prevA?.prev) { f.type = prevA.prev.type; f.run = prevA.prev.run; if (prevA.prev.share === undefined) delete f.share; else f.share = prevA.prev.share; } setPatch(f, opt.patch); f.note = `${f.note ?? ''} [확인 ${ymd(new Date())}] ${def.q || def.id} → ${opt.label}${opt.patch?.note ? ` — ${opt.patch.note}` : ''}`.trim(); }
+  (f.answers ??= {})[def.id] = { label: opt ? opt.label : `모름 — ${prevA?.auto ? `기본값(${prevA.label}) 그대로` : '바꾸지 않음'}`, at: ymd(new Date()), prev: prevA?.prev ?? { type: f.type, run: f.run, share: f.share, pmode: !!f.pmode } };
+  if (opt) { if (prevA?.prev) { f.type = prevA.prev.type; f.run = prevA.prev.run; if (prevA.prev.share === undefined) delete f.share; else f.share = prevA.prev.share; if (prevA.prev.pmode === false) { delete f.pmode; delete f.plabel; } } setPatch(f, opt.patch); f.note = `${f.note ?? ''} [확인 ${ymd(new Date())}] ${def.q || def.id} → ${opt.label}${opt.patch?.note ? ` — ${opt.patch.note}` : ''}`.trim(); }
   setOrg(org);
 }
 export function undo(org: Org, fid: string, id: string) { const f = org.facilities.find(x => x.id === fid); const a = f?.answers?.[id]; if (!f || !a) return; if (a.prev) { f.type = a.prev.type; f.run = a.prev.run; if (a.prev.share === undefined) delete f.share; else f.share = a.prev.share; } if (id === 'sales') delete f.salesTaxed; delete f.answers![id]; setOrg(org); }
 /** 매출 쪽 과다 납부 어림 합(답이 '예'인 시설) */
-export const salesOver = (D: Data, org: Org | null, years = 5) => (org?.facilities ?? []).filter(f => f.salesTaxed && facilityStatus(D, f) === 'exempt').map(f => ({ f, over: Math.floor(revenueOf(f) * 10 / 110) * years }));
+/* 면세 시설 수입을 과세 매출로 신고해 왔다면 낸 매출세액을 돌려받지만, 같은 경정에서 그 시설 매입세액 공제분은 불공제로 바뀐다(법 제39조 제1항 제7호) —
+   매출 쪽 어림에서 그 시설에 붙은 매입세액(매입 목록 세액, 없으면 계약 세액 어림)을 빼 순액으로(운영자 2026-12-02 '면세로 돌릴 때 최근 5년 공제분 상계') */
+export const salesOver = (D: Data, org: Org | null, years = 5, stake?: Map<string, { tax: number; est: number }>, hasList = false) => (org?.facilities ?? []).filter(f => f.salesTaxed && facilityStatus(D, f) === 'exempt').map(f => { const gross = Math.floor(revenueOf(f) * 10 / 110) * years; const s = stake?.get(f.id); const off = s ? (hasList ? s.tax : s.est) : 0; return { f, gross, off, over: Math.max(0, gross - off) }; });
 
 const isOn = (m: Member, org: Org) => { const f = org.facilities.find(x => x.id === m.fid); if (!f) return false; if (m.def.id === 'sales') return f.salesTaxed === true; const a = f.answers?.[m.def.id]; return !!a && a.label === m.def.opts[m.yes]?.label; };
 function qHtml(q: Question, org: Org, hasList: boolean): string {
@@ -80,17 +82,17 @@ function qHtml(q: Question, org: Org, hasList: boolean): string {
   return `<div class="rf-q" data-qkey="${esc(q.key)}" data-fid="${esc(m.fid)}" data-qid="${esc(m.def.id)}"><p class="rf-q-t"><b>${esc(q.q)}</b></p>${amt}${q.why ? `<p class="note">${esc(q.why)}</p>` : ''}
     <div class="actions">${m.def.opts.map((o, i) => `<button type="button" class="btn${i ? ' secondary' : ''}" data-ans="${i}">${esc(o.label)}</button>`).join('')}<button type="button" class="btn secondary" data-ans="x">모름(${m.def.default != null ? '기본값 그대로' : '나중에'})</button></div></div>`;
 }
-export function askHtml(D: Data, org: Org | null, qs: Question[], hasList: boolean): string {
+export function askHtml(D: Data, org: Org | null, qs: Question[], hasList: boolean, stake?: Map<string, { tax: number; est: number }>): string {
   if (!org) return '';
   const auto = org.facilities.flatMap(f => Object.entries(f.answers ?? {}).filter(([, a]) => a.auto).map(([id, a]) => ({ f, id, a })));
-  const answered = org.facilities.flatMap(f => Object.entries(f.answers ?? {}).filter(([, a]) => !a.auto).map(([id, a]) => ({ f, id, a }))); const so = salesOver(D, org);
+  const answered = org.facilities.flatMap(f => Object.entries(f.answers ?? {}).filter(([, a]) => !a.auto).map(([id, a]) => ({ f, id, a }))); const so = salesOver(D, org, 5, stake, hasList);
   if (!qs.length && !answered.length && !auto.length) return '';
   const vis = qs.slice(0, VISIBLE), more = qs.slice(VISIBLE);
   const head = qs.length ? `확인 질문 ${vis.length}개 <span class="meta">답에 따라 금액이 크게 달라지는 것만 — 나머지는 기본값으로 계산했습니다</span>` : `확인할 것 없음 <span class="meta">${hasList ? `답에 따라 ${fmt(T_LIST)}원 넘게 달라지는 사실이 없어 기본값으로 계산했습니다` : '홈택스 매입 목록을 올리면 금액이 크게 갈리는 것만 묻습니다 — 지금은 기본값으로 계산'}</span>`;
   return `<section class="rf-ask" aria-labelledby="rf-ask-h"><div class="rf-h"><h2 id="rf-ask-h">${head}</h2></div>
     ${vis.map(q => qHtml(q, org, hasList)).join('')}
     ${more.length ? `<details class="vat-more"><summary>더 정확히(선택) ${more.length}개</summary>${more.map(q => qHtml(q, org, hasList)).join('')}</details>` : ''}
-    ${so.length ? `<p class="note">매출 쪽 과다 납부 어림(판단 필요): ${so.map(x => `${esc(x.f.name)} ${fmt(x.over)}원`).join(' · ')} — 신고서 과세표준 명세로 확정합니다.</p>` : ''}
+    ${so.length ? `<p class="note">매출 쪽 과다 납부 어림(판단 필요, 순액): ${so.map(x => `${esc(x.f.name)} ${fmt(x.over)}원${x.off ? `(매출세액 ${fmt(x.gross)}원 − 그 시설 매입세액 공제분 ${fmt(x.off)}원)` : ''}`).join(' · ')} — 면세로 고치면 그 시설에서 공제받아 온 매입세액은 불공제로 바뀌어 빼고 셉니다(부가가치세법 제39조 제1항 제7호). 신고서 과세표준 명세로 확정합니다.</p>` : ''}
     ${auto.length ? `<details class="vat-more" id="rf-ask-auto"><summary>기본값으로 계산한 것 ${auto.length}개 <span class="meta">조사로 확인된 사실, 확인 못 한 것은 돌려받을 금액을 적게 잡는 쪽</span></summary><ul class="meta-list">${auto.map(x => `<li>${esc(x.f.name)} — ${esc(x.a.label)} <button type="button" class="link-btn" data-reask="${esc(x.f.id)}|${esc(x.id)}">바꾸기</button></li>`).join('')}</ul></details>` : ''}
     ${answered.length ? `<details class="vat-more"><summary>답한 질문 ${answered.length}개</summary><ul class="meta-list">${answered.map(x => `<li>${esc(x.f.name)} — ${esc(x.a.label)} <span class="meta">${esc(x.a.at)}</span> <button type="button" class="link-btn" data-undo="${esc(x.f.id)}|${esc(x.id)}">되돌리기</button></li>`).join('')}</ul></details>` : ''}</section>`;
 }

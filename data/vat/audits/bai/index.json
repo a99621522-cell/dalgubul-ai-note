@@ -4462,5 +4462,47 @@
    "공개문_전문.pdf"
   ],
   "core": 0
+ },
+ "3402": {
+  "srno": 3402,
+  "title": "제주특별자치도 기관정기감사",
+  "openDt": "20261125",
+  "field": "지방자치단체",
+  "kind": "기관정기",
+  "url": "https://www.bai.go.kr/bai/result/branch/detail?srno=3402",
+  "status": "done",
+  "hits": 0,
+  "core": 0,
+  "files": [
+   "공개문 전문.pdf"
+  ]
+ },
+ "3401": {
+  "srno": 3401,
+  "title": "순천 애니메이션클러스터 조성사업 추진실태 등",
+  "openDt": "20261124",
+  "field": "지방자치단체",
+  "kind": "국민제안",
+  "url": "https://www.bai.go.kr/bai/result/branch/detail?srno=3401",
+  "status": "done",
+  "hits": 0,
+  "core": 0,
+  "files": [
+   "공개문 전문.pdf"
+  ]
+ },
+ "3396": {
+  "srno": 3396,
+  "title": "원주시 정기감사(별도처리)",
+  "openDt": "20261112",
+  "field": "지방자치단체",
+  "kind": "기관정기",
+  "url": "https://www.bai.go.kr/bai/result/branch/detail?srno=3396",
+  "status": "done",
+  "hits": 0,
+  "core": 0,
+  "files": [
+   "공개문 전문.pdf"
+  ]
  }
 }

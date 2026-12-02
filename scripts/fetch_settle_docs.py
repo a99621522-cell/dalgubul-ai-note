@@ -68,7 +68,7 @@ def main() -> int:
         if "--list" in sys.argv:
             continue
         for i, (n, lab) in enumerate(names):
-            if "세입" not in n and "세입" not in lab:
+            if not re.search(arg("--pick", "일반회계 ?세입결산"), f"{n} {lab}"):   # 기본: 일반회계 세입결산(시설 사용료·매점 수입이 든 곳)
                 continue
             pdf = tmp / f"{y}_{i}.pdf"
             data = F.get(f"{BASE}/fileDownload.do", out=pdf, post={"CSRFToken": tk, "fileName": n}, referer=f"{BASE}/accountSheet.do", jar=jar, tries=4, timeout=240, backoff=20)

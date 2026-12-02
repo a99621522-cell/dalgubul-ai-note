@@ -13,6 +13,10 @@ on:
         description: "파일 목록만 찍기(true)"
         required: false
         default: "false"
+      gov:
+        description: "daegu(기본) 또는 dalseong"
+        required: false
+        default: "daegu"
       grep:
         description: "로그에 찍을 시설 낱말(정규식, 비우면 기본)"
         required: false
@@ -36,7 +40,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get install -y -qq poppler-utils >/dev/null || (sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null)
       - run: pip install -q -r scripts/requirements.txt
-      - run: python scripts/fetch_settle_docs.py --years "${{ github.event.inputs.years }}" $([ "${{ github.event.inputs.list }}" = "true" ] && echo --list) ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }}
+      - run: python scripts/fetch_settle_docs.py --years "${{ github.event.inputs.years }}" $([ "${{ github.event.inputs.list }}" = "true" ] && echo --list) $([ "${{ github.event.inputs.gov }}" = "dalseong" ] && echo --dalseong) ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }}
       - name: 커밋
         if: github.event.inputs.list != 'true'
         run: |

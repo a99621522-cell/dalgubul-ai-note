@@ -37,11 +37,44 @@ def token(html: str) -> str:
     return m.group(1) if m else ""
 
 
+def dalseong(years: list[str], grep: re.Pattern) -> int:
+    """달성군: 누리집 '결산서' 쪽의 해마다 한 파일(images/content/<연도> 회계연도 결산서.pdf) — 크기가 커서 시설 낱말 든 줄 앞뒤만 남긴다."""
+    from urllib.parse import quote
+    tmp = Path(tempfile.mkdtemp()); n = 0
+    for y in years:
+        url = "https://www.dalseong.daegu.kr/cmsh/dalseong.daegu.kr/images/content/" + quote(f"{y} 회계연도 결산서.pdf")
+        pdf = tmp / f"{y}.pdf"
+        data = F.get(url, out=pdf, referer="https://www.dalseong.daegu.kr/index.do?menu_id=00002056", tries=3, timeout=600, backoff=20)
+        if not data.startswith(b"%PDF"):
+            print(f"!! 달성군 {y}: PDF 아님({len(data)}B)"); continue
+        txt = tmp / f"{y}.txt"; subprocess.run(["pdftotext", "-layout", str(pdf), str(txt)], capture_output=True)
+        lines = txt.read_text(encoding="utf-8", errors="ignore").splitlines() if txt.exists() else []
+        keep: set[int] = set()
+        for k, l in enumerate(lines):
+            if grep.search(l):
+                keep.update(range(max(0, k - 3), min(len(lines), k + 4)))
+        dest = OUT / f"dalseong_{y}_excerpt.txt.gz"
+        with gzip.open(dest, "wt", encoding="utf-8") as fh:
+            fh.write(f"# 출처: 대구광역시 달성군 {y} 회계연도 결산서(누리집 결산서 쪽) — 시설 낱말 든 줄 앞뒤만 발췌, 원문 {len(lines)}줄\n")
+            last = -2
+            for k in sorted(keep):
+                if k != last + 1: fh.write("…\n")
+                fh.write(f"{k + 1}: {lines[k]}\n"); last = k
+        print(f"== 달성군 {y}: {len(data) // 1024}KB, {len(lines)}줄, 발췌 {len(keep)}줄 → {dest.name}")
+        for k in sorted(keep)[:200]:
+            print(f"   {k + 1}: {lines[k].rstrip()[:200]}")
+        n += 1
+    return n
+
+
 def main() -> int:
     F.USE_CURL = "--curl" in sys.argv
     years = [y for y in arg("--years", "2021,2022,2023,2024,2025").split(",") if y]
     grep = re.compile(arg("--grep", GREP))
     OUT.mkdir(parents=True, exist_ok=True)
+    if "--dalseong" in sys.argv:
+        dalseong(years, re.compile(arg("--grep", "화석박물관|카페|뮤지엄|관람료")))
+        return 0
     tmp = Path(tempfile.mkdtemp())
     jar = tmp / "jar"
     F.CURL_FOR = True   # 포털은 세션 쿠키·CSRF 를 쓰므로 curl 쿠키 통을 쓴다

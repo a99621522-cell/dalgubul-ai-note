@@ -17,6 +17,10 @@ on:
         description: "daegu(기본) 또는 dalseong"
         required: false
         default: "daegu"
+      pick:
+        description: "받을 파일 이름 정규식(비우면 일반회계 세입결산)"
+        required: false
+        default: ""
       grep:
         description: "로그에 찍을 시설 낱말(정규식, 비우면 기본)"
         required: false
@@ -40,7 +44,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get install -y -qq poppler-utils >/dev/null || (sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null)
       - run: pip install -q -r scripts/requirements.txt
-      - run: python scripts/fetch_settle_docs.py --years "${{ github.event.inputs.years }}" $([ "${{ github.event.inputs.list }}" = "true" ] && echo --list) $([ "${{ github.event.inputs.gov }}" = "dalseong" ] && echo --dalseong) ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }}
+      - run: python scripts/fetch_settle_docs.py --years "${{ github.event.inputs.years }}" $([ "${{ github.event.inputs.list }}" = "true" ] && echo --list) $([ "${{ github.event.inputs.gov }}" = "dalseong" ] && echo --dalseong) ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }} ${{ github.event.inputs.pick && format('--pick "{0}"', github.event.inputs.pick) || '' }}
       - name: 커밋
         if: github.event.inputs.list != 'true'
         run: |

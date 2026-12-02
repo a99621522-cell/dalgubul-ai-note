@@ -14,7 +14,7 @@ on:
         required: false
         default: "false"
       gov:
-        description: "daegu(기본) 또는 dalseong"
+        description: "daegu(기본)·dalseong·revstate(대구시 세입현황 날짜별 누계 — years 칸에 날짜 YYYY-MM-DD 쉼표)"
         required: false
         default: "daegu"
       pick:
@@ -44,7 +44,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get install -y -qq poppler-utils >/dev/null || (sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null)
       - run: pip install -q -r scripts/requirements.txt
-      - run: python scripts/fetch_settle_docs.py --years "${{ github.event.inputs.years }}" $([ "${{ github.event.inputs.list }}" = "true" ] && echo --list) $([ "${{ github.event.inputs.gov }}" = "dalseong" ] && echo --dalseong) ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }} ${{ github.event.inputs.pick && format('--pick "{0}"', github.event.inputs.pick) || '' }}
+      - run: python scripts/fetch_settle_docs.py --years "${{ github.event.inputs.years }}" $([ "${{ github.event.inputs.list }}" = "true" ] && echo --list) $([ "${{ github.event.inputs.gov }}" = "dalseong" ] && echo --dalseong) $([ "${{ github.event.inputs.gov }}" = "revstate" ] && echo --revstate --dates "${{ github.event.inputs.years }}") ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }} ${{ github.event.inputs.pick && format('--pick "{0}"', github.event.inputs.pick) || '' }}
       - name: 커밋
         if: github.event.inputs.list != 'true'
         run: |

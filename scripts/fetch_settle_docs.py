@@ -67,11 +67,37 @@ def dalseong(years: list[str], grep: re.Pattern) -> int:
     return n
 
 
+def revstate(dates: list[str], grep: re.Pattern, gov: str = "01") -> None:
+    """대구시 주민참여 재정 포털 '세입현황'(texoperateRevenueState.do): 날짜(ymd)까지의 세입코드별 누계 — 반기 끝(06-30·12-31) 누계로 과세기간별 수입을 본다."""
+    tmp = Path(tempfile.mkdtemp()); jar = tmp / "jar"
+    url = "https://jumin.daegu.go.kr/budget/texoperate/texoperateRevenueState.do"
+    page = F.get(url, jar=jar, tries=6, timeout=60, backoff=30).decode("utf-8", "ignore")
+    tk = token(page)
+    if not tk:
+        print("!! 세입현황 화면·토큰 없음"); return
+    for d in dates:
+        html = F.get(url, post={"CSRFToken": tk, "localGovCd": gov, "searchYear": d[:4], "ymd": d}, referer=url, jar=jar, tries=4, timeout=90, backoff=20).decode("utf-8", "ignore")
+        tk = token(html) or tk
+        rows = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " | ", r)).strip(" |") for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S)]
+        print(f"== 세입현황 {gov} {d}: 행 {len(rows)}개")
+        for r in rows[:8]:
+            print(f"   {r[:220]}")
+        for r in rows:
+            if grep.search(r):
+                print(f"   * {r[:220]}")
+        m = re.findall(r"(ajax|url)\s*:\s*['\"]([^'\"]+)", html)
+        if m and d == dates[0]:
+            print("   스크립트 요청:", ", ".join(sorted({x[1] for x in m}))[:300])
+
+
 def main() -> int:
     F.USE_CURL = "--curl" in sys.argv
     years = [y for y in arg("--years", "2021,2022,2023,2024,2025").split(",") if y]
     grep = re.compile(arg("--grep", GREP))
     OUT.mkdir(parents=True, exist_ok=True)
+    if "--revstate" in sys.argv:
+        revstate(arg("--dates", "2025-06-30,2025-12-31").split(","), re.compile(arg("--grep", GREP + "|사용료|입장료|매점|임대")), arg("--gov-cd", "01"))
+        return 0
     if "--dalseong" in sys.argv:
         dalseong(years, re.compile(arg("--grep", "화석박물관|카페|뮤지엄|관람료")))
         return 0

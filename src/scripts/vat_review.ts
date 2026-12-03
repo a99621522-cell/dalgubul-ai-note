@@ -10,7 +10,7 @@ import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, bizStatusOf, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, type CbRow, type CbCand } from './vat_casebook';
-import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan } from './vat_persuade';
+import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
 import { xlsxBlob, csvRows } from './xlsx_write';
 import { applyDefaults } from './vat_ask';
@@ -497,7 +497,16 @@ function init(D: Data) {
     const orgBadge = (id: string) => { const [k, f] = id.split('|'); const why = (org?.facilities ?? []).find(x => x.name === f)?.confirmed?.src?.[k];
       return why ? ` <span class="vbadge">공개 자료로 미리 고름</span> <span class="note">근거: ${esc(why)} — 다르면 바꿔 누르세요</span>` : ` <span class="vbadge ok">${esc(govUnit(org?.org))} 확인 자료로 미리 고름</span>`; };
     const done = items.filter(x => x.v).length; document.dispatchEvent(new CustomEvent('vat-conf', { detail: { done, total: items.length } }));   /* 담당자 할 일 목록(vat_refund mytodo)이 남은 개수를 쓴다 */
-    el.innerHTML = `<details class="vat-more" id="rf-conf-d"${confOpen ? ' open' : ''}><summary><strong>세무서에 내기 전 확인</strong> ${done}/${items.length} — 받은 서류를 보고 누르면 묶음의 금액·답변·할 일이 저절로 맞춰집니다(적을 것 없음)</summary><ul class="meta-list rf-conf">${items.slice(0, 5).map((x, i) => `<li><span>${esc(x.q)}</span><br/>${x.opts.map(([v, l]) => `<label style="margin-right:1rem"><input type="radio" name="rf-cf-${i}" data-cf="${esc(x.id)}" value="${v}"${x.v === v ? ' checked' : ''}/> ${esc(l)}</label>`).join('')}${x.v && fromOrg(x.id) ? orgBadge(x.id) : x.v && x.src ? ` <span class="vbadge ok">${esc(x.src)}</span>` : ''}</li>`).join('')}</ul>${items.length > 5 ? `<details class="vat-more"><summary>더 확인할 것 ${items.length - 5}개</summary><ul class="meta-list rf-conf">${items.slice(5).map((x, j) => { const i = j + 5; return `<li><span>${esc(x.q)}</span><br/>${x.opts.map(([v, l]) => `<label style="margin-right:1rem"><input type="radio" name="rf-cf-${i}" data-cf="${esc(x.id)}" value="${v}"${x.v === v ? ' checked' : ''}/> ${esc(l)}</label>`).join('')}${x.v && fromOrg(x.id) ? orgBadge(x.id) : x.v && x.src ? ` <span class="vbadge ok">${esc(x.src)}</span>` : ''}</li>`; }).join('')}</ul></details>` : ''}<p class="note">누른 답은 이 브라우저에만 저장됩니다. 묶음을 다시 받으면 반영됩니다.</p></details>`;
+    /* 답이 다 정해져 있으면 일로 보이지 않게(운영자 2026-12-03 '확인 질문이 필요해?' → '그렇게 고쳐'): 아직 답이 없는 것 → 세션이 공개 자료로 정한 답(구가 한 번 훑어볼 것) 순으로 위에, 구 확인 자료·신고서·직접 누른 답은 접어 둔다 */
+    const pub = (x: ConfItem) => { if (!x.v || !fromOrg(x.id)) return false; const [k, f] = x.id.split('|'); return !!(org?.facilities ?? []).find(y => y.name === f)?.confirmed?.src?.[k]; };
+    const need = items.filter(x => !x.v), seen = items.filter(pub), settled = items.filter(x => x.v && !pub(x)); const top = [...need, ...seen];
+    const idx = new Map(items.map((x, i) => [x, i]));
+    const li = (x: ConfItem) => { const i = idx.get(x)!; return `<li><span>${esc(x.q)}</span><br/>${x.opts.map(([v, l]) => `<label style="margin-right:1rem"><input type="radio" name="rf-cf-${i}" data-cf="${esc(x.id)}" value="${v}"${x.v === v ? ' checked' : ''}/> ${esc(l)}</label>`).join('')}${x.v && fromOrg(x.id) ? orgBadge(x.id) : x.v && x.src ? ` <span class="vbadge ok">${esc(x.src)}</span>` : x.v ? ' <span class="vbadge ok">누른 답</span>' : ''}</li>`; };
+    const ul = (L: ConfItem[]) => `<ul class="meta-list rf-conf">${L.map(li).join('')}</ul>`;
+    const allSet = !need.length; const U = govUnit(org?.org);
+    const sumTxt = allSet ? `<strong>세무서에 내기 전 확인 ${items.length}개</strong> — 모두 정해 둠(다를 때만 펼쳐 바꾸기)` : `<strong>세무서에 내기 전 확인</strong> ${done}/${items.length} — 남은 ${need.length}개는 받은 서류를 보고 누르면 묶음의 금액·답변·할 일이 저절로 맞춰집니다(적을 것 없음)`;
+    const topHead = !top.length ? '' : need.length ? '' : `<p class="note">아래 ${seen.length}개는 ${esc(U)} 자료가 아니라 공개 자료(공내역서·세입예산서 등)로 정한 답입니다 — 한 번 훑어보고 실제와 다를 때만 바꿔 누르세요.</p>`;
+    el.innerHTML = `<details class="vat-more" id="rf-conf-d"${confOpen ? ' open' : ''}><summary>${sumTxt}</summary>${topHead}${top.length ? ul(top.slice(0, 5)) : `<p class="note">모두 ${esc(U)} 확인 자료나 신고서로 정한 답입니다.</p>`}${top.length > 5 ? `<details class="vat-more"><summary>${need.length > 5 ? '더 확인할 것' : '공개 자료로 정한 답 더 보기'} ${top.length - 5}개</summary>${ul(top.slice(5))}</details>` : ''}${settled.length ? `<details class="vat-more"><summary>${esc(U)} 확인 자료·신고서로 정한 답 ${settled.length}개</summary>${ul(settled)}</details>` : ''}<p class="note">누른 답은 이 브라우저에만 저장됩니다. 묶음을 다시 받으면 반영됩니다.</p></details>`;
     el.querySelector('#rf-conf-d')?.addEventListener('toggle', e => { confOpen = (e.target as HTMLDetailsElement).open; });
     el.querySelectorAll<HTMLInputElement>('input[data-cf]').forEach(r => r.addEventListener('change', () => { confPut(confSet(confGet(), r.dataset.cf!, r.value)); confOpen = true; renderConf(); toast('확인을 저장했습니다 — 묶음을 받으면 반영됩니다'); })); };
   const caseXlsx = () => caseBook(D, cbIn());

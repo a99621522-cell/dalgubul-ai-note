@@ -9,7 +9,8 @@ import { mountDrop, readTableFile, readTableFiles, readHwpx, tableText, looksFil
 import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, bizStatusOf, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
-import { caseBook, caseCorrDocs, caseIssues, type CbRow, type CbCand } from './vat_casebook';
+import { caseBook, caseCorrDocs, caseIssues, caseQuarters, type CbRow, type CbCand } from './vat_casebook';
+import { quarterItems, quarterFiles, quarterIndex, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
 import { xlsxBlob, csvRows } from './xlsx_write';
@@ -561,6 +562,30 @@ function init(D: Data) {
       if (id === 'rf-dl-p') { const b = await claimFormPdf(M, org?.org ?? '', org?.reg_no ?? st.reg ?? '', true); if (b) { const { downloadPdf } = await import('./pdf'); downloadPdf(fn('고친신고서_경정청구서_국세청서식', 'pdf').replace(/\.pdf$/, ''), b); } return; }
       const { claimFormDocx } = await import('./vat_claimform'); downloadBlob(fn('고친신고서_경정청구서_국세청서식', 'docx'), await claimFormDocx(M, org?.org ?? '', org?.reg_no ?? st.reg ?? ''));
     } catch { toast('파일을 만들지 못했습니다 — 「세무서 제출 묶음 받기」로 받으세요'); } })(); });
+  /* 분기(신고서)별 경정청구 서류 — 펼치면 신고서마다 한 줄, 줄마다 받기(경정청구서·고친 신고서 칸·명세서·합계표 밑자료·사유서 한 PDF + 안내·CSV·엑셀). 운영자 2026-12-03 */
+  let qLast: QItem[] = [];
+  const qDue = (k: string) => { const [y, h] = k.split('-').map(Number); return h === 1 ? `${y + 5}-07-25` : `${y + 6}-01-25`; };
+  function qtrList() { const el = $('rf-qtr-body'); if (!el) return;
+    if (!(st.fdocs ?? []).length) { el.innerHTML = '<p class="note">지난 신고서를 올리면 신고서(분기)마다 서류를 만듭니다.</p>'; return; }
+    qLast = quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2));
+    if (!qLast.length) { el.innerHTML = '<p class="note">이번에 청구할 신고서가 없습니다 — 「세무서에 내기 전 확인」을 먼저 보세요.</p>'; return; }
+    const tot = qLast.reduce((n, x) => n + x.c.delta, 0);
+    const rows = qLast.map((it, i) => { const cd = qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5);
+      return `<tr><th scope="row">${esc(it.label)}</th><td class="num">${fmt(it.c.delta)}원</td><td>${cd}${left >= 0 ? ` <span class="muted">(D-${left})</span>` : ''}</td><td><button type="button" class="btn secondary" id="rf-dl-q-${i}" data-q="${i}">받기</button></td></tr>`; }).join('');
+    el.innerHTML = `<p class="note">신고서 한 장(한 분기)마다 세무서에 낼 서류를 한 묶음(zip)으로 만듭니다: <b>경정청구서</b>(국세기본법 시행규칙 별지 제16호의2서식) · <b>경정 전·후 과세표준 및 세액</b>(신고서 별지 제21호서식 칸 번호대로 — 국세기본법 시행령 제25조의3 제1항) · <b>공제받지 못할 매입세액 명세서</b>(별지 제22호서식, 당초 신고에 있을 때) · <b>매입처별 세금계산서합계표 밑자료</b>(별지 제39호(1)서식 — 신고에 넣지 않았던 세금계산서가 있으면 함께 냄, 시행령 제74조 제2호) · <b>경정청구 사유서</b>를 한 PDF 로, 제출 안내(홈택스 순서·기한·붙일 것)와 세금계산서별 근거 엑셀을 함께 담습니다. 이번 청구 금액(1·2등급)과 같은 계산입니다.</p>
+      <div class="scroll-x"><table class="data-table rf-qtr-t"><thead><tr><th>분기(신고서)</th><th>돌려받을 세액</th><th>경정청구 기한</th><th>서류</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th>합계 ${qLast.length}건</th><td class="num">${fmt(tot)}원</td><td></td><td><button type="button" class="btn secondary" id="rf-dl-q-all">모두 받기</button></td></tr></tfoot></table></div>
+      <p class="note muted">한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`; }
+  document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (d.id === 'rf-qtr' && d.open && built) qtrList(); }, true);
+  document.addEventListener('vat-rv-built', () => { if (($('rf-qtr') as HTMLDetailsElement | null)?.open) qtrList(); });
+  document.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[id^="rf-dl-q-"]'); if (!b) return;
+    if (!qLast.length) qtrList(); const all = b.id === 'rf-dl-q-all'; const pick = all ? qLast : [qLast[Number(b.dataset.q)]].filter(Boolean); if (!pick.length) return;
+    void (async () => { const t0 = b.textContent ?? ''; b.disabled = true; b.textContent = '만드는 중…';
+      try { const files: { name: string; data: string | Uint8Array }[] = [];
+        if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today) });
+        for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today)); }
+        const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
+        downloadBlob(`${name}.zip`.replace(/\s+/g, '_'), zipStore(files)); toast(all ? `${pick.length}개 분기 서류를 내려받았습니다` : `${pick[0].label} 서류를 내려받았습니다`);
+      } catch { toast('서류를 만들지 못했습니다 — 「고친 신고서 받기」로 받으세요'); } finally { b.disabled = false; b.textContent = t0; } })(); });
   document.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('#rf-dl-form-pdf')) return;
     void (async () => { try { const b = await claimFormPdf(claimMap(), org?.org ?? '', org?.reg_no ?? ''); if (!b) { toast('신고서 숫자로 고칠 값이 있을 때 경정청구서를 채웁니다'); return; }
       const { downloadPdf } = await import('./pdf'); downloadPdf(`경정청구서_별지제16호의2_${org?.org ?? ''}_${today}`.replace(/\s+/g, '_'), b); } catch { toast('PDF 를 만들지 못했습니다 — 「보기·인쇄」에서 PDF로 저장하세요'); } })(); });
@@ -609,6 +634,6 @@ function init(D: Data) {
     const sEl = $('rv-stat'); if (sEl) sEl.textContent = snap.stat;
     /* 계산값이 필요한 단추 — 누르면 먼저 계산하고 같은 단추를 다시 누른다 */
     document.addEventListener('click', e => { if (built) return; const b = (e.target as HTMLElement).closest<HTMLElement>('#rf-sum button, #rf-sum [id^="rf-dl"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); const id = b.id; void ensureBuilt().then(() => { if (id) $(id)?.click(); else toast('계산을 마쳤습니다 — 다시 누르세요'); }); }, true);
-    document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (built || !d.open || !['rf-detail', 'rf-files', 'rf-ref'].includes(d.id)) return; void ensureBuilt().then(() => { const x = $(d.id) as HTMLDetailsElement | null; if (x) x.open = true; }); }, true);
+    document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (built || !d.open || !['rf-detail', 'rf-files', 'rf-ref', 'rf-qtr'].includes(d.id)) return; void ensureBuilt().then(() => { const x = $(d.id) as HTMLDetailsElement | null; if (x) x.open = true; }); }, true);
   })();
 }

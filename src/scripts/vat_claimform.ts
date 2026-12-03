@@ -88,12 +88,14 @@ ${guide}${L.map(c => one(c, orgName, orgReg)).join('\n')}</body></html>`;
 /** 같은 서식을 PDF 로(운영자 지시 2026-11-09 'pdf로 다운 받을 수 있게 해야되') — 칸 배치·값은 claimFormHtml 과 같다. A4 세로, 고친 신고서 한 장마다 한 쪽, 작성 안내는 맨 뒤 쪽(제출하지 않음).
  *  글꼴·그리기는 pdf.ts pdfKit(Pretendard 통째로). 회색 글씨는 기관이 적을 칸의 안내. */
 /** office: 세무서에 내는 판 — 신고서 파일 이름·바닥 안내 문구·작성 안내 쪽을 넣지 않는다(2026-11-24 세무법인·조사관 역할 시험) */
-export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false): Promise<Blob | null> {
+export type Kit = Awaited<ReturnType<typeof import('./pdf').pdfKit>>;
+/** kit 을 주면 그 PDF 에 쪽을 더하고 저장하지 않는다(null) — 분기별 제출 서류를 한 PDF 로(글꼴을 한 번만 넣으려고, 2026-12-03) */
+export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false, kit?: Kit): Promise<Blob | null> {
   const L = [...M].sort().flatMap(([, v]) => v).filter(c => c.delta > 0);
   if (!L.length) return null;
-  const K = await import('./pdf').then(m => m.pdfKit());
+  const K: Kit = kit ? kit : await (await import('./pdf')).pdfKit();
   const { doc, text, width, lines, MM, INK, MUTED } = K; const BG = K.rgb(0.95, 0.95, 0.95);
-  doc.setTitle(`경정청구서(별지 제16호의2서식) — ${orgName}`);
+  if (!kit) doc.setTitle(`경정청구서(별지 제16호의2서식) — ${orgName}`);
   const PW = 210 * MM, PH = 297 * MM, X0 = 12 * MM, W = 186 * MM, PAD = 1.8 * MM;
   type Seg = { t: string; size?: number; bold?: boolean; hint?: boolean };
   type C = { w: number; segs: Seg[]; align?: 'l' | 'c' | 'r'; th?: boolean; vert?: boolean };
@@ -172,7 +174,7 @@ export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     '숫자는 올린 신고서로 다시 계산한 참고값입니다. 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 담당자가 신고서와 대조하세요.'];
   for (const g of G) { lines(g, 10, W - 6 * MM).forEach((t, i) => { if (i === 0) text(pg, '•', { x: X0, y: y - 10, size: 10 }); text(pg, t, { x: X0 + 5 * MM, y: y - 10, size: 10 }); y -= 15; }); y -= 5; }
   }
-  return K.save();
+  return kit ? null : K.save();
 }
 
 /** 경정청구 사유서(붙임) — 운영자 2026-11-18 '경정한 이유도 첨부하지?'. 경정청구서 ⑨ 칸은 짧게 들어가므로, 과세기간마다 한 쪽에
@@ -200,10 +202,10 @@ export function reasonDocText(M: Map<string, CorrDoc[]>, orgName: string, orgReg
     if (c.payBefore != null && c.payAfter != null) chg.push(`  납부(환급)세액(매출세액 − 공제 매입세액): ${won(c.payBefore)} → ${won(c.payAfter)}`);
     return [`경정청구 사유서 — ${y}년 제${h}기 ${c.kind} (판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 기관이 확인)`, `청구인: ${orgName} · 사업자등록번호 ${c.reg || orgReg || '(신고서 번호)'} · 세목 부가가치세`, `법정신고기한 ${dueDate(y, h, c.kind)} · 경정청구 기한 ${claimDue(y, h)} · 돌려받을 세액 ${fmt(c.delta)}원`, '', '1. 청구 이유', `  ${corrReason(c)}`, '', '2. 고친 내용(당초 → 경정 후)', ...(chg.length ? chg : ['  (고친 칸 없음)']), '', '3. 근거 법령', ...reasonLaws(c).map(x => `  - ${x}`), '', '4. 붙임', ...attachList(c).map((x, i) => `  ${i + 1}. ${x}`)].join('\n'); }).join('\n\n' + '─'.repeat(40) + '\n\n') + '\n';
 }
-export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false): Promise<Blob | null> {
+export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false, kit?: Kit): Promise<Blob | null> {
   const L = [...M].sort().flatMap(([, v]) => v).filter(c => c.delta > 0); if (!L.length) return null;
-  const K = await import('./pdf').then(m => m.pdfKit()); const { doc, text, width, lines, MM, INK, MUTED } = K;
-  doc.setTitle(`경정청구 사유서 — ${orgName}`);
+  const K: Kit = kit ? kit : await (await import('./pdf')).pdfKit(); const { doc, text, width, lines, MM, INK, MUTED } = K;
+  if (!kit) doc.setTitle(`경정청구 사유서 — ${orgName}`);
   const PW = 210 * MM, PH = 297 * MM, X0 = 18 * MM, W = 174 * MM;
   for (const c of L) {
     const [yr, hf] = c.k.split('-').map(Number); let pg = doc.addPage([PW, PH]); let y = PH - 18 * MM;
@@ -230,7 +232,7 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     para('4. 붙임', 11.5, true); y -= 1 * MM; attachList(c).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM)); y -= 6 * MM;
     if (!office) para('이 사유서는 지난 신고서(와 매입 목록)를 다시 계산한 결과입니다. 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다.', 8.5, false, 0, MUTED);
   }
-  return await K.save();
+  return kit ? null : await K.save();
 }
 
 /** 같은 서식을 Word(.docx)로 — 고칠 수 있는 문서(한글에서 열어 고치고 HWP 로 저장 가능). 운영자 2026-11-25 '고친 신고서는 국세청 양식으로 pdf 파일과 수정할 수 있는 문서 파일로'.

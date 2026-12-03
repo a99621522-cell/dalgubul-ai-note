@@ -72,6 +72,12 @@ if ((D.govs[0].news ?? []).length) { const o1 = await pg.evaluate(() => document
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);
 { const t = await pg.textContent('#rf-mytodo').catch(() => ''); const n = await pg.locator('#rf-mytodo .rf-mytodo-l > li').count(); ok('G19 결과 아래 \'○○ 담당자가 할 일\' 목록(남은 일·바로 가기)', /담당자가 할 일/.test(t ?? '') && n >= 3 && /돌려받는 신청 내기/.test(t ?? ''), `${n}개`); }
+/* G23 분기(신고서)별 경정청구 서류(2026-12-03): 펼치면 신고서마다 한 줄 → 받기 = zip(제출 안내·경정청구서~사유서 한 PDF) */
+{ await pg.evaluate(() => { const d = document.getElementById('rf-qtr'); if (d) d.open = true; });
+  const has = await pg.waitForSelector('#rf-dl-q-0', { timeout: 60000 }).then(() => true).catch(() => false);
+  let names = ''; if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const buf = fs.readFileSync(await dl.path()); names = ['00_제출_안내.txt', '01-05_경정청구_제출서류.pdf'].filter(n => buf.includes(Buffer.from(n))).join(','); }
+  const n = await pg.locator('.rf-qtr-t tbody tr').count();
+  ok('G23 분기별 경정청구 서류 — 신고서마다 받기(안내·제출서류 PDF)', has && n >= 1 && names.split(',').length === 2, `${n}줄 · ${names}`); }
 if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른 지자체 구조(공단 대행·군 명의)가 화면에 남지 않는지 — 접힌 펼침까지 */
   const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template').forEach(x => x.remove()); return m.textContent.replace(/\s+/g, ' '); });
   const rx = /군$/.test(name) ? /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비).{0,30}/g : /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비|군 명의|군 세입|군이 직접|군 대행).{0,30}/g;   // 군 지자체는 '군 명의' 가 맞는 말

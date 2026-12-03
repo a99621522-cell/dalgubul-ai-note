@@ -144,6 +144,15 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
   return M;
 }
 
+/** 신고서(분기)마다 그 신고의 원본 신고서·이번에 공제로 옮기는 매입 건·시설 합계 — caseCorrDocs 와 같은 열쇠('YYYY-H|0예정·1확정')·같은 등급 고르기(분기별 경정청구 서류, 2026-12-03) */
+export type QCase = { d: FiledDoc; k: string; pre: boolean; name: string; rows: CbRow[]; facs: { fac: string; n: number; tax: number; claim: number; label: string }[]; due: string; cdue: string; left: number; mode: Case['mode']; listTax: number; split: { cut: number; add: number; addAmt: number | null; cutAmt: number | null } };
+export function caseQuarters(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Map<string, QCase> {
+  const out = new Map<string, QCase>(); const { cases, facsOf } = buildCases(D, o, pick);
+  for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue;
+    out.set(`${c.k}|${c.pre ? 0 : 1}`, { d: c.d, k: c.k, pre: c.pre, name: c.name, rows: c.rows.filter(r => r.claim > 0), facs: facsOf(c).map(f => ({ fac: f.fac, n: f.n, tax: f.tax, claim: f.claim, label: f.label })), due: c.due, cdue: c.cdue, left: c.left, mode: c.mode, listTax: c.listTax, split: splitGain(c.d, c.gain, c.gainAmt) }); }
+  return out;
+}
+
 /** 법령 검토 표 — 원문을 대조한 결론만(평가·절세 문구 없음). 판정은 참고이며 기관의 판단이 아니다 */
 export const LEGAL: string[][] = [
   ['지자체 체육시설 사용료의 과세 여부', '지자체가 공급하는 재화·용역은 면세가 원칙이지만, 시행령 제46조 제3호에 적힌 사업(부동산임대업·도매 및 소매업·음식점업·숙박업·골프장 및 스키장 운영업·기타 스포츠시설 운영업)은 과세. 관람석이 없는 수영장·헬스장·테니스장·풋살장·구장 이용료는 기타 스포츠시설 운영업으로 과세이고, 그 시설 매입세액은 공제 대상.', '부가가치세법 제26조 제1항 제19호, 같은 법 시행령 제46조 제3호(2025. 12. 30. 개정 현행 원문 대조), 재경부 부가가치세제과-186(2007. 3. 22.) 질의 8·31, 서면3팀-1502', '사용료에 부가세를 포함해 과세 신고해 온 직영 체육시설의 공사·관리비 매입세액은 공제 대상 — 이번 경정청구의 중심', '시설마다 조례 사용료 표(부가가치세 포함 문구)와 과세표준 명세 업종(809…)을 확인'],

@@ -481,7 +481,7 @@ function init(D: Data) {
   const renderConf = () => { const el = document.getElementById('rf-confirm'); if (!el) return; if (!(st.fdocs ?? []).length) { el.innerHTML = ''; return; }
     let items: ReturnType<typeof confItems> = []; try { items = confItems(D, cbIn()); } catch { items = []; } if (!items.length) { el.innerHTML = ''; document.dispatchEvent(new CustomEvent('vat-conf', { detail: { done: 0, total: 0 } })); return; }
     const byOrg = new Set((org?.facilities ?? []).filter(f => f.confirmed).map(f => f.name)); const mine = confGet().fac ?? {};
-    const fromOrg = (id: string) => { const [k, f] = id.split('|'); return !!f && byOrg.has(f) && !(mine[f] as Record<string, unknown> | undefined)?.[k]; };   /* 예시 설정의 기관 확인값으로 미리 고른 답 */
+    const fromOrg = (id: string) => { const [k, f] = id.split('|'); return !!f && byOrg.has(f) && (org?.facilities ?? []).find(x => x.name === f)?.confirmed?.[k as 'seats'] !== undefined && !(mine[f] as Record<string, unknown> | undefined)?.[k]; };   /* 그 칸을 기관이 정해 둔 때만 — 신고서에서 읽은 답은 x.src 로 */   /* 예시 설정의 기관 확인값으로 미리 고른 답 */
     /* 미리 고른 답의 출처 — 기관이 확인해 준 값인지, 세션이 공개 자료(공내역서·세입예산서 등)로 정한 값인지 가르고 근거를 보인다(2026-12-03 운영자 '수성구청 공무원이 알 수 있도록') */
     const orgBadge = (id: string) => { const [k, f] = id.split('|'); const why = (org?.facilities ?? []).find(x => x.name === f)?.confirmed?.src?.[k];
       return why ? ` <span class="vbadge">공개 자료로 미리 고름</span> <span class="note">근거: ${esc(why)} — 다르면 바꿔 누르세요</span>` : ` <span class="vbadge ok">${esc(govUnit(org?.org))} 확인 자료로 미리 고름</span>`; };

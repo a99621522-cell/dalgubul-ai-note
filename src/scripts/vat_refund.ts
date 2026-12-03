@@ -258,7 +258,7 @@ function init(D: Data) {
       <div class="actions no-print"><button type="button" class="btn secondary" id="rf-cand-csv">확인할 업체 목록 받기(CSV)</button></div></section>` : '';
     const moreIn = netHtml + headCand + cells + missHtml + uncovHtml + listUl + candHtml + otherHtml + exHtml;   /* 자세히 — 과세기간별 내용·후보·확인 문단은 접어 두고 같은 내용은 받는 파일에(3차 UX) */
     const more = moreIn.trim() ? `<details class="vat-more rf-sum-more" id="rf-sum-more"><summary>자세히 — 과세기간별 내용${rows ? `(${ks.length}개)` : ''} · 금액 나눠 보기 · 확인할 것</summary>${moreIn}</details>` : '';
-    el.innerHTML = head + src + dl + allUHtml + zero + sup + more;
+    el.innerHTML = head + src + dl + '<div id="rf-mytodo"></div>' + allUHtml + zero + sup + more;
     document.dispatchEvent(new CustomEvent('vat-cand', { detail: cands.length ? candRows() : [] }));   /* 신고서만 올린 묶음(vat_review)에 '추가분 합계표 밑자료'로 */
     $('rf-cand-csv')?.addEventListener('click', () => downloadText(`확인할_업체_목록_${org.org}_${today}.csv`.replace(/\s+/g, '_'), toCsv(candRows()), 'text/csv;charset=utf-8'));
     done3(sure > 0 ? `${fmt(sure)}원` : upto > 0 ? `최대 ${fmt(upto)}원` : candSum > 0 ? `후보 약 ${fmt(candSum)}원` : '찾은 것 없음');
@@ -267,7 +267,40 @@ function init(D: Data) {
     el.querySelectorAll<HTMLAnchorElement>('[data-open-dg]').forEach(a => a.addEventListener('click', () => { const dd = $('rf-detail') as HTMLDetailsElement | null; if (dd) dd.open = true; const d = document.getElementById(`rf-dg-${a.dataset.openDg}`) as HTMLDetailsElement | null; if (d) d.open = true; }));
     el.querySelectorAll<HTMLAnchorElement>('[data-open-sec]').forEach(a => a.addEventListener('click', () => { const d = $(a.dataset.openSec!) as HTMLDetailsElement | null; if (d) d.open = true; }));
   }
-  function draw() { const b = last; summary(b); band(b); calc(b); step1(); ask(b); step2(b); step3(b); diag(b); todo(b); }
+  /* 담당자가 할 일(운영자 2026-12-03 '수성구 담당자가 해야할 일이 나오도록해') — 결과 바로 아래, 지금 상태에서 남은 일을 순서대로. 새 계산 없음: 이미 있는 값(세부사업 지정·확인 질문·
+     세무서에 내기 전 확인·면적/과세기간 수입 칸·빠진 신고서·신청 기한)을 세어 바로가기를 단다 */
+  let confState: { done: number; total: number } | null = null;
+  document.addEventListener('vat-conf', e => { confState = (e as CustomEvent<{ done: number; total: number }>).detail; mytodo(last); });
+  function mytodo(b: Built | null) {
+    const el = $('rf-mytodo'); if (!el || !org || !b || !((b.filed.length) + (b.rows ?? 0))) { if (el) el.innerHTML = ''; return; }
+    const who = org.org.replace(/^대구광역시\s*/, '') || '대구시';
+    type It = { done: boolean; t: string; d?: string; go?: string };
+    const L: It[] = []; const nF = b.filed.length, nR = b.rows ?? 0; const diags = b.diags ?? [];
+    const miss = diags.find(d => d.findings.some(f => f.key === 'nofile')); const uc = (b.uncov ?? []).filter(u => u.n > 0);
+    L.push(miss || uc.length ? { done: false, t: '빠진 신고서 올리기', d: [miss ? '신고서를 올리지 않은 과세기간이 있습니다' : '', uc.length ? `${uc.map(u => `${pName(u.k)} ${u.kind}신고서`).join(' · ')}가 없어 그 기간 매입 ${fmt(uc.reduce((n, u) => n + u.n, 0))}건을 세지 못했습니다` : ''].filter(Boolean).join(' — ') + ' — 홈택스 신고내역에서 PDF 로 받아 2에 놓습니다', go: 'rf-go2' } : { done: true, t: `지난 신고서 올리기 — ${nF}개 과세기간` });
+    L.push(nR ? { done: true, t: `지출 내역 올리기 — 매입 ${fmt(nR)}건` } : { done: false, t: '지출 내역 올리기(더 찾을 때)', d: 'e호조 채권자별 내역조회를 엑셀에서 「텍스트(탭으로 분리)」로 저장해 2에 놓으면, 신고서 숫자만으로는 안 보이던 시설 지출을 찾습니다', go: 'rf-go2' });
+    if (b.biz) { const pct = Math.round(b.biz.pct * 1000) / 10; L.push({ done: pct >= 99.9, t: `세부사업마다 시설 정하기 — 세액 기준 ${pct}% 정함`, d: pct >= 99.9 ? '' : `부가세가 있는 세부사업 ${fmt(b.biz.n)}개 가운데 돈을 받는 시설과 관련 있어 보이는 ${fmt(b.biz.hint)}개부터 — 정하지 않은 지출은 돌려받을 돈에 들어가지 않습니다`, go: 'rv-biz-box' }); }
+    const nQ = document.querySelectorAll('#rf-ask .rf-q').length; if (nQ) L.push({ done: false, t: `확인 질문 ${nQ}개 답하기`, d: '답에 따라 돌려받을 금액이 크게 달라지는 것만 묻습니다 — 모르면 「모름(기본값 그대로)」', go: 'rf-ask' });
+    const stake = stakeOf(b); const hasList = nR > 0; const money = (id: string) => { const s = stake.get(id); return s ? (hasList ? s.tax : s.est) : 0; };
+    const pend = org.facilities.filter(f => f.track !== false && money(f.id) > 0 && ((f.pmode && !Object.values(f.psplit ?? {}).some(v => v.tax + v.ex > 0)) || (f.share === 0 && !f.answers?.area && !f.confirmed?.area)));
+    if (pend.length) L.push({ done: false, t: `면적·과세기간 수입 넣기 — ${pend.length}곳`, d: `${pend.slice(0, 4).map(f => f.name.replace(/\(.*?\)/g, '').trim()).join(' · ')}${pend.length > 4 ? ' 등' : ''}: 과세·면세가 섞인 건물이라 면적(설계도서·임대 대장)이나 과세기간별 수입(세입 대장)을 넣어야 그 몫이 청구에 들어갑니다 — 넣지 않으면 0원으로 둡니다`, go: 'rf-focus' });
+    if (confState && confState.total) L.push({ done: confState.done >= confState.total, t: `세무서에 내기 전 확인 — ${confState.done}/${confState.total}`, d: confState.done >= confState.total ? '' : '관람석·강습 수입·사용료 매출 신고처럼 받은 서류를 보고 누르기만 하면 됩니다(적을 것 없음)', go: 'rf-conf-d' });
+    const hasAmt = !!$('rf-dl-get'); if (hasAmt) L.push({ done: false, t: '고친 신고서 받기', d: '국세청 서식 PDF·고칠 수 있는 Word·과세기간별 이유·근거 엑셀이 한 파일(zip)로', go: 'rf-dl-get' });
+    const due = diags.filter(d => d.days >= 0 && (d.gain > 0 || d.state === 'claim')).sort((a, c) => a.days - c.days)[0];
+    L.push({ done: false, t: '관할 세무서(부가가치세과)와 사전 상담', d: '예정신고분을 따로 낼지 같은 과세기간 확정신고 경정청구에 합칠지, 홈택스로 낼지 서면으로 낼지 정합니다 — 받은 묶음의 01 검토 요약서를 가져갑니다' });
+    L.push({ done: false, t: '홈택스에서 돌려받는 신청 내기', d: `돌려받는 신청은 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구 메뉴${due ? ` · 가장 급한 기한 ${due.name} ${due.claim}(D-${due.days})` : ''} — 신고서마다 한 건씩 돌려받는 신청을 내고 사유서와 근거 엑셀을 붙입니다` });
+    L.push({ done: false, t: '돌려받으면 바로 세입 처리', d: '세입세출외현금으로 남겨 두지 않습니다(2025 대구광역시 정부합동감사 지적) — 보조사업 지출에서 돌려받은 몫은 보조금 정산에 넣습니다' });
+    const todoL = L.filter(x => !x.done), doneL = L.filter(x => x.done);
+    const go = (x: It) => x.go ? ` <a href="#${x.go}" class="link-btn rf-mt-go" data-mt-go="${x.go}">바로 가기</a>` : '';
+    el.innerHTML = `<section class="rf-mytodo" aria-labelledby="rf-mytodo-h"><h3 id="rf-mytodo-h">${esc(who)} 담당자가 할 일 <span class="meta">남은 일 ${todoL.length}개 · 위에서부터 차례로</span></h3>
+      ${doneL.length ? `<p class="note rf-mt-done">✓ 끝난 일: ${doneL.map(x => esc(x.t)).join(' · ')}</p>` : ''}
+      <ol class="rf-mytodo-l">${todoL.map((x, i) => `<li${i === 0 ? ' class="now"' : ''}><b>${esc(x.t)}</b>${go(x)}${x.d ? (i === 0 ? `<br><span class="note">${esc(x.d)}</span>` : `<details class="rf-mt-why"><summary>어떻게</summary><p class="note">${esc(x.d)}</p></details>`) : ''}</li>`).join('')}</ol></section>`;
+    el.querySelectorAll<HTMLAnchorElement>('[data-mt-go]').forEach(a => a.addEventListener('click', ev => { const id = a.dataset.mtGo!;
+      if (id === 'rf-dl-get') { ev.preventDefault(); ($('rf-dl-get') as HTMLButtonElement | null)?.click(); return; }
+      if (id === 'rv-biz-box') { const d = $('rf-files') as HTMLDetailsElement | null; if (d) d.open = true; }
+      const t = $(id); if (t instanceof HTMLDetailsElement) t.open = true; t?.closest('details')?.setAttribute('open', ''); }));
+  }
+  function draw() { const b = last; summary(b); band(b); calc(b); step1(); ask(b); step2(b); step3(b); diag(b); todo(b); mytodo(b); }
   document.addEventListener('vat-rv-built', e => { last = (e as CustomEvent<Built>).detail; draw(); });
   void contractsCtx(D, org).then(c => { ctx = c; draw(); });
   draw();

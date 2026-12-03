@@ -204,7 +204,9 @@ export function filedChecks(D: Data, docs: FiledDocLite[], taxableFacs: string[]
 /** 과세표준 명세 업종 글자 → 면세 시설 유형(지자체 직영이면 면세인 것만) */
 const SALES_KW: { re: RegExp; type: string; what: string }[] = [
   { re: /주차/, type: 'parking', what: '공영주차장' }, { re: /농기계|농업용\s*기계|농업기계/, type: 'equip_rent', what: '농기계 임대' },
-  { re: /체육공원|공원\s*운영/, type: 'park_sports', what: '체육공원 운동시설' }, { re: /종량제|폐기물/, type: 'waste_bag', what: '종량제 봉투·폐기물 처리' }, { re: /상수도|하수도|수도/, type: 'water', what: '상·하수도' }];
+  { re: /체육공원|공원\s*운영/, type: 'park_sports', what: '체육공원 운동시설' }, { re: /종량제|폐기물/, type: 'waste_bag', what: '종량제 봉투·폐기물 처리' }, { re: /상수도|하수도|수도/, type: 'water', what: '상·하수도' },
+  /* 2026-12-03 수성구 화면: 강좌·체험(평생학습센터·육아종합지원센터)·관람 시설은 이 목록에 없어 명세에 그 업종이 없어도 '과세 매출에 넣었나'를 물었다 */
+  { re: /교육|강습|강좌|학원|평생|체험/, type: 'program', what: '강좌·체험 프로그램' }, { re: /박물관|미술관|과학관|도서관|관람/, type: 'culture', what: '박물관·미술관·도서관 관람' }];
 /** 올린 신고서 과세표준 명세에 나온 면세 시설 유형(SALES_KW 가 아는 것만). 명세 줄을 하나도 못 읽었으면 null(모름).
  *  2026-11-24 운영자 '종량제 봉투는 법적으로 검토해서 반영' — 명세에 그 업종이 없으면 '과세 매출에 넣어 신고했나'를 묻지 않는다 */
 export function baseTypes(docs: { base?: { label: string }[] }[]): { seen: Set<string>; known: Set<string> } | null {

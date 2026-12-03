@@ -363,3 +363,13 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-dl3 .actions { flex-wrap: wrap; } .rf-dl3 .btn { white-space: normal; text-align: left; max-width: 100%; }
 .rf-busy { font-weight: 600; color: var(--color-link, #1d4ed8); }
 .rf-dl-alt { margin-top: .3rem; }
+/* 담당자가 할 일(2026-12-03) — 결과 바로 아래 */
+.rf-mytodo { margin: 10px 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent, #1d4ed8); border-radius: var(--radius); background: var(--surface); }
+.rf-mytodo h3 { margin: 0 0 6px; font-size: 1.05em; }
+.rf-mytodo-l { margin: 4px 0 0; padding-left: 1.4em; }
+.rf-mytodo-l > li { margin: 4px 0; line-height: 1.55; }
+.rf-mytodo-l > li.now > b { color: var(--accent, #1d4ed8); }
+.rf-mt-go { margin-left: 6px; }
+.rf-mt-why summary { cursor: pointer; font-size: .9em; color: var(--muted); }
+.rf-mt-done { margin: 0 0 4px; }
+@media print { .rf-mt-go, .rf-mt-why summary { display: none; } .rf-mt-why { display: block; } }

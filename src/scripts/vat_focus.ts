@@ -48,7 +48,7 @@ export function facTaxLines(f: OrgFacility, x: LawExt | undefined, U = '기관')
   return L;
 }
 /** 매출세액 어림 — ks(그 시설 사용료를 과세로 신고한 과세기간)가 있으면 그 기간만, 없으면 경정청구가 되는 과세기간 전부 */
-function salesEst(sa: NonNullable<FacLaw['sales']>, nOpen: number): { head: string; body: string } {
+export function salesEst(sa: NonNullable<FacLaw['sales']>, nOpen: number): { head: string; body: string } {
   const y = Math.round(sa.amt * 10 / 110); const n = sa.ks?.length ?? nOpen; const tot = Math.round(y * n / 2);
   const per = sa.ks?.length ? `매출세액을 신고한 과세기간 ${sa.ks.map(k => `${k.slice(0, 4)}년 제${k.slice(5)}기`).join('·')}(${n}개)` : `경정청구가 되는 과세기간 ${n}개`;
   return { head: sa.ks?.length ? '면세로 고치면 돌려받을 매출세액 어림' : '국세청 답변대로(면세) 하면 돌려받을 매출세액 어림',

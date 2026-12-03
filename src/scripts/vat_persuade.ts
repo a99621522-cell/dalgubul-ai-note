@@ -21,8 +21,10 @@ export function confItems(D: Data, o: CbIn): ConfItem[] {
   const iss = caseIssues(D, o); const cf = o.conf ?? {}; const out: ConfItem[] = []; const seen = new Set<string>();
   /* 매출 신고 여부는 올린 신고서 과세표준 명세로 먼저 읽는다 — 그 업종 매출이 어느 기간이든 있으면 '넣었음'을 미리 고름(2026-12-03 운영자 '자료 요구하지 말고'). 기간별 등급은 그대로 gapTypes 가 정한다 */
   const docs = o.docs ?? []; const gapAll = docs.some(d => d.codes?.length) ? gapTypes(docs) : null; const gapKey = (t?: string) => t === 'use_permit' ? 'lease' : t;
-  const facs = [...new Set(iss.map(i => i.fac))].filter(f => !f.startsWith('('));
-  for (const f of facs) { const xs = iss.filter(i => i.fac === f); const type = xs[0]?.type; const c = cf.fac?.[f] ?? {};
+  /* 하위 시설(본공사·유료 구장 전용 등)은 상위 시설 한 곳으로 묶어 묻는다 — 같은 건물·구장이라 관람석·강좌·매출 신고 답이 같다(2026-12-03 수성구 실제 자료: 41개 가운데 하위 시설 중복이 절반) */
+  const own = (f: string) => o.subOf?.[f] ?? f;
+  const facs = [...new Set(iss.map(i => own(i.fac)))].filter(f => !f.startsWith('('));
+  for (const f of facs) { const xs = iss.filter(i => own(i.fac) === f); const type = (xs.find(i => i.fac === f) ?? xs.find(i => i.type === 'sports') ?? xs[0])?.type; const c = cf.fac?.[f] ?? {};
     const open = xs.some(i => i.grade === 2) || xs.some(i => /관람석|강습료|사용료를 과세 매출로|매출이 없음/.test(i.why));
     if (!open) continue;
     if (type === 'sports' && (xs.some(i => i.grade === 2) || xs.some(i => /관람석|강습료/.test(i.why)))) {

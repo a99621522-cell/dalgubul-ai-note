@@ -6,11 +6,12 @@ import { $, esc, fmt, loadData, getOrg, claimPeriod, ymd, lawLink, uniq, facilit
 import { contractsCtx, type CtrCtx } from './vat_contracts';
 import { commonMistakesHtml, refundCalcHtml, refundCalc, PLAIN, plainTodo, type Diag, type CalcRow } from './vat_diag';
 import { buildQuestions, askHtml, answer, answerGroup, undo, revenueOf } from './vat_ask';
-import { focusHtml, wireFocus } from './vat_focus';
+import { focusHtml, wireFocus, facLaw, salesEst } from './vat_focus';
+import type { Risk } from './vat_persuade';
 import type { UResult } from './vat_unlock';
 
 type Per = { k: string; name: string; filed: string; deduct: number | null; open: boolean; days: number; claim: string; due: string; diff: number | null; should: number };
-type Built = { claim?: { now: number; later: number } | null; uncov?: { k: string; kind: string; n: number; tax: number; claim: number }[]; biz?: { n: number; todo: number; hint: number; pct: number } | null; salesGap?: { fac: string; nm: string; claim: number }[]; baseTypes?: { seen: string[]; known: string[] } | null; diags?: Diag[]; diag?: string; fsure?: number; facTax?: Record<string, number>; facInfo?: Record<string, { n: number; tax: number; claim: number; ks: string[] }>; recalc?: Record<string, { k: string; adj: number; s0: number; s1: number; n: number; desc: string }[]>; rows: number; U?: UResult; total?: number; capTotal?: number; undAll?: number; needDed?: number; per?: Per[]; sup?: { n: number; assigned: number; ctr: number; taxAll: number; taxAssigned: number; todo: number }; filed: { k: string; deduct: number | null; er: number | null; salesSup?: number | null; total?: number | null; ex5?: number | null; nd2?: number | null }[]; filedState: Record<string, { filed: string; deduct: number | null }>; ctx: { gov: string; name: string } | null };
+type Built = { claim?: { now: number; later: number; g3?: number; risk?: Risk[] } | null; uncov?: { k: string; kind: string; n: number; tax: number; claim: number }[]; biz?: { n: number; todo: number; hint: number; pct: number } | null; salesGap?: { fac: string; nm: string; claim: number }[]; baseTypes?: { seen: string[]; known: string[] } | null; diags?: Diag[]; diag?: string; fsure?: number; facTax?: Record<string, number>; facInfo?: Record<string, { n: number; tax: number; claim: number; ks: string[] }>; recalc?: Record<string, { k: string; adj: number; s0: number; s1: number; n: number; desc: string }[]>; rows: number; U?: UResult; total?: number; capTotal?: number; undAll?: number; needDed?: number; per?: Per[]; sup?: { n: number; assigned: number; ctr: number; taxAll: number; taxAssigned: number; todo: number }; filed: { k: string; deduct: number | null; er: number | null; salesSup?: number | null; total?: number | null; ex5?: number | null; nd2?: number | null }[]; filedState: Record<string, { filed: string; deduct: number | null }>; ctx: { gov: string; name: string } | null };
 
 const D = loadData();
 if (D && $('rf-band')) init(D);
@@ -184,7 +185,8 @@ function init(D: Data) {
     const diags = b.diags ?? []; const R = refundCalc(diags, estBy); const U = b.U; const listOnly = !diags.length && !!U;
     /* 매입 목록이 있으면 첫 금액 = 고친 신고서의 '이번 청구'(쟁점 1·2등급), 확인 뒤 낼 몫(3·4등급)은 '더 확인하면' 쪽으로 — 화면과 받는 파일이 같은 숫자(2026-11-25) */
     const cs = !listOnly && b.claim && (b.claim.now + b.claim.later) > 0 ? b.claim : null;
-    const sure = listOnly ? U!.now : cs ? cs.now : R.sure; const upto = listOnly ? U!.docs + U!.judge : R.upto + (cs ? cs.later : 0); const est = listOnly ? 0 : R.est;
+    const later4 = cs ? Math.max(0, cs.later - (cs.g3 ?? 0)) : 0; const g3 = cs?.g3 ?? 0;   /* 확인 뒤 청구 = 4등급만 — 3등급(그 기간 사용료 매출 미신고)은 환급만 원칙으로 청구하지 않는 몫이라 '더 청구'에 넣지 않는다(2026-12-03 수성구 실제 자료) */
+    const sure = listOnly ? U!.now : cs ? cs.now : R.sure; const upto = listOnly ? U!.docs + U!.judge : R.upto + later4; const est = listOnly ? 0 : R.est;
     const ex = diags.filter(d => d.state === 'expired' || d.days < 0);
     /* 매입 목록 없이 더 찾기(운영자 2026-11-05 '매입 목록 없이도 더 찾을 수 있게 해'): 신고서를 올린 과세기간마다
        '그 기간 신고서의 받은 부가세 합계 (16)' < '과세 시설 전용으로 붙은 나라장터 계약의 부가세 어림(계약금액 × 10/110, 공사 기간에 나눔, 과세 몫 share)' 이면
@@ -210,7 +212,7 @@ function init(D: Data) {
     for (const c of cands) { const P = pInfo(c.k); let gross = 0; for (const fid of c.fids) { const f = org.facilities.find(q => q.id === fid); if (!f) continue; const rv = revenueOf(f); if (!rv) { noRev.add(f.name); continue; } revF.add(f.name); gross += rv / 2; }
       const filedSales = (b.filed.find(f => f.k === c.k)?.salesSup ?? 0) * 1.1; const tax = Math.round(Math.max(0, gross - filedSales) / 11); if (!tax) continue; salesTax += tax; salesPen += penaltyCalc(D, { tax, due: P.due, payDate: today, kind: 'under' }).total; } const supN = new Set(cands.flatMap(c => c.sups.map(x => x.no || x.nm))).size;
     const nm = org.org; const amt = `<b id="rf-sum-amt" class="rf-sum-n">${fmt(sure)}원</b>`;
-    const head = sure > 0 ? `<p class="rf-sum-l"><strong>${esc(nm)}</strong>${josa(nm)} 지난 신고를 고쳐 신청하면(경정청구) ${amt}을 돌려받을 수 있습니다.${cs && cs.later > 0 ? ` 확인이 끝나면 <b id="rf-sum-later">${fmt(cs.later)}원</b>을 더 청구할 수 있습니다(강습·관람석·면적·매출 신고 등 — 아래 「세무서에 내기 전 확인」, 지금 금액에는 넣지 않음).` : upto > 0 ? ` 자료를 더 확인하면 <b>최대 ${fmt(upto)}원</b>까지 늘어날 수 있습니다.` : ''}</p>`
+    const head = sure > 0 ? `<p class="rf-sum-l"><strong>${esc(nm)}</strong>${josa(nm)} 지난 신고를 고쳐 신청하면(경정청구) ${amt}을 돌려받을 수 있습니다.${later4 > 0 ? ` 확인이 끝나면 <b id="rf-sum-later">${fmt(later4)}원</b>을 더 청구할 수 있습니다(강습·관람석·면적 등 — 아래 「세무서에 내기 전 확인」, 지금 금액에는 넣지 않음).` : ''}${g3 > 0 ? ` 사용료를 과세 매출로 신고하지 않은 기간의 ${fmt(g3)}원은 청구하지 않습니다(아래 할 일의 「알아 둘 것」).` : ''}${later4 > 0 || g3 > 0 ? '' : upto > 0 ? ` 자료를 더 확인하면 <b>최대 ${fmt(upto)}원</b>까지 늘어날 수 있습니다.` : ''}</p>`
       : upto > 0 ? `<p class="rf-sum-l">지금 올린 숫자만으로 바로 돌려받을 돈은 ${amt}이지만, 자료를 더 확인하면 <b>최대 ${fmt(upto)}원</b>을 돌려받을 수 있습니다.</p>`
       : candSum > 0 && !nR ? `<p class="rf-sum-l">매입 목록이 없어 <b>조달청 나라장터 계약</b>(공사·용역·물품 ${fmt(new Set((ctx?.rows ?? []).filter(r => r.taxable && cands.some(c => c.k === r.p)).map(r => r.ck)).size)}건)을 매입 자료로 썼습니다 — <strong>${esc(nm)}</strong>${josa(nm)} 약 <b id="rf-sum-cand">${fmt(candSum)}원</b>을 돌려받을 수 있을 것으로 보입니다(계약 금액으로 짐작한 값 — 아래 업체 세금계산서로 확인하면 확정).</p>`
       : `<p class="rf-sum-l">찾은 돌려받을 돈: ${amt}</p>`;   /* 신고서만 올렸을 때 조달청 계약을 매입 자료로(운영자 2026-11-24 '매입이 없던데 매입은 조달청 api를 통해 가져와') */
@@ -278,7 +280,7 @@ function init(D: Data) {
   function mytodo(b: Built | null) {
     const el = $('rf-mytodo'); if (!el || !org || !b || !((b.filed.length) + (b.rows ?? 0))) { if (el) el.innerHTML = ''; return; }
     const who = org.org.replace(/^대구광역시\s*/, '') || '대구시';
-    type It = { done: boolean; t: string; d?: string; go?: string; id?: string };
+    type It = { done: boolean; t: string; d?: string; go?: string; id?: string; list?: string[] /* 이미 esc 한 HTML 줄 */ };
     const L: It[] = []; const nF = b.filed.length, nR = b.rows ?? 0; const diags = b.diags ?? [];
     const miss = diags.find(d => d.findings.some(f => f.key === 'nofile')); const uc = (b.uncov ?? []).filter(u => u.n > 0);
     L.push(miss || uc.length ? { done: false, t: '빠진 신고서 올리기', d: [miss ? '신고서를 올리지 않은 과세기간이 있습니다' : '', uc.length ? `${uc.map(u => `${pName(u.k)} ${u.kind}신고서`).join(' · ')}가 없어 그 기간 매입 ${fmt(uc.reduce((n, u) => n + u.n, 0))}건을 세지 못했습니다` : ''].filter(Boolean).join(' — ') + ' — 홈택스 신고내역에서 PDF 로 받아 2에 놓습니다', go: 'rf-go2' } : { done: true, t: `지난 신고서 올리기 — ${nF}개 과세기간` });
@@ -287,18 +289,40 @@ function init(D: Data) {
     const nQ = document.querySelectorAll('#rf-ask .rf-q').length; if (nQ) L.push({ done: false, t: `확인 질문 ${nQ}개 답하기`, d: '답에 따라 돌려받을 금액이 크게 달라지는 것만 묻습니다 — 모르면 「모름(기본값 그대로)」', go: 'rf-ask' });
     const stake = stakeOf(b); const hasList = nR > 0; const money = (id: string) => { const s = stake.get(id); return s ? (hasList ? s.tax : s.est) : 0; };
     const pend = org.facilities.filter(f => f.track !== false && money(f.id) > 0 && ((f.pmode && !Object.values(f.psplit ?? {}).some(v => v.tax + v.ex > 0)) || (f.share === 0 && !f.answers?.area && !f.confirmed?.area)));
-    if (pend.length) L.push({ done: false, t: `면적·과세기간 수입 넣기 — ${pend.length}곳`, d: `${pend.slice(0, 4).map(f => f.name.replace(/\(.*?\)/g, '').trim()).join(' · ')}${pend.length > 4 ? ' 등' : ''}: 과세·면세가 섞인 건물이라 면적(설계도서·임대 대장)이나 과세기간별 수입(세입 대장)을 넣어야 그 몫이 청구에 들어갑니다 — 넣지 않으면 0원으로 둡니다`, go: 'rf-focus' });
+    const sn = (n: string) => n.replace(/\(.*?\)/g, '').trim();
+    if (pend.length) { const pm = pend.filter(f => f.pmode), ar = pend.filter(f => !f.pmode);   /* 과세기간별 시설은 무엇을 넣는지(예시 설정 period_split 이름표)까지 */
+      L.push({ done: false, t: `${ar.length ? '면적·' : ''}과세기간 수입 넣기 — ${pend.length}곳`, d: [...pm.map(f => `${sn(f.name)}: 과세기간마다 ${f.plabel?.tax ?? '과세 수입'}와 ${f.plabel?.ex ?? '면세 수입'} 공급가액을 넣으면 그 비율로 이 시설 매입세액이 청구에 들어갑니다(시행령 제81조 제1항)`), ar.length ? `${ar.slice(0, 4).map(f => sn(f.name)).join(' · ')}${ar.length > 4 ? ' 등' : ''}: 과세·면세가 섞인 건물이라 면적(설계도서·임대 대장)을 넣어야 그 몫이 청구에 들어갑니다` : ''].filter(Boolean).join(' / ') + ' — 넣지 않으면 0원으로 둡니다', go: 'rf-focus' }); }
     if (confState && confState.total) L.push({ done: confState.done >= confState.total, t: `세무서에 내기 전 확인 — ${confState.done}/${confState.total}`, d: confState.done >= confState.total ? '' : '관람석·강습 수입·사용료 매출 신고처럼 받은 서류를 보고 누르기만 하면 됩니다(적을 것 없음)', go: 'rf-conf-d' });
+    const gp = (D.govs ?? []).find(g => g.name === org.org); const docs = gp?.docs ?? [];   /* 받아 둘 자료(govs.yml docs) — 받을 곳·자료·쓰는 곳 */
+    if (docs.length) L.push({ done: false, t: `받아 둘 자료 — ${docs.length}가지(${[...new Set(docs.map(x => x.dept))].join(' · ')})`, d: '받으면 금액이 늘거나 세무서 질문에 답할 수 있는 자료입니다 — 없어도 지금 금액으로 낼 수 있습니다', list: docs.map(x => `<b>${esc(x.dept)}</b> — ${esc(x.what)}<br><span class="note">${esc(x.use)}</span>`) });
     const hasAmt = !!$('rf-dl-get'); if (hasAmt) L.push({ done: false, t: '고친 신고서 받기', d: '국세청 서식 PDF·고칠 수 있는 Word·과세기간별 이유·근거 엑셀이 한 파일(zip)로', go: 'rf-dl-get' });
     const due = diags.filter(d => d.days >= 0 && (d.gain > 0 || d.state === 'claim')).sort((a, c) => a.days - c.days)[0];
     L.push({ done: false, t: '관할 세무서(부가가치세과)와 사전 상담', d: '예정신고분을 따로 낼지 같은 과세기간 확정신고 경정청구에 합칠지, 홈택스로 낼지 서면으로 낼지 정합니다 — 받은 묶음의 01 검토 요약서를 가져갑니다' });
-    L.push({ done: false, t: '홈택스에서 돌려받는 신청 내기', d: `돌려받는 신청은 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구 메뉴${due ? ` · 가장 급한 기한 ${due.name} ${due.claim}(D-${due.days})` : ''} — 신고서마다 한 건씩 돌려받는 신청을 내고 사유서와 근거 엑셀을 붙입니다` });
+    const dues = diags.filter(d => d.days >= 0 && (d.gain > 0 || d.state === 'claim')).sort((a, c) => a.days - c.days);   /* 과세기간별 신청 기한(국세기본법 제45조의2 — 확정신고기한 + 5년) */
+    L.push({ done: false, t: `홈택스에서 돌려받는 신청 내기${due ? ` — 가장 급한 기한 ${due.claim}` : ''}`, d: `돌려받는 신청은 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구 메뉴${due ? ` · 가장 급한 기한 ${due.name} ${due.claim}(D-${due.days})` : ''} — 신고서마다 한 건씩 돌려받는 신청을 내고 사유서와 근거 엑셀을 붙입니다. 예정신고분 기한도 그 기의 확정신고기한부터 5년입니다`, list: dues.length > 1 ? dues.map(d => `${esc(d.name)} — 기한 <b>${esc(d.claim)}</b> (D-${fmt(d.days)})`) : undefined });
+    /* 면세로 고쳐 매출세액을 돌려받는 시설(예시 설정 law.sales.ks — 그 시설 사용료를 과세로 신고한 과세기간) */
+    for (const f of org.facilities) { const law = facLaw(D, org, f); const ks = law?.sales?.ks ?? []; if (!law?.sales || !ks.length) continue;
+      const ex = (f.plabel?.ex ?? law.sales.basis).replace(/\(.*?\)/g, '').trim(); const filedK = new Set(b.filed.map(x => x.k)); const est = salesEst(law.sales, ks.length);
+      L.push({ done: false, t: `${sn(f.name)} ${ex} 매출세액 돌려받기`, d: `${ks.map(pName).join('·')} 신고서는 과세표준에서 ${ex} 금액을 빼는 경정청구도 함께 냅니다${ks.some(k => !filedK.has(k)) ? ' — 아직 확정신고 전인 과세기간은 확정신고 때 면세 수입금액으로 넣습니다' : ''}. ${est.head}: ${est.body}` }); }
     L.push({ done: false, t: '돌려받으면 바로 세입 처리', d: '세입세출외현금으로 남겨 두지 않습니다(2025 대구광역시 정부합동감사 지적) — 보조사업 지출에서 돌려받은 몫은 보조금 정산에 넣습니다' });
     const todoL = L.filter(x => !x.done), doneL = L.filter(x => x.done);
+    /* 알아 둘 것 — 청구하지 않는 몫·세무서가 볼 수 있는 위험(묶음 00·12 와 같은 어림)·법 설명이 있는 시설 */
+    const warn: string[] = []; const risk = b.claim?.risk ?? [];
+    if (b.claim?.g3) warn.push(`청구하지 않는 몫 ${fmt(b.claim.g3)}원 — 그 과세기간 사용료를 과세 매출로 신고하지 않은 시설의 매입세액은 이번 청구에서 뺐습니다(매출을 함께 고쳐 더 내는 길은 이 사이트에서 권하지 않음)`);
+    for (const r of risk) warn.push(`${esc(r.fac)} ${pName(r.first)}${r.first !== r.last ? ` ~ ${pName(r.last)}` : ''} 사용료 매출 미신고 — 세무서가 경정청구를 검토하며 함께 볼 수 있습니다: 매출세액 약 ${fmt(r.sales)}원 + 과소신고·납부지연 가산세 약 ${fmt(r.pen)}원(연 수입 ${fmt(r.rev)}원 기준 어림)${b.claim?.now ? ` — 이번 청구 ${fmt(b.claim.now)}원보다 ${r.sales + r.pen < b.claim.now ? '작아 전체로는 돌려받는 쪽' : '클 수 있어 내기 전에 세입 결산과 맞춰 보기'}` : ''}`);
+    const lawF = org.facilities.filter(f => facLaw(D, org, f)); if (lawF.length) warn.push(`법 설명을 붙인 시설: ${lawF.map(f => esc(sn(f.name))).join(' · ')} — 세무서가 과세·면세를 다르게 볼 수 있는 곳이라 「먼저 볼 곳」의 「법 규정·국세청 회신」을 읽고 사전 상담 때 묻습니다(어느 쪽이든 더 내지 않음)`);
+    /* 다음 신고부터 — 지난 신고서가 매입세액을 모두 ② 업무무관으로 불공제했으면(실제 신고서 2026-12-03 수성구) */
+    const allu = b.filed.some(x => (x.nd2 ?? 0) > 0 && (x.total ?? 0) > 0 && (x.nd2 ?? 0) >= 0.9 * (x.total ?? 0)); const next: string[] = [];
+    if (allu) { next.push('과세로 신고하는 시설(체육시설·임대 등)의 공사·관리·운영비 매입세액은 \'② 사업과 직접 관련 없는 지출\'이 아니라 공제받는 매입세액 (18)로 신고합니다(부가가치세법 제38조)', '고유사무 지출의 불공제 사유는 \'⑤ 면세사업등 관련\'입니다(부가가치세법 제39조 제1항 제7호)'); }
+    if (org.facilities.some(f => typeof f.share === 'number' && f.share > 0 && f.share < 1 && (f.works || f.confirmed?.area))) next.push('면적 비율로 공제한 신축·조성 시설은 면적이 확정되는 과세기간 확정신고 때 정산하고, 면세비율이 5%p 넘게 바뀌면 재계산합니다(시행령 제82조·제83조)');
+    for (const f of org.facilities) { const law = facLaw(D, org, f); if (!law?.sales?.ks?.length) continue; const exn = `${sn(f.name)} ${(f.plabel?.ex ?? law.sales.basis).replace(/\(.*?\)/g, '').trim()}`; const c = exn.charCodeAt(exn.length - 1); next.push(`${esc(exn)}${c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '은' : '는'} 면세 수입금액으로 신고합니다`); }
     const go = (x: It) => x.go ? ` <a href="#${x.go}" class="link-btn rf-mt-go" data-mt-go="${x.go}">바로 가기</a>` : '';
     el.innerHTML = `<section class="rf-mytodo" aria-labelledby="rf-mytodo-h"><h3 id="rf-mytodo-h">${esc(who)} 담당자가 할 일 <span class="meta">남은 일 ${todoL.length}개 · 위에서부터 차례로</span></h3>
       ${doneL.length ? `<p class="note rf-mt-done">✓ 끝난 일: ${doneL.map(x => esc(x.t)).join(' · ')}</p>` : ''}
-      <ol class="rf-mytodo-l">${todoL.map((x, i) => `<li${x.id ? ` id="${x.id}"` : ''}${i === 0 ? ' class="now"' : ''}><b>${esc(x.t)}</b>${go(x)}${x.d ? (i === 0 ? `<br><span class="note">${esc(x.d)}</span>` : `<details class="rf-mt-why"><summary>어떻게</summary><p class="note">${esc(x.d)}</p></details>`) : ''}</li>`).join('')}</ol></section>`;
+      <ol class="rf-mytodo-l">${todoL.map((x, i) => { const ul = x.list?.length ? `<ul class="meta-list">${x.list.map(t => `<li>${t}</li>`).join('')}</ul>` : '';
+        return `<li${x.id ? ` id="${x.id}"` : ''}${i === 0 ? ' class="now"' : ''}><b>${esc(x.t)}</b>${go(x)}${x.d || ul ? (i === 0 ? `<br><span class="note">${esc(x.d ?? '')}</span>${ul}` : `<details class="rf-mt-why"><summary>${x.list?.length && !x.go ? '자세히' : '어떻게'}</summary>${x.d ? `<p class="note">${esc(x.d)}</p>` : ''}${ul}</details>`) : ''}</li>`; }).join('')}</ol>
+      ${warn.length ? `<details class="vat-more rf-mt-warn" id="rf-mt-warn"><summary><b>알아 둘 것</b> ${warn.length}가지</summary><ul class="meta-list">${warn.map(t => `<li>${t}</li>`).join('')}</ul></details>` : ''}
+      ${next.length ? `<details class="vat-more rf-mt-next" id="rf-mt-next"><summary><b>다음 신고부터</b> — 같은 일이 되풀이되지 않게</summary><ul class="meta-list">${next.map(t => `<li>${t}</li>`).join('')}</ul></details>` : ''}</section>`;
     el.querySelectorAll<HTMLAnchorElement>('[data-mt-go]').forEach(a => a.addEventListener('click', ev => { const id = a.dataset.mtGo!;
       if (id === 'rf-dl-get') { ev.preventDefault(); ($('rf-dl-get') as HTMLButtonElement | null)?.click(); return; }
       if (id === 'rv-biz-box') { const d = $('rf-files') as HTMLDetailsElement | null; if (d) d.open = true; }

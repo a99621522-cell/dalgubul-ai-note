@@ -62,6 +62,10 @@ if ((D.govs?.[0]?.focus ?? []).length) {
     const okPl = pl.filter(shown).every(f => ft.includes(f.plabel.tax)); const okZ = !z.some(shown) || /면적 넣기 전 — 청구하지 않음/.test(ft); const okE = !en.some(shown) || /위탁 예정/.test(ft);
     ok('G18 과세기간별 수입 이름·면적 넣기 전 청구 안 함·위탁 예정 표시', okPl && okZ && okE, `plabel ${pl.length} · share0 ${z.length} · 위탁 ${en.length}`); }
 }
+/* G20 바뀐 것 알림(govs.yml news, 2026-12-03): 처음엔 펼침 → 「확인했어요」 → 다시 열면 접힌 한 줄 */
+if ((D.govs[0].news ?? []).length) { const o1 = await pg.evaluate(() => document.getElementById('rf-news')?.open ?? null); const tx = await pg.textContent('#rf-news').catch(() => '');
+  await pg.click('#rf-news-ok'); await pg.reload(); await pg.waitForTimeout(2000); const o2 = await pg.evaluate(() => [document.getElementById('rf-news')?.open, !!document.getElementById('rf-news-ok')]);
+  ok('G20 바뀐 것 알림 — 처음 펼침·확인 뒤 접힘', o1 === true && /바뀐 것/.test(tx ?? '') && o2[0] === false && o2[1] === false, JSON.stringify([o1, o2])); }
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);
 { const t = await pg.textContent('#rf-mytodo').catch(() => ''); const n = await pg.locator('#rf-mytodo .rf-mytodo-l > li').count(); ok('G19 결과 아래 \'○○ 담당자가 할 일\' 목록(남은 일·바로 가기)', /담당자가 할 일/.test(t ?? '') && n >= 3 && /돌려받는 신청 내기/.test(t ?? ''), `${n}개`); }

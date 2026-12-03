@@ -71,7 +71,7 @@ facilities:
     run: "direct"
     op: "직영"
     sub: true
-    confirmed: { area: true, sales: "yes", lessons: "no" }
+    confirmed: { seats: "no", area: true, sales: "yes", lessons: "no" }
     note: "[2026-12-01] 반다비 수영장·헬스장·탈의샤워실에만 쓴 지출 — 사용료를 과세로 받는 기타 스포츠시설 전용이라 전액 공제(실지귀속, 부가가치세 집행기준 40-81-6 제1호). 행복드림센터 건물 공통 공사·관리비는 본 시설에서 45.8%."
   - name: "수성행복드림센터 건립공사(공사 내역서로 공종 나누기)"
     type: "sports"
@@ -150,7 +150,7 @@ facilities:
     run: "direct"
     op: "직영"
     sub: true
-    confirmed: { area: true, sales: "yes", seats: "no", unreported: ["2024-1", "2024-2"] }
+    confirmed: { lessons: "no", area: true, sales: "yes", seats: "no", unreported: ["2024-1", "2024-2"] }
     note: "[2026-11-30 세무 검토] 유료 대관 구장에만 쓰는 시설물(휀스·그물망·선수 벤치·대기실·조명·사물함 등)은 과세사업 전용이라 면적 비율(유료 41.3%)로 나누지 않고 전액 공제(부가가치세법 제38조 — 실지귀속). 족구장·농구장·놀이공간·주차장·BF 출입문(무료·공용)은 이 묶음에 넣지 않음."
   - name: "고산구민운동장 조성공사 본공사(토지 조성 공종 확인)"
     type: "sports"
@@ -160,7 +160,7 @@ facilities:
     parking: "common"
     sub: true
     note: "[2026-11-30 법령 검토] 제2구민운동장 조성공사(2022-07-06 계약, 36.2억 원) 본공사·토목 건 — 부지 정지·절토·성토·옹벽 같은 토지 조성 공종의 매입세액은 과세 시설이어도 불공제(부가가치세법 제39조 제1항 제7호, 시행령 제80조). 공사 내역서로 그 공종을 뺀 뒤 유료 구장 면적 50.6%로 청구. 고산구민운동장 시설에 붙은 건 가운데 품목이 본공사(준공금·선금·기성금)·토목인 것이 여기로 옴."
-    confirmed: { area: true, land: false, sales: "yes", unreported: ["2024-1", "2024-2"] }
+    confirmed: { seats: "no", lessons: "no", area: true, land: false, sales: "yes", unreported: ["2024-1", "2024-2"] }
   - name: "고산구민운동장 무료 구역(족구장·놀이공간·주차장)"
     type: "admin"
     run: "direct"
@@ -190,7 +190,7 @@ facilities:
     run: "direct"
     op: "직영"
     sub: true
-    confirmed: { area: true, sales: "yes", seats: "no" }
+    confirmed: { lessons: "no", area: true, sales: "yes", seats: "no" }
     note: "[2026-11-30 세무 검토] 유료 대관 구장에만 쓰는 시설물(휀스·그물망·선수 벤치·대기실·조명·사물함 등)은 과세사업 전용이라 면적 비율(유료 58.6%)로 나누지 않고 전액 공제(부가가치세법 제38조 — 실지귀속). 족구장·농구장·놀이공간·주차장·BF 출입문(무료·공용)은 이 묶음에 넣지 않음."
   - name: "진밭골 생활체육센터 조성공사 본공사(토지 조성 공종 확인)"
     type: "sports"
@@ -200,7 +200,7 @@ facilities:
     parking: "common"
     sub: true
     note: "[2026-11-30] 진밭골 생활체육시설 조성공사 본공사(선금·기성금·준공금·노무비)와 보강토 옹벽·사면·임목·재해위험·환경영향 건. 공내역서에 부지정지(흙쌓기 5,441㎥·흙깎기)·성토부·절토부·생태자립식 옹벽이 있어, 토지 조성 공종(시행령 제80조)을 최종 변경계약 산출내역서로 뺀 뒤 유료 66.1%로 청구."
-    confirmed: { area: true, land: false, sales: "yes" }
+    confirmed: { seats: "no", lessons: "no", area: true, land: false, sales: "yes" }
   - name: "두산레포츠센터(풋살장)"
     type: "sports"
     run: "direct"
@@ -218,7 +218,7 @@ facilities:
     run: "direct"
     op: "직영"
     sub: true
-    confirmed: { area: true, sales: "yes", seats: "no" }
+    confirmed: { lessons: "no", area: true, sales: "yes", seats: "no" }
     note: "[2026-11-30 세무 검토] 유료 대관 구장에만 쓰는 시설물(휀스·그물망·선수 벤치·대기실·조명·사물함 등)은 과세사업 전용이라 면적 비율(유료 25.1%)로 나누지 않고 전액 공제(부가가치세법 제38조 — 실지귀속). 족구장·농구장·놀이공간·주차장·BF 출입문(무료·공용)은 이 묶음에 넣지 않음."
   - name: "두산레포츠센터 조성공사 본공사(토지 조성 공종 확인)"
     type: "sports"
@@ -227,7 +227,7 @@ facilities:
     share: 0.251
     sub: true
     note: "[2026-11-30] 두산레포츠센터 조성공사 본공사(선금·기성금·준공금·노무비)와 보강토·문화재·임목 건. 공내역서에 벌목·벌개제근 5,277㎡, 흙깎기 12,619㎥(암 4,066㎥), 흙쌓기 2,350㎥, L형옹벽이 있어 토지 조성 공종(시행령 제80조)을 최종 변경계약 산출내역서로 뺀 뒤 유료 25.1%로 청구."
-    confirmed: { area: true, land: false, sales: "yes" }
+    confirmed: { seats: "no", lessons: "no", area: true, land: false, sales: "yes" }
   - name: "두산레포츠센터 주차장(면세)"
     type: "parking"
     run: "direct"

@@ -47,11 +47,18 @@ export function facTaxLines(f: OrgFacility, x: LawExt | undefined, U = '기관')
   else L.push(`지금 설정으로는 청구 금액에 넣지 않았습니다(면적·확인 질문 답에 따라 바뀝니다).`);
   return L;
 }
+/** 매출세액 어림 — ks(그 시설 사용료를 과세로 신고한 과세기간)가 있으면 그 기간만, 없으면 경정청구가 되는 과세기간 전부 */
+function salesEst(sa: NonNullable<FacLaw['sales']>, nOpen: number): { head: string; body: string } {
+  const y = Math.round(sa.amt * 10 / 110); const n = sa.ks?.length ?? nOpen; const tot = Math.round(y * n / 2);
+  const per = sa.ks?.length ? `매출세액을 신고한 과세기간 ${sa.ks.map(k => `${k.slice(0, 4)}년 제${k.slice(5)}기`).join('·')}(${n}개)` : `경정청구가 되는 과세기간 ${n}개`;
+  return { head: sa.ks?.length ? '면세로 고치면 돌려받을 매출세액 어림' : '국세청 답변대로(면세) 하면 돌려받을 매출세액 어림',
+    body: `연 사용료 ${fmt(sa.amt)}원(${sa.basis}) × 10/110 = 1년 약 ${fmt(y)}원, ${per}이면 약 ${fmt(tot)}원. 세입예산으로 잡은 어림이고, 실제 금액은 그 과세기간 신고서 과세표준에 넣은 이 시설 사용료 금액 × 10/110 입니다.` };
+}
 function lawBox(D: Data, org: Org, f: OrgFacility, x: LawExt | undefined, U: string, nOpen: number): string {
   const law = facLaw(D, org, f); if (!law) return '';
   const tl = facTaxLines(f, x, U).map(t => `<li>${esc(t)}</li>`).join('');
   const it = law.items.map(a => `<li><b>${esc(a.t)}</b><br>${esc(a.b)}</li>`).join('');
-  const sl = law.sales ? (() => { const y = Math.round(law.sales.amt * 10 / 110); const tot = Math.round(y * nOpen / 2); return `<p class="note"><b>국세청 답변대로(면세) 하면 돌려받을 매출세액 어림</b> — 연 과세 사용료 ${fmt(law.sales.amt)}원(${esc(law.sales.basis)}) × 10/110 = 1년 약 ${fmt(y)}원, 경정청구가 되는 과세기간 ${nOpen}개면 약 ${fmt(tot)}원. 세입예산으로 잡은 어림이고, 실제 금액은 지난 신고서 과세표준 명세에 넣은 이 시설 사용료 금액 × 10/110 입니다.</p>`; })() : '';
+  const sl = law.sales ? (() => { const t = salesEst(law.sales, nOpen); return `<p class="note"><b>${esc(t.head)}</b> — ${esc(t.body)}</p>`; })() : '';
   return `<details class="vat-more rf-law" open><summary><strong>법 규정·국세청 회신 — 담당자께서 읽을 것</strong></summary><p class="note"><b>이 시설 매입세액</b></p><ul class="meta-list">${tl}</ul><ol class="meta-list">${it}</ol>${sl}${rulingsHtml(D, law.rulings, '국세청 회신·해석 원문 요지')}</details>`;
 }
 /** 내려받는 글 — 법 설명이 있는 시설마다 매입세액·법 규정·국세청 회신·매출세액 어림 */
@@ -60,7 +67,7 @@ export function facLawText(D: Data, org: Org | null, ext?: LawExt): string {
   for (const f of org.facilities) { const law = facLaw(D, org, f); if (!law) continue;
     out.push(`■ ${f.name}`, '', '[이 시설 매입세액]', ...facTaxLines(f, ext, govUnit(org.org)).map(t => `- ${t}`), '');
     law.items.forEach((a, i) => out.push(`${i + 1}. ${a.t}`, `   ${a.b}`, ''));
-    if (law.sales) { const y = Math.round(law.sales.amt * 10 / 110); out.push(`[국세청 답변대로(면세) 하면 돌려받을 매출세액 어림] 연 과세 사용료 ${fmt(law.sales.amt)}원(${law.sales.basis}) × 10/110 = 1년 약 ${fmt(y)}원, 경정청구가 되는 과세기간 ${nOpen}개면 약 ${fmt(Math.round(y * nOpen / 2))}원 — 세입예산 어림, 실제는 지난 신고서 과세표준 명세의 이 시설 사용료 × 10/110.`, ''); }
+    if (law.sales) { const t = salesEst(law.sales, nOpen); out.push(`[${t.head}] ${t.body}`, ''); }
     const rl = (law.rulings ?? []).map(id => (D.rulings ?? []).find(r => r.id === id)).filter(Boolean) as NonNullable<Data['rulings']>;
     if (rl.length) { out.push('[국세청 회신·해석 요지]'); rl.forEach(r => out.push(`- ${r.no} — ${r.title}: ${r.gist}`)); out.push(''); } }
   return out.length ? [`시설별 법 규정·국세청 회신 — ${org.org} (판정은 참고이며 기관의 판단이 아닙니다)`, '', ...out].join('\n') : '';

@@ -32,7 +32,7 @@ const amt = (d: FiledDoc, n: number) => d.cells[n]?.amt ?? null;
 
 export type CbIn = { entrust?: Record<string, string> /* 위탁(수탁자 자기 사업)으로 바꿀 예정인 시설 — 간주공급 경고 */; pmFac?: string[] /* 과세기간별 공급가액 비율 시설 — 넣은 실적 비율이라 추정 아님 */; org: string; reg: string; today: string; docs: FiledDoc[]; rows: CbRow[]; revText?: Record<string, string>; cand?: CbCand[]; corr?: Map<string, CorrDoc[]>; revByFac?: Record<string, number>; areaFac?: string[]; needArea?: string[]; needLand?: string[]; conf?: Conf; deptByFac?: Record<string, string>; bizSt?: Record<string, string> };
 /** 제출 전 확인(화면에서 누름, 2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') — 시설별 관람석·강습료·과세 매출 신고, 당초 안분 기준, 3등급 수정신고를 같이 낼지. 'yes'·'no' 만, 비면 모름 */
-export type Conf = { fac?: Record<string, { seats?: 'yes' | 'no'; lessons?: 'yes' | 'no' | 'split'; sales?: 'yes' | 'no' }>; apport?: 'supply' | 'other'; g3?: 'together' | 'later'; at?: string };   /* revByFac: 시설 이름 → 세입예산 연 수입(원, 기관 설정 메모의 세입예산서 줄) */   /* corr: 신고서 숫자만으로 고친 값(진단의 안분 재계산 등) */
+export type Conf = { fac?: Record<string, { seats?: 'yes' | 'no' | 'taxed'; lessons?: 'yes' | 'no' | 'split'; sales?: 'yes' | 'no'; unreported?: string[] }>; apport?: 'supply' | 'other'; g3?: 'together' | 'later'; at?: string };   /* revByFac: 시설 이름 → 세입예산 연 수입(원, 기관 설정 메모의 세입예산서 줄) */   /* corr: 신고서 숫자만으로 고친 값(진단의 안분 재계산 등) */
 const short = (n: string) => n.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
 /** 신고서별 고친 신고서 → 국세청 경정청구서 서식(vat_claimform claimFormPdf)·사유서에 그대로 넣는 값. 열쇠 'YYYY-H|0(예정)·1(확정)' 순서가 PDF 쪽 순서 */
 export type Case = { d: FiledDoc; k: string; pre: boolean; nextFin: boolean; name: string; rows: CbRow[]; listTax: number; should: number; gainAmt: number | null; gain: number; est?: CbCand; due: string; cdue: string; left: number; mode: 'list' | 'cand' | 'corr' | 'none'; sheet: string; corr?: CorrDoc };
@@ -85,11 +85,13 @@ export function leaseAlt(ds: FiledDoc[]): BaseRow | null {
   for (const d of ds) for (const b of d.base ?? []) if (b.code && !/^70/.test(b.code) && b.amt > 0 && /임\s*대/.test(b.label)) return b;
   return null; }
 const STADIUM = /운동장|경기장|야구장|축구장|구장/;
-function gradeFac(D: Data, o: CbIn, f: { fac: string; type?: string; share?: number }, gap: Set<string>): { grade: Grade; why: string; q: string[]; gap?: string } {
+function gradeFac(D: Data, o: CbIn, f: { fac: string; type?: string; share?: number }, gap: Set<string>, k = ''): { grade: Grade; why: string; q: string[]; gap?: string } {
   const fr = f.type ? D.facilities.find(x => x.key === f.type) : undefined;
   if (f.fac === '본청·행정 공통') return { grade: 4, why: '본청·행정과 같이 쓴 지출 — 나누는 기준(매입가액·예정사용면적)을 먼저 정함', q: ['Q22'] };
   if (fr?.status === 'check') return { grade: 4, why: `시설 유형 '${fr.name}'의 과세 여부가 운영 방식(사실)에 달림`, q: ['Q09'] };
   const cf = o.conf?.fac?.[f.fac];
+  /* 기관이 '그 과세기간 사용료 매출을 신고하지 않았다'고 알려 준 기간(예시 설정 confirmed.unreported — 2026-12-03 수성구 체육시설 사용료 수입 실적표) — 환급만 원칙: 그 기간 매입은 청구하지 않는다 */
+  if (k && (cf?.unreported ?? []).includes(k)) return { grade: 3, why: '이 과세기간 사용료를 과세 매출로 신고하지 않음(기관 사용료 수입 실적표) — 이번 청구에서 뺌(청구하면 세무서가 그 기간 매출세액·가산세를 함께 경정해 더 낼 수 있음)', q: ['Q10', 'Q28'], gap: '사용료' };
   if (f.type === 'sports' && cf?.seats === 'yes') return { grade: 4, why: '관중용 관람석이 있음(청구인 확인) — 경기장 운영업 면세 여부를 질의로 정한 뒤 청구', q: ['Q12'] };
   /* 직영 강습·강좌 수강료는 면세 — 시행령 제46조 제3호가 지자체에도 과세하는 업종(부동산임대·도소매·음식·숙박·골프장·스키장·기타 스포츠시설 운영업)에 교육서비스업이 없다(재경부 부가가치세제과-186 질의 7·8·14). 세입에 강습·수강료·레슨·수영 프로그램이 있으면 그 몫만큼 매입세액을 나눠야 하므로(시행령 제81조) 청구인이 '강습 수입 없음'을 확인하기 전에는 나중 묶음(2026-11-25 수성구 법령 검토) */
   if (f.type === 'sports' && cf?.lessons !== 'no' && cf?.lessons !== 'split' && /수강료|강습료|수영\s*프로그램/.test(o.revText?.[f.fac] ?? '')) return { grade: 4, why: '세입에 직영 강습·강좌 수강료가 있음 — 강습은 면세(교육, 시행령 제46조 제3호에 없음)라 그 몫을 빼는 비율(공급가액 비율, 시행령 제81조)을 정한 뒤 청구', q: ['Q14'] };
@@ -97,7 +99,7 @@ function gradeFac(D: Data, o: CbIn, f: { fac: string; type?: string; share?: num
   /* 관람석 의심은 이름만으로 하지 않는다(2026-11-24 운영자 '관람객이 없을꺼야, 세입 보면 알 수 있잖아') — 시설 메모(세입예산서 줄)를 알면 입장료·관람료 수입이 있을 때만.
      환급만 원칙에서도 안전: 과세로 청구했는데 세무서가 경기장(면세)으로 보면 매입세액 대신 그동안 과세로 낸 사용료 매출세액을 돌려받는 쪽이라 더 낼 일이 없다 */
   const known = o.revText && f.fac in o.revText; const spect = /입장료|관람료|관람석|관중/.test(o.revText?.[f.fac] ?? '');
-  if (f.type === 'sports' && STADIUM.test(f.fac) && cf?.seats !== 'no' && (!known || spect)) return { grade: 4, why: '관람석을 갖춘 경기장인지 확인 필요 — 관람석이 있으면 경기장 운영업으로 면세', q: ['Q12'] };
+  if (f.type === 'sports' && STADIUM.test(f.fac) && cf?.seats !== 'no' && cf?.seats !== 'taxed' && (!known || spect)) return { grade: 4, why: '관람석을 갖춘 경기장인지 확인 필요 — 관람석이 있으면 경기장 운영업으로 면세', q: ['Q12'] };
   if ((o.needLand ?? []).includes(f.fac)) return { grade: 4, why: '조성공사 본공사에 토지 조성 공종(부지 정지·절토·성토·옹벽·벌목)이 섞였을 수 있음 — 토지의 자본적 지출 매입세액은 과세 시설이어도 불공제라(부가가치세법 제39조 제1항 제7호, 시행령 제80조) 공사 내역서로 그 공종을 뺀 뒤 청구', q: ['Q19'] };   /* 2026-11-30 법령 검토 */
   if ((o.needArea ?? []).includes(f.fac) && !(o.areaFac ?? []).includes(f.fac)) return { grade: 4, why: '조성공사에 유료 대관 공간과 무료 개방 구역(주차장·조경·산책로·무료 구장)이 섞였을 수 있음 — 설계·준공도면 면적으로 나눈 뒤 과세 면적 비율로 청구(시행령 제81조 제4항, 무료 구역은 고유업무라 불공제)', q: ['Q19'] };   /* 2026-11-25 운영자 '무료 구역을 빼지 않고 전액 청구하면 가산세' */
   if (typeof f.share === 'number' && f.share < 1 && !(o.areaFac ?? []).includes(f.fac) && !(o.pmFac ?? []).includes(f.fac)) return { grade: 4, why: `같이 쓰는 건물 — 과세 몫 ${Math.round(f.share * 100)}%는 추정, 용도별 면적표로 정해야 함`, q: ['Q19'] };
@@ -111,7 +113,7 @@ function issuesOf(D: Data, o: CbIn, c: Case, facsOf: (c: Case) => FacSum[], docs
   const base = { key: `${c.k}|${c.pre ? 0 : 1}`, k: c.k, name: c.name, pre: c.pre, left: c.left, cdue: c.cdue, due: c.due };
   if (c.mode === 'corr' && c.corr) return [{ ...base, grade: o.conf?.apport === 'other' ? 4 : 1, fac: '(신고서 숫자로 다시 계산)', amt: c.corr.delta, why: o.conf?.apport === 'other' ? '당초 명세서가 공급가액 비율이 아닌 기준으로 나눔(청구인 확인) — 나눌 기준을 질의로 정한 뒤 청구' : `당초 명세서의 공통매입세액 ${[...new Set(c.corr.parts.map(x => x.sec.replace(/\(.*\)/, '')))].join('·') || '안분'} 계산을 신고서 숫자로 다시 하면 불공제가 줄어듦`, est: false, q: ['Q20', 'Q21'] }];
   const F = facsOf(c).filter(f => f.claim > 0); const tot = F.reduce((n, f) => n + f.claim, 0); if (!tot || c.gain <= 0) return [];
-  const gap = gapTypes(docs, c.k); const out = F.map(f => ({ ...base, ...gradeFac(D, o, f, gap), fac: f.fac, type: f.type, amt: Math.floor(c.gain * f.claim / tot), est: c.mode === 'cand' }));
+  const gap = gapTypes(docs, c.k); const out = F.map(f => ({ ...base, ...gradeFac(D, o, f, gap, c.k), fac: f.fac, type: f.type, amt: Math.floor(c.gain * f.claim / tot), est: c.mode === 'cand' }));
   const rest = c.gain - out.reduce((n, x) => n + x.amt, 0); if (out.length) out[0].amt += rest; return out;
 }
 /** 경정청구할 신고서(기한 안·확정신고 전 예정 제외·돌려받을 몫 > 0)의 쟁점 목록 — 금액 큰 순이 아니라 신고서 순 */

@@ -93,7 +93,13 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
   const w = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')); const hit = Object.keys(w).filter(k => land.includes(k));
   const li = await pg.locator('#rf-all-list li', { hasText: '공사 내역서' }).count();
   ok('G16 공사 내역서 → 본공사 공종 나눔(공제 몫 저장·목록 표시)', hit.length >= 1 && li >= 1 && hit.every(k => w[k].eff > 0 && w[k].eff < 1), `${hit.length}곳 ${hit.map(k => w[k].eff).join(',')} · 목록 ${li}`);
-  await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); }
+  await pg.evaluate(() => localStorage.removeItem('vat-works-v1'));
+  /* G22 공사 종류마다 시트가 따로인 준공내역서(2026-12-03 수성구 실물 배치를 본뜬 지어낸 값) — 요약 줄·관급자재·일위대가를 빼고 공종별로 합친다 */
+  const mf = wf.find(f => /준공내역서/.test(f.name)); const goTo = land.find(n => /고산/.test(n));
+  if (mf && goTo) { await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [mf]); await pg.waitForTimeout(4000);
+    const s2 = await pg.evaluate(k => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')[k]?.sums ?? null, goTo);
+    ok('G22 시트가 여러 개인 준공내역서 — 공종별 합계(요약 줄·관급 빼고)', !!s2 && s2.tax === 70000000 && s2.common === 145000000 && s2.land === 100000000 && s2.wall === 20000000, JSON.stringify(s2));
+    await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); } }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();
 console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

@@ -20,7 +20,7 @@ export const worksDel = (fac: string) => { const m = worksAll(); delete m[fac]; 
 /* 공사 종류 이름(·분류 칸 글자)으로 나누기 — 「보내 주실 자료」 기입표는 분류 칸을 먼저 본다 */
 export function wcls(label: string, hint = ''): WCls {
   const h = hint.replace(/\s+/g, ''), l = label.replace(/\s+/g, '');
-  if (/부가가치세|^합계|합계\(|총계|소계|^계$|도급액|총공사비/.test(l)) return 'skip';
+  if (/부가가치세|^합계|합계\(|총계|소계|^계$|도급액|총공사비|관급|차대비/.test(l)) return 'skip';   /* 관급자재(도급자·관급자 관급)는 구가 따로 산 자재라 본공사 세금계산서에 없다 — 그 자재 세금계산서는 품목 이름으로 따로 판정 */
   if (h) { if (/^공제/.test(h)) return 'tax'; if (/불공제\(토지/.test(h)) return 'land'; if (/^불공제/.test(h)) return 'free'; if (/판단|옹벽/.test(h)) return 'wall'; if (/직접공사비비율|간접/.test(h)) return 'ovh'; if (/면적비율|건물용도/.test(h)) return 'common'; if (/^—|^-$/.test(h)) return 'skip'; }
   if (/간접|일반관리비|이윤|보험료|안전관리비|산업안전|환경보전|하도급|보증수수료|퇴직공제|건강|연금|노인장기|공사손해/.test(l)) return 'ovh';
   if (/토공|흙깎|흙깍|흙쌓|절토|성토|부지정지|벌목|벌개|임목|표토|사토|순성토|형질|정지공/.test(l) && !/옹벽/.test(l)) return 'land';
@@ -34,7 +34,7 @@ const num = (s: string) => { const t = String(s ?? '').replace(/[,\s원]/g, '');
 const LVL = (m: string) => { const t = m.trim(); if (t === '◎') return 0; if (t === '○' || /^[A-Z]\.$/.test(t)) return 1; if (t === '-' || /^\d{1,2}\.$/.test(t)) return 2; if (/^\d+\.\d+$/.test(t)) return 3; return -1; };
 
 /** 표 하나를 공사 내역서로 읽는다 — ① 기입표(머리글 '공사 종류'·'최종 금액') ② 산출내역서 집계(공종 번호·◎○ 표시가 있는 줄의 금액) */
-export function readWorks(rows: string[][]): WLine[] | null {
+export function readWorks(rows: string[][], min = 3): WLine[] | null {
   const hi = rows.findIndex(r => r.some(c => /공사\s*종류/.test(c)) && r.some(c => /최종\s*금액|금액\s*\(원\)/.test(c)));
   if (hi >= 0) { const h = rows[hi]; const cL = h.findIndex(c => /공사\s*종류/.test(c)), cH = h.findIndex(c => /분류/.test(c)), cA = h.findIndex(c => /최종\s*금액|금액\s*\(원\)/.test(c));
     const out: WLine[] = []; for (const r of rows.slice(hi + 1)) { const lab = (r[cL] ?? '').trim(); const a = num(r[cA] ?? ''); if (!lab || !(a > 0)) continue; out.push({ label: lab, cls: wcls(lab, cH >= 0 ? r[cH] ?? '' : ''), amt: a }); }
@@ -43,18 +43,44 @@ export function readWorks(rows: string[][]): WLine[] | null {
   type C = { lvl: number; label: string; amt: number }; const cand: C[] = [];
   for (const r of rows) { const cells = r.map(c => String(c ?? '').trim()); let lvl = -1, label = '';
     const i0 = cells.findIndex(c => c !== ''); if (i0 < 0) continue; const c0 = cells[i0];
-    const code = /^(\d{2}(?:\d{2}){0,3})\.?\s+(.+)$/.exec(c0); if (code) { lvl = code[1].length / 2 - 1; label = code[2]; }
+    const code = /^(\d{2}(?:\d{2}){0,3})\.?\s+(.+)$/.exec(c0); const one = /^(\d{1,2})\.\s+(\S.*)$/.exec(c0); if (code) { lvl = code[1].length / 2 - 1; label = code[2]; } else if (one) { lvl = 4; label = one[2]; }   /* '1. 장비설치공사'처럼 번호와 이름이 한 칸 — 코드 줄(01~01010101)보다 아래 단계로 */
     else { const L = LVL(c0); if (L >= 0 && cells[i0 + 1]) { lvl = L; label = cells[i0 + 1]; } }
     if (lvl < 0 || !label) continue; const nums = cells.map(num).filter(x => x > 0); const amt = nums.length ? Math.max(...nums) : 0; cand.push({ lvl, label, amt }); }
   const isLeaf = (i: number) => { const nx = cand[i + 1]; return !nx || nx.lvl <= cand[i].lvl; }; const key = (c: C) => `${c.lvl}|${c.label.replace(/\s+/g, '')}`;
   const parents = new Set(cand.filter((c, i) => !isLeaf(i)).map(key));   /* 맨 앞 요약(01. 건축공사·02. 토목공사…)과 뒤 세부가 겹치는 집계표 — 아래에 세부가 있는 이름은 요약 줄을 빼고 세부만 */
-  const out: WLine[] = []; for (let i = 0; i < cand.length; i++) { const c = cand[i]; if (isLeaf(i) && c.amt > 0 && !parents.has(key(c))) out.push({ label: c.label, cls: wcls(c.label), amt: c.amt }); }
-  return out.filter(l => l.cls !== 'skip').length >= 3 ? out : null;
+  /* 관급자재 묶음(도급자관급자재대·관급자관급자재대) 아래 줄은 모두 뺀다 — 같은 내역서가 요약과 세부를 두 번 싣는 것(행복드림센터)은 같은 줄을 한 번만 */
+  const out: WLine[] = []; const seen = new Set<string>(); let kanLvl = -1;
+  for (let i = 0; i < cand.length; i++) { const c = cand[i]; if (kanLvl >= 0 && c.lvl > kanLvl) continue; kanLvl = /관급/.test(c.label) ? c.lvl : -1; if (kanLvl >= 0) continue;
+    const sk = `${key(c)}|${c.amt}`; if (seen.has(sk)) continue; seen.add(sk); if (isLeaf(i) && c.amt > 0 && !parents.has(key(c))) out.push({ label: c.label, cls: wcls(c.label), amt: c.amt }); }
+  return out.filter(l => l.cls !== 'skip').length >= min ? out : null;
+}
+
+/** 시트 이름 → 이 내역서에서 읽을 시트(집계표·총괄표·내역서 — 일위대가·단가·수량 산출은 뺌) */
+export const WORKS_SHEET = /집계|총괄표|내역서/;
+const WORKS_NOT = /일위|단가|기계경비|중기|수량|산출|자재|노임|원가/;
+const DISC: [string, RegExp][] = [['건축', /건축/], ['토목', /토목/], ['기계', /기계|설비/], ['조경', /조경/], ['전기', /전기/], ['통신', /통신/], ['소방', /소방/]];
+const discOf = (s: string) => { const t = s.replace(/\s+/g, ''); return DISC.find(([, r]) => r.test(t))?.[0] ?? ''; };
+/** 한 파일(엑셀)의 여러 시트를 한꺼번에 — 공사 종류(건축·토목·기계…)마다 줄이 가장 많은(가장 자세한) 시트 하나를 쓰고,
+ *  다른 시트에 자세히 있는 공사 종류의 요약 줄(예: 건축 집계표 안의 '토목공사' 한 줄)은 뺀다(두 번 세지 않게). 2026-12-03 수성구 공사 내역서 4개 */
+export function readWorksBook(tables: { sheet?: string; rows: string[][] }[]): { lines: WLine[]; sheets: string[] } | null {
+  const raw = tables.filter(t => !t.sheet || !WORKS_NOT.test(t.sheet)).map(t => { const head = t.rows.slice(0, 5).map(r => r.join(' ')).join(' '); return { sheet: t.sheet ?? '', disc: discOf(t.sheet ?? '') || discOf(head.replace(/공\s*사\s*명\s*:?/, '')), lines: readWorks(t.rows, 1) ?? [] }; });
+  const discs = new Set(raw.filter(x => x.disc && x.lines.length).map(x => x.disc));
+  /* 시트마다: 이름에 글자가 있는 줄만, 다른 시트에 자세히 있는 공사 종류의 요약 줄(건축 집계표 안의 '토목공사' 한 줄 등)은 뺌 */
+  const got = raw.map(g => { const lines = g.lines.filter(l => /[가-힣A-Za-z]/.test(l.label)).filter(l => { const ld = discOf(l.label); return !(ld && ld !== g.disc && discs.has(ld) && (/공사|공종|설비/.test(l.label) || !g.disc)); });
+    /* 건축공사 안의 토공사(터파기·되메우기)는 건물 기초 공사라 건물 원가 — 토지 조성(시행령 제80조)이 아니다. 부지정지·벌목은 그대로 */
+    for (const l of lines) if (g.disc === '건축' && l.cls === 'land' && /토공|터파기|되메우기/.test(l.label.replace(/\s+/g, '')) && !/부지정지|형질|벌목|벌개|임목/.test(l.label.replace(/\s+/g, ''))) l.cls = 'common';
+    return { ...g, lines, tot: lines.filter(l => l.cls !== 'skip').reduce((n, l) => n + l.amt, 0) }; }).filter(g => g.lines.length && g.tot > 0);
+  if (!got.length) return null;
+  /* 공사 종류마다 하나 — 금액이 그 종류에서 가장 큰 시트의 85% 이상인 것 가운데 줄이 가장 많은(가장 자세한) 시트. 세부 내역서가 일위대가 수량 줄로 어지러우면 금액이 모자라 집계표가 남는다 */
+  const best = new Map<string, typeof got[number]>(); for (const d of new Set(got.map(g => g.disc))) { const gs = got.filter(g => g.disc === d); const mx = Math.max(...gs.map(g => g.tot)); best.set(d, gs.filter(g => g.tot >= mx * 0.85).sort((x, y) => y.lines.length - x.lines.length)[0]); }
+  if (best.size > 1 && best.has('') && [...best.keys()].some(Boolean)) { const e = best.get('')!; if (e.lines.every(l => discOf(l.label))) best.delete(''); }
+  const lines = [...best.values()].flatMap(g => g.lines);
+  return lines.filter(l => l.cls !== 'skip').length >= 3 ? { lines, sheets: [...best.values()].map(g => g.sheet) } : null;
 }
 
 /** 어느 본공사인가 — 토지 공종 확인 시설(confirmed.land === false)의 이름 첫 낱말·split 로 이어진 시설의 이름·별칭이 파일 이름이나 표 글자에 있으면 */
 export function worksTarget(org: Org | null, text: string): OrgFacility | null {
-  const land = (org?.facilities ?? []).filter(f => f.confirmed?.land === false || worksAll()[f.name]); let best: OrgFacility | null = null, bs = 0;
+  const land = (org?.facilities ?? []).filter(f => f.confirmed?.land === false || f.works || worksAll()[f.name]); let best: OrgFacility | null = null, bs = 0;
   for (const f of land) { const parents = (org?.facilities ?? []).filter(p => (p.split ?? []).some(s => s.to === f.name));
     const keys = [f.name.split(/\s/)[0], ...parents.flatMap(p => [p.name.split(/[\s(]/)[0], ...(p.alias ?? [])])].filter(k => k.length >= 2);
     const sc = [...new Set(keys)].reduce((n, k) => n + (text.includes(k) ? k.length : 0), 0); if (sc > bs) { bs = sc; best = f; } }
@@ -73,6 +99,9 @@ export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f
   if (/^(use_permit|lease)$/.test(f.type)) lines = lines.map(l => l.cls === 'free' && /주차|아스콘|아스팔트|포장|차선|카스토퍼|경계석|보도/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
   /* 무료 공용 주차장·진입로(예시 설정 parking: common)는 유료·무료 이용자가 함께 쓰는 공용 면적 — 불공제가 아니라 면적 비율(부가가치세 집행기준 40-81-6, 사례의 무료 주차장). 유료 주차장(지자체 직영 = 면세)은 그대로 불공제 */
   if (f.parking === 'common') lines = lines.map(l => l.cls === 'free' && /주차|아스콘|아스팔트|잔디블|차선|카스토퍼|진입도로/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'common' as WCls } : l);
+  /* 건물 건립공사(works) — 지하층 터파기·흙막이는 건물 공사(건물 원가)라 면적 비율. 체육 시설의 수영장·헬스장 공종은 사용료를 과세로 받는 공간 전용이라 전액 */
+  if (f.works) lines = lines.map(l => l.cls === 'land' && /토공|터파기|흙막이|되메우기/.test(l.label.replace(/\s+/g, '')) && !/부지정지|형질|벌목|벌개|임목/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'common' as WCls } : l);
+  if (f.type === 'sports') lines = lines.map(l => l.cls === 'common' && /수영장|유아풀|체온유지탕|헬스장/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
   const m = worksAll(); const area = m[f.name]?.area ?? (typeof f.share === 'number' ? f.share : 1); const { eff, sums } = worksCalc(lines, area, wallOk);
   const w: Works = { src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines }; m[f.name] = w; worksSave(m); return w;
 }

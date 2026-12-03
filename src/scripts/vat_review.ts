@@ -5,7 +5,7 @@
  *  입력은 이 브라우저(localStorage `vat-review-v1`)에 남고 JSON 으로 내려받아 이어 할 수 있다. 서버 없음, 새 규칙 없음(판정은 judge 그대로). 판정은 참고이며 기관의 판단이 아니다. */
 import { mountQuickStart } from './vat_org';
 import { claimFormHtml, claimFormPdf, reasonDocPdf, reasonDocText } from './vat_claimform';
-import { mountDrop, readTableFile, readHwpx, tableText, looksFiled, isDrm } from './vat_files';
+import { mountDrop, readTableFile, readTableFiles, readHwpx, tableText, looksFiled, isDrm } from './vat_files';
 import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, bizStatusOf, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
@@ -19,7 +19,7 @@ import { startFromLink } from './vat_org';
 import { loadBig, saveBig } from './vat_store';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
-import { applyWorks, worksAll, readWorks, worksTarget, worksPut, worksHtml } from './vat_works';
+import { applyWorks, worksAll, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
 import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, cwSel, toast, vatConfirm, readJsonFile, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
 
 type Src = 'inv' | 'card';
@@ -149,7 +149,11 @@ function init(D: Data) {
             if (tryWorks(f.name, h.tables)) continue;
             const big = h.tables.filter(t => { const m = findHeader(t).map; return 'tax' in m || 'amt' in m || 'total' in m; }).sort((a, b) => b.length - a.length)[0]; if (big && big.length >= 2) {   /* 세액·공급가액 머리글이 있는 표만 매입 목록으로(다른 표 — 면적표 등 — 를 매입으로 읽지 않게) */ const t: FileTable = { name: f.name, kind: 'hwpx', rows: big }; const cd = isCard(t); (cd ? card : inv).push(t); fileLi(f.name, cd ? '카드 매입(한글 표)' : '매입 목록(한글 표)', '', true); continue; }
             fails.push(`${f.name}(신고서·표를 못 찾음)`); fileLi(f.name, '못 읽음', `한글 파일에서 신고서 칸도 매입 목록 표(세액·공급가액 머리글)도 찾지 못했습니다${h.text ? ` — 앞부분: "${esc(h.text.replace(/\s+/g, ' ').slice(0, 80))}…"` : ''}`, false); continue; }
-          if (/^(xlsx|xls)$/.test(ext) && /내역|산출|조성|공사|설계|집계/.test(f.name)) { const picks = [/공종별\s*집계|집계표/, /총괄표|내역서\s*총괄/, /^내역서$|공종별\s*내역/]; const ts: string[][][] = []; for (const p of picks) { try { const t = await readTableFile(f, p); if (t.sheet && p.test(t.sheet)) ts.push(t.rows); } catch { /* */ } } if (ts.length && tryWorks(f.name, [ts.find(r => readWorks(r)) ?? ts[0]])) continue; }
+          if (/^(xlsx|xls)$/.test(ext) && /내역|산출|조성|공사|설계|집계|건립|준공/.test(f.name)) { let ts: FileTable[] = []; try { ts = await readTableFiles(f, WORKS_SHEET, 40); } catch { /* */ }
+            const bk = readWorksBook(ts); if (bk) { const tf = worksTarget(org, `${f.name} ${ts.slice(0, 3).map(t => tableText(t.rows.slice(0, 6))).join(' ')}`);
+              if (tf) { const w = worksPut(tf, f.name, bk.lines); worksN++; fileLi(f.name, '공사 내역서', `${worksHtml(tf.name, w, esc, fmt)} <span class="note">읽은 시트: ${esc(bk.sheets.join(' · '))}</span>`, true); continue; }
+              fileLi(f.name, '공사 내역서', '공사 내역서로 읽었지만 공종을 나눌 본공사 시설(파일 이름·표 제목의 시설 이름)을 찾지 못해 쓰지 않았습니다 — 매입 목록이 아님', false); continue; } }
+          if (/^(xlsx|xls)$/.test(ext)) { try { const t0 = await readTableFile(f); const tt0 = tableText(t0.rows.slice(0, 4)); if (/사용료\s*수입|수입\s*실적|세입\s*실적/.test(tt0) && !/세액|부가세|공급가액/.test(tableText(t0.rows.slice(0, 2)))) { fileLi(f.name, '사용료 수입 실적표', '시설별 사용료 수입 실적으로 보여 매입 목록으로 쓰지 않았습니다 — 과세기간별 과세·면세 공급가액 칸에 넣을 값을 볼 때 쓰세요', false); continue; } } catch { /* */ } }
           if (/^(xlsx|xls|csv|tsv|htm|html)$/.test(ext)) { const t = await readTableFile(f); const tt = tableText(t.rows); if (tryWorks(f.name, [t.rows])) continue; if (looksFiled(tt)) { const docs = parseFiledText(tt, f.name); if (docs.length) { filed.push(...docs); fileLi(f.name, '신고서(엑셀)', esc([...new Set(docs.map(d => `${d.year}년 제${d.half}기 ${d.kind}`))].join(', ')), true); continue; } }
             const cd = isCard(t); (cd ? card : inv).push(t); fileLi(f.name, cd ? '카드 매입' : '매입 목록', '', true); continue; }
           if (ext === 'pdf' || ext === 'txt') { const tx = await readFiledText(f); const docs = parseFiledText(tx, f.name); if (docs.length) { filed.push(...docs); fileLi(f.name, '신고서', esc([...new Set(docs.map(d => `${d.year}년 제${d.half}기 ${d.kind}`))].join(', ')), true); continue; } if (ext === 'pdf') { fails.push(`${f.name}(신고서 칸을 못 찾음)`); fileLi(f.name, '못 읽음', whyNotFiled(tx), false); continue; } }

@@ -218,7 +218,7 @@ function init(D: Data) {
     /* 과세기간별 한 줄 */
     const byK = new Map<string, CalcRow[]>(); const other: CalcRow[] = []; let miss: CalcRow | null = null;
     for (const r of R.rows) { if (r.k === 'nofile') { miss = r; continue; } if (r.kind === 'sure' || r.kind === 'upto') { const a = byK.get(r.k) ?? []; a.push(r); byK.set(r.k, a); } else other.push(r); }
-    const plainT = (r: CalcRow) => PLAIN[r.f.key]?.t ?? r.f.title; const plainTodoR = (r: CalcRow) => plainTodo(r.f, r.kind === 'sure');
+    const plainT = (r: CalcRow) => PLAIN[r.f.key]?.t ?? r.f.title; const plainTodoR = (r: CalcRow) => plainTodo(r.f, r.kind === 'sure', nR > 0);
     const money = (r: CalcRow) => r.kind === 'sure' ? `<b class="num">${fmt(r.f.effect ?? 0)}원</b>` : `<span class="num">최대 ${fmt(r.f.effect ?? 0)}원</span>`;
     const why = (r: CalcRow) => `<details class="rf-row-why"><summary>왜 · 어떻게</summary><p><span class="rf-k">할 일</span> ${esc(plainTodoR(r))}</p><p class="note"><span class="rf-k">이유</span> ${esc(r.f.what)}</p>${APP.has(r.f.key) ? `<p class="note"><span class="rf-k">확인</span> 원래 신고가 공급가액 비율로 나눴을 때의 금액입니다. 매입가액·면적 기준으로 나눴다면 이 금액은 맞지 않습니다(시행령 제81조 제4항).</p>` : ''}${r.f.basis.length ? `<p class="note"><span class="rf-k">근거</span> ${law(r.f.basis)}</p>` : ''}${r.kind === 'sure' && diags.find(d => d.k === r.k)?.corrected?.length ? `<p><a href="#rf-dg-${esc(r.k)}" data-open-dg="${esc(r.k)}">고친 신고서 보기 ↓</a></p>` : ''}</details>`;
     const ks = [...byK.keys()].sort((a, c) => { const s = (k: string) => byK.get(k)!.reduce((n, r) => n + (r.kind === 'sure' ? (r.f.effect ?? 0) * 1e3 : (r.f.effect ?? 0)), 0); return s(c) - s(a); });

@@ -258,7 +258,7 @@ export const PLAIN: Record<string, { t: string; todo: string }> = {
 };
 const plain = (f: Finding) => PLAIN[f.key] ?? { t: f.title, todo: f.how };
 /** 할 일 문장 — 매입 목록으로 이미 가려낸 금액(sure)이면 목록을 또 받으라고 하지 않는다(2026-12-03 수성구 화면) */
-export const plainTodo = (f: Finding, sure: boolean) => f.key === 'taxable-as-exempt' && sure ? '「고친 신고서」 값을 홈택스 경정청구 화면에 옮겨 적으면 됩니다 — 돌려받을 세금계산서는 올린 지출 내역에서 이미 골랐습니다.' : (PLAIN[f.key]?.todo ?? f.how);
+export const plainTodo = (f: Finding, sure: boolean, hasList = false) => f.key === 'taxable-as-exempt' && !sure && hasList ? '올린 지출 내역으로 이미 셈했습니다 — 이 몫은 위 금액에 들어 있거나, 시설을 정하지 않은 지출이라 아직 셈에 없습니다(세부사업마다 시설 정하기).' : f.key === 'taxable-as-exempt' && sure ? '「고친 신고서」 값을 홈택스 경정청구 화면에 옮겨 적으면 됩니다 — 돌려받을 세금계산서는 올린 지출 내역에서 이미 골랐습니다.' : (PLAIN[f.key]?.todo ?? f.how);
 export type CalcRow = { k: string; name: string; claim: string; days: number; f: Finding; kind: 'sure' | 'upto' | 'inlist' | 'none'; est: number | null };
 export function refundCalc(L: Diag[], estBy?: Map<string, number>) {
   const rows: CalcRow[] = []; let sure = 0, upto = 0, est = 0; const miss: string[] = [];
@@ -290,7 +290,7 @@ export function refundCalcHtml(D: Data, L: Diag[], estBy?: Map<string, number>, 
     <div class="actions no-print"><button type="button" class="btn" id="rf-calc-zip">경정청구 자료 내려받기(고친 신고서·근거·결재용 보고 — zip)</button></div>
     ${nextDocsHtml(R.rows)}
     <div class="scroll-x" tabindex="0" role="region" aria-label="돌려받을 돈 표"><table class="data-table rf-calc-t" data-stack="off"><thead><tr><th>기간</th><th>무엇이 문제인가</th><th>할 일</th><th>자세한 이유(검토자용)</th><th>돌려받을 돈</th></tr></thead><tbody>
-    ${R.rows.map(r => `<tr class="rf-calc-${r.kind}"><td data-label="기간">${dd(r)}</td><td data-label="무엇이 문제인가"><b>${esc(plain(r.f).t)}</b></td><td data-label="할 일">${esc(plainTodo(r.f, r.kind === 'sure'))}${r.kind === 'sure' && L.find(d => d.k === r.k)?.corrected?.length ? ` <a href="#rf-dg-${esc(r.k)}" data-open-dg="${esc(r.k)}">고친 신고서 보기 ↓</a>` : ''}</td><td data-label="자세한 이유"><details class="rf-tech"><summary>${esc(r.f.title)}</summary><p>${esc(r.f.what)}</p><p>${esc(r.f.how)}</p>${r.f.basis.length ? `<p class="meta">근거: ${law(D, r.f.basis)}</p>` : ''}</details></td><td class="num" data-label="돌려받을 돈">${money(r)}</td></tr>`).join('')}
+    ${R.rows.map(r => `<tr class="rf-calc-${r.kind}"><td data-label="기간">${dd(r)}</td><td data-label="무엇이 문제인가"><b>${esc(plain(r.f).t)}</b></td><td data-label="할 일">${esc(plainTodo(r.f, r.kind === 'sure', L.some(d => d.types.length > 0)))}${r.kind === 'sure' && L.find(d => d.k === r.k)?.corrected?.length ? ` <a href="#rf-dg-${esc(r.k)}" data-open-dg="${esc(r.k)}">고친 신고서 보기 ↓</a>` : ''}</td><td data-label="자세한 이유"><details class="rf-tech"><summary>${esc(r.f.title)}</summary><p>${esc(r.f.what)}</p><p>${esc(r.f.how)}</p>${r.f.basis.length ? `<p class="meta">근거: ${law(D, r.f.basis)}</p>` : ''}</details></td><td class="num" data-label="돌려받을 돈">${money(r)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="note">경정청구로 돌려받는 세금에는 국세환급가산금이 붙습니다(국세기본법 제52조). 돌려받은 돈은 바로 세입으로 처리합니다(2025년 대구광역시 정부합동감사 지적 사항).</p></section>`;
 }

@@ -33,7 +33,7 @@ if ((D.govs?.[0]?.focus ?? []).length) {
   const own = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.run === 'entrusted_own').length);
   const shown = await pg.$$eval('#rf-focus details li', els => els.length);
   ok('G12 신고에 넣지 않는 곳 = 수탁기관 자기 사업 시설', shown === own && (own > 0 || !D.govs[0].exclude_note), `${shown}/${own}`);   // exclude_note 를 둔 지자체는 그런 시설이 있어야 한다
-  { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.length); const conf = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area).length);
+  { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.filter(el => getComputedStyle(el).display === 'none').length);   /* hidden 이 CSS 에 덮여 보이던 것(2026-12-03) — 실제로 안 보이는지 */ const conf = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area).length);
     ok('G13b 기관이 면적을 확인한 시설은 면적 칸 숨김·확인값 표시', hid === Math.min(hid, conf) && (conf === 0 || (hid > 0 && await pg.locator('#rf-focus .vbadge.ok').count() > 0)), `${hid}/${conf}`);
     const ob = pg.locator('#rf-focus [data-area-open]').first(); if (await ob.count()) await ob.click(); }
   const box = pg.locator('#rf-focus li > .rf-area:not([hidden])').first();   /* 과세기간별 시설의 '면적도 넣기(선택)' 칸(접힘)은 빼고 */

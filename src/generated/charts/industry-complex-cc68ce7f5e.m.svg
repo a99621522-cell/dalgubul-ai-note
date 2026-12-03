@@ -1,36 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 530" width="100%" role="img" aria-label="기계·금속 산단별 고용 인원. 성서산단 8,284명, 개별입지 4,378명, 산단 외 3,876명, 달성산단 2,821명, 성서5차산단 2,138명, 대구제3산단 1,436명, 달성2차산단 1,217명, 북구검단산단 1,023명, 대구국가산단 797명, 서대구산단 671명, 그 밖의 단지 1,259명" style="max-width:360px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 530" width="100%" role="img" aria-label="기계·금속 산단별 고용 인원. 성서산단 8,449명, 개별입지 4,378명, 산단 외 3,872명, 달성산단 2,821명, 성서5차산단 2,088명, 대구제3산단 1,484명, 달성2차산단 1,217명, 북구검단산단 1,052명, 대구국가산단 800명, 서대구산단 678명, 그 밖의 단지 1,259명" style="max-width:360px;height:auto;font-size:14px">
 <title>기계·금속 산단별 고용 인원</title>
 <text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 14개월</text>
 <text x="8" y="48.0" fill="#1a1a1a">성서산단</text>
 <rect x="8.0" y="54" width="290.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="304.0" y="68.0" fill="#1a1a1a">8,284명</text>
+<text x="304.0" y="68.0" fill="#1a1a1a">8,449명</text>
 <text x="8" y="92.0" fill="#1a1a1a">개별입지</text>
-<rect x="8.0" y="98" width="153.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="167.3" y="112.0" fill="#1a1a1a">4,378명</text>
+<rect x="8.0" y="98" width="150.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="164.3" y="112.0" fill="#1a1a1a">4,378명</text>
 <text x="8" y="136.0" fill="#1a1a1a">산단 외</text>
-<rect x="8.0" y="142" width="135.7" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="149.7" y="156.0" fill="#1a1a1a">3,876명</text>
+<rect x="8.0" y="142" width="132.9" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="146.9" y="156.0" fill="#1a1a1a">3,872명</text>
 <text x="8" y="180.0" fill="#1a1a1a">달성산단</text>
-<rect x="8.0" y="186" width="98.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="112.8" y="200.0" fill="#1a1a1a">2,821명</text>
+<rect x="8.0" y="186" width="96.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="110.8" y="200.0" fill="#1a1a1a">2,821명</text>
 <text x="8" y="224.0" fill="#1a1a1a">성서5차산단</text>
-<rect x="8.0" y="230" width="74.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="88.8" y="244.0" fill="#1a1a1a">2,138명</text>
+<rect x="8.0" y="230" width="71.7" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="85.7" y="244.0" fill="#1a1a1a">2,088명</text>
 <text x="8" y="268.0" fill="#1a1a1a">대구제3산단</text>
-<rect x="8.0" y="274" width="50.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="64.3" y="288.0" fill="#1a1a1a">1,436명</text>
+<rect x="8.0" y="274" width="50.9" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="64.9" y="288.0" fill="#1a1a1a">1,484명</text>
 <text x="8" y="312.0" fill="#1a1a1a">달성2차산단</text>
-<rect x="8.0" y="318" width="42.6" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="56.6" y="332.0" fill="#1a1a1a">1,217명</text>
+<rect x="8.0" y="318" width="41.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="55.8" y="332.0" fill="#1a1a1a">1,217명</text>
 <text x="8" y="356.0" fill="#1a1a1a">북구검단산단</text>
-<rect x="8.0" y="362" width="35.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="49.8" y="376.0" fill="#1a1a1a">1,023명</text>
+<rect x="8.0" y="362" width="36.1" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="50.1" y="376.0" fill="#1a1a1a">1,052명</text>
 <text x="8" y="400.0" fill="#1a1a1a">대구국가산단</text>
-<rect x="8.0" y="406" width="27.9" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="41.9" y="420.0" fill="#1a1a1a">797명</text>
+<rect x="8.0" y="406" width="27.5" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="41.5" y="420.0" fill="#1a1a1a">800명</text>
 <text x="8" y="444.0" fill="#1a1a1a">서대구산단</text>
-<rect x="8.0" y="450" width="23.5" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="37.5" y="464.0" fill="#1a1a1a">671명</text>
+<rect x="8.0" y="450" width="23.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="37.3" y="464.0" fill="#1a1a1a">678명</text>
 <text x="8" y="488.0" fill="#1a1a1a">그 밖의 단지</text>
-<rect x="8.0" y="494" width="44.1" height="18" fill="#767676" style="fill:var(--muted,#767676)"/>
-<text x="58.1" y="508.0" fill="#1a1a1a">1,259명</text></svg>
+<rect x="8.0" y="494" width="43.2" height="18" fill="#767676" style="fill:var(--muted,#767676)"/>
+<text x="57.2" y="508.0" fill="#1a1a1a">1,259명</text></svg>

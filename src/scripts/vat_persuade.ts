@@ -3,7 +3,7 @@
  *  3등급(매출 신고가 전제)·4등급(해석 다툼)은 먼저 밝히고 처리 방법(수정신고 비교·사전답변 질의 초안)을 붙인다.
  *  새 판정 규칙 없음 — 숫자는 신고서별 작업서(caseCorrDocs·caseBook)와 같은 계산. 사람 이름·전화·계좌 없음(빈칸). 판정은 참고이며 기관의 판단이 아니다. */
 import { fmt, penaltyCalc, inquiryText, lawText, type Data, type PersuadeQ } from './vat_rules';
-import { caseIssues, caseCorrDocs, caseBook, gapTypes, type CbIn, type Issue, type Grade, type Conf } from './vat_casebook';
+import { caseIssues, caseCorrDocs, caseBook, gapTypes, GAP, type CbIn, type Issue, type Grade, type Conf } from './vat_casebook';
 import { claimFormPdf, reasonDocPdf } from './vat_claimform';
 import { xlsxBlob, type Sheet } from './xlsx_write';
 import type { CorrDoc } from './vat_diag';
@@ -16,9 +16,11 @@ let FIRST = (g: Grade) => g <= 2;
 const setFirst = (_o: CbIn) => { FIRST = (g: Grade) => g <= 2; };
 export const CONF_KEY = 'vat-confirm-v1';
 /** 제출 전 확인 질문(화면 버튼) — 지금 등급에서 청구에 영향이 있는 사실만. 누르면 등급·청구액·10 답·00 할 일이 바뀐다(2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') */
-export type ConfItem = { id: string; q: string; opts: [string, string][]; v?: string };
+export type ConfItem = { id: string; q: string; opts: [string, string][]; v?: string; src?: string };
 export function confItems(D: Data, o: CbIn): ConfItem[] {
   const iss = caseIssues(D, o); const cf = o.conf ?? {}; const out: ConfItem[] = []; const seen = new Set<string>();
+  /* 매출 신고 여부는 올린 신고서 과세표준 명세로 먼저 읽는다 — 그 업종 매출이 어느 기간이든 있으면 '넣었음'을 미리 고름(2026-12-03 운영자 '자료 요구하지 말고'). 기간별 등급은 그대로 gapTypes 가 정한다 */
+  const docs = o.docs ?? []; const gapAll = docs.some(d => d.codes?.length) ? gapTypes(docs) : null; const gapKey = (t?: string) => t === 'use_permit' ? 'lease' : t;
   const facs = [...new Set(iss.map(i => i.fac))].filter(f => !f.startsWith('('));
   for (const f of facs) { const xs = iss.filter(i => i.fac === f); const type = xs[0]?.type; const c = cf.fac?.[f] ?? {};
     const open = xs.some(i => i.grade === 2) || xs.some(i => /관람석|강습료|사용료를 과세 매출로|매출이 없음/.test(i.why));
@@ -26,7 +28,7 @@ export function confItems(D: Data, o: CbIn): ConfItem[] {
     if (type === 'sports' && (xs.some(i => i.grade === 2) || xs.some(i => /관람석|강습료/.test(i.why)))) {
       out.push({ id: `seats|${f}`, q: `${f} — 관중이 경기를 보는 관람석이 있나요?`, opts: [['no', '없음'], ['yes', '있음']], v: c.seats });
       if (c.lessons !== 'split') out.push({ id: `lessons|${f}`, q: `${f} — 구가 직접 여는 강좌의 수강료를 시설 이용료와 따로 받나요?`, opts: [['no', '따로 받지 않음(조례상 부가세 포함 이용료)'], ['yes', '따로 받음']], v: c.lessons }); }
-    if (!seen.has(f)) { seen.add(f); out.push({ id: `sales|${f}`, q: `${f} — 이 시설 사용료를 지난 부가세 신고 때 매출로 넣었나요?`, opts: [['yes', '넣었음'], ['no', '안 넣었음']], v: c.sales }); } }
+    if (!seen.has(f)) { seen.add(f); const gk = gapKey(type); const auto = !c.sales && gapAll && gk && GAP[gk] && !gapAll.has(gk) ? 'yes' : undefined; out.push({ id: `sales|${f}`, q: `${f} — 이 시설 사용료를 지난 부가세 신고 때 매출로 넣었나요?`, opts: [['yes', '넣었음'], ['no', '안 넣었음']], v: c.sales ?? auto, src: auto ? `신고서 과세표준 명세에서 읽음(${GAP[gk!][1]})` : undefined }); } }
   if (iss.some(i => i.fac === '(신고서 숫자로 다시 계산)')) out.push({ id: 'apport', q: '같이 쓴 지출의 부가세를 나눌 때 매출 금액 비율로 나눴나요?(지난 신고서 뒤쪽 명세서의 3번 표)', opts: [['supply', '매출 금액 비율'], ['other', '다른 기준']], v: cf.apport });
   return out;
 }

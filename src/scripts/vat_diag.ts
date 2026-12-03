@@ -73,7 +73,7 @@ export function diagnose(x: DiagIn): Diag {
     if (gOk > 0) F.push({ key: 'taxable-as-exempt', title: '과세 시설 지출을 공제하지 않음', what: `과세 시설 지출 ${facTxt || `${fmt(x.ok.tax)}원`}의 매입세액은 전액 공제 대상인데, 신고 때 공제받은 매입세액 (18)은 ${fmt(D)}원뿐입니다. ${N !== null ? `공제받지 못할 매입세액 (17) ${fmt(N)}원${nd5 ? ` — 그중 '⑤ 면세사업등 관련' ${fmt(nd5)}원` : ''}에 들어간 것으로 보입니다.` : ''}${ndList && !nd5 ? ` (불공제 명세: ${ndList})` : ''}`,
       how: `경정청구서에서 이 시설 지출을 (17) 불공제에서 빼 (18) 공제로 옮깁니다 — 공제받지못할매입세액명세서의 '⑤ 면세사업등 관련' 금액을 그만큼 줄이고, 시설이 과세라는 근거(사용료 수입을 과세 매출로 신고한 사실·조례)와 지출이 그 시설 것이라는 증빙(계약서·검수조서·사업명)을 붙입니다.`,
       effect: gOk, effectNote: '덜 공제받은 몫을 과세 시설 전용·공통 공제 대상 비율로 나눈 어림', basis: [B('act', '제38조'), B('act', '제39조'), B('basic', '제45조의2')] });
-    if (gSp > 0) F.push({ key: 'no-apportion', title: '같이 쓴 지출을 안분하지 않음', what: `여러 시설·행정이 같이 쓴 지출 ${fmt(x.split.tax)}원(${x.split.n}건) 가운데 과세 몫 ${fmt(x.split.claim)}원(면세비율 ${x.er ?? '?'}%)을 공제하지 않은 것으로 보입니다.${x.doc && !x.doc.hasCommon ? ' 신고서에 공통매입세액 안분 계산(공제받지못할매입세액명세서 3번)이 없어 전액 불공제로 처리된 것으로 보입니다.' : ''}`,
+    if (gSp > 0) F.push({ key: 'no-apportion', title: '같이 쓴 지출을 안분하지 않음', what: `여러 시설·행정이 같이 쓴 지출 ${fmt(x.split.tax)}원(${x.split.n}건) 가운데 과세 몫 ${fmt(x.split.claim)}원(${x.er == null ? '신고서에서 면세비율을 읽지 못해 시설별 과세 몫으로 셈' : `면세비율 ${x.er}%`})을 공제하지 않은 것으로 보입니다.${x.doc && !x.doc.hasCommon ? ' 신고서에 공통매입세액 안분 계산(공제받지못할매입세액명세서 3번)이 없어 전액 불공제로 처리된 것으로 보입니다.' : ''}`,
       how: '공제받지못할매입세액명세서에 공통매입세액 안분 계산(공통매입세액 × 면세공급가액 ÷ 총공급가액 = 불공제)을 넣고, 나머지(과세 몫)를 (18) 공제로 옮깁니다. 확정신고면 6개월 전체 비율로 정산합니다.',
       effect: gSp, effectNote: '덜 공제받은 몫을 과세 시설 전용·공통 공제 대상 비율로 나눈 어림', basis: [B('act', '제40조'), B('decree', '제81조'), B('decree', '제82조')] });
   }
@@ -257,6 +257,8 @@ export const PLAIN: Record<string, { t: string; todo: string }> = {
   'list-short': { t: '신고서에 넣은 세금계산서보다 올린 목록이 적어요 — 목록을 더 받아야 해요', todo: '그 기간 매입 세금계산서 목록을 다시 받아 놓아 주세요.' },
 };
 const plain = (f: Finding) => PLAIN[f.key] ?? { t: f.title, todo: f.how };
+/** 할 일 문장 — 매입 목록으로 이미 가려낸 금액(sure)이면 목록을 또 받으라고 하지 않는다(2026-12-03 수성구 화면) */
+export const plainTodo = (f: Finding, sure: boolean) => f.key === 'taxable-as-exempt' && sure ? '「고친 신고서」 값을 홈택스 경정청구 화면에 옮겨 적으면 됩니다 — 돌려받을 세금계산서는 올린 지출 내역에서 이미 골랐습니다.' : (PLAIN[f.key]?.todo ?? f.how);
 export type CalcRow = { k: string; name: string; claim: string; days: number; f: Finding; kind: 'sure' | 'upto' | 'inlist' | 'none'; est: number | null };
 export function refundCalc(L: Diag[], estBy?: Map<string, number>) {
   const rows: CalcRow[] = []; let sure = 0, upto = 0, est = 0; const miss: string[] = [];
@@ -288,7 +290,7 @@ export function refundCalcHtml(D: Data, L: Diag[], estBy?: Map<string, number>, 
     <div class="actions no-print"><button type="button" class="btn" id="rf-calc-zip">경정청구 자료 내려받기(고친 신고서·근거·결재용 보고 — zip)</button></div>
     ${nextDocsHtml(R.rows)}
     <div class="scroll-x" tabindex="0" role="region" aria-label="돌려받을 돈 표"><table class="data-table rf-calc-t" data-stack="off"><thead><tr><th>기간</th><th>무엇이 문제인가</th><th>할 일</th><th>자세한 이유(검토자용)</th><th>돌려받을 돈</th></tr></thead><tbody>
-    ${R.rows.map(r => `<tr class="rf-calc-${r.kind}"><td data-label="기간">${dd(r)}</td><td data-label="무엇이 문제인가"><b>${esc(plain(r.f).t)}</b></td><td data-label="할 일">${esc(plain(r.f).todo)}${r.kind === 'sure' && L.find(d => d.k === r.k)?.corrected?.length ? ` <a href="#rf-dg-${esc(r.k)}" data-open-dg="${esc(r.k)}">고친 신고서 보기 ↓</a>` : ''}</td><td data-label="자세한 이유"><details class="rf-tech"><summary>${esc(r.f.title)}</summary><p>${esc(r.f.what)}</p><p>${esc(r.f.how)}</p>${r.f.basis.length ? `<p class="meta">근거: ${law(D, r.f.basis)}</p>` : ''}</details></td><td class="num" data-label="돌려받을 돈">${money(r)}</td></tr>`).join('')}
+    ${R.rows.map(r => `<tr class="rf-calc-${r.kind}"><td data-label="기간">${dd(r)}</td><td data-label="무엇이 문제인가"><b>${esc(plain(r.f).t)}</b></td><td data-label="할 일">${esc(plainTodo(r.f, r.kind === 'sure'))}${r.kind === 'sure' && L.find(d => d.k === r.k)?.corrected?.length ? ` <a href="#rf-dg-${esc(r.k)}" data-open-dg="${esc(r.k)}">고친 신고서 보기 ↓</a>` : ''}</td><td data-label="자세한 이유"><details class="rf-tech"><summary>${esc(r.f.title)}</summary><p>${esc(r.f.what)}</p><p>${esc(r.f.how)}</p>${r.f.basis.length ? `<p class="meta">근거: ${law(D, r.f.basis)}</p>` : ''}</details></td><td class="num" data-label="돌려받을 돈">${money(r)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="note">경정청구로 돌려받는 세금에는 국세환급가산금이 붙습니다(국세기본법 제52조). 돌려받은 돈은 바로 세입으로 처리합니다(2025년 대구광역시 정부합동감사 지적 사항).</p></section>`;
 }

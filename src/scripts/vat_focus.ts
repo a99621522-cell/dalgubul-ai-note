@@ -10,7 +10,7 @@ export type Stake = Map<string, { tax: number; est: number }>;
 
 const rx = (s: string) => { try { return new RegExp(s); } catch { return null; } };
 /** 과세 몫 표시 — 면적으로 정함 / 답함 / 조사 기본값(추정) / 없음 */
-function shareLabel(f: OrgFacility, U = '기관'): string {
+function shareLabel(D: Data, f: OrgFacility, U = '기관'): string {
   if (f.pmode) { const n = Object.values(f.psplit ?? {}).filter(v => v.tax + v.ex > 0).length; return `과세 몫 — 과세기간마다 그 기간 과세·면세 공급가액 비율(시행령 제81조 제1항) <span class="vbadge${n ? ' ok' : ''}">${n ? `${n}개 기간 입력` : '입력 전 — 청구하지 않음'}</span>`; }
   if (f.confirmed?.area && typeof f.share === 'number' && !f.answers?.area) {
     /* 기관이 확인해 준 면적('[날짜 구 확인]'·'[날짜 군 확인]')과 공개 자료(건축물대장·누리집·설계 면적)로 세션이 정한 면적을 가른다(운영자 2026-12-01 '자료 요구하지 말고') */
@@ -21,7 +21,7 @@ function shareLabel(f: OrgFacility, U = '기관'): string {
   }
   const a = f.answers?.area; if (a) return `과세 몫 ${Math.round((f.share ?? 0) * 1000) / 10}% — ${esc(a.label)}`;
   if (f.share === 0 && !Object.values(f.answers ?? {}).some(x => !x.auto)) return `과세 몫 — 과세로 쓰는 면적 비율(시행령 제81조 제4항) <span class="vbadge">면적 넣기 전 — 청구하지 않음</span>`;   /* 공개 자료로 면적을 셀 수 없는 시설은 어림 비율을 두지 않는다(운영자 2026-12-02 '퍼센트는 무슨 근거야?') */
-  if (typeof f.share !== 'number') return '과세 몫 지정 없음(시설 전체를 한 성격으로 봄)';
+  if (typeof f.share !== 'number') { const st = facilityStatus(D, f); return st === 'exempt' ? '면세·행정 — 공제하지 않음(나눌 필요 없음)' : st === 'taxable' ? '전액 과세 — 나눌 필요 없음' : '과세 몫 — 시설 전체를 한 성격으로 봄'; }
   const man = Object.values(f.answers ?? {}).some(x => !x.auto); const pct = Math.round(f.share * 1000) / 10;
   return man ? `과세 몫 ${pct}%(확인 질문 답)` : `과세 몫 ${pct}% <b class="rf-guess">추정</b> — 조사로 정한 기본값, 면적을 넣으면 바뀝니다`;
 }
@@ -44,8 +44,8 @@ export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boole
       const areaBox = (hid: boolean) => `<div class="rf-area" data-fid="${esc(f.id)}"${hid ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>`;
       const pmArea = f.pmode ? `<details class="vat-more"><summary>면적도 넣기(선택) <span class="meta">${f.answers?.area ? esc(f.answers.area.label) : '개관 전 공사·건물 관리비용'}</span></summary><p class="note">공급가액이 없는 과세기간(개관 전 건립 등)의 공사는 예정사용면적(시행령 제81조 제4항 단서), 청소·경비·시설관리처럼 면적으로 가를 수 있는 건물 관리비는 면적 비율(조심2014서3012)로 나눕니다. 넣지 않으면 그 몫은 청구하지 않습니다.</p>${areaBox(false)}</details>` : '';
       const needArea = typeof f.share === 'number' || (!f.sub && st !== 'exempt');   /* 전액 과세 전용·면세 구역처럼 나눌 일이 없는 시설은 면적 칸을 두지 않는다(운영자 2026-12-03 '건축물 대장에 나와 있지 않아?') */
-      const area = g.area && needArea ? `${conf ? `<button type="button" class="link-btn" data-area-open="${esc(f.id)}">면적 다시 넣기</button>` : ''}<div class="rf-area" data-fid="${esc(f.id)}"${conf ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>` : '';
-      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' || f.pmode ? `<br><span class="note">${shareLabel(f, U)}</span>` : ''}${f.entrust_plan ? `<br><span class="note"><span class="vbadge">위탁 예정</span> ${esc(f.entrust_plan)} — 지난 공제는 그대로, 무상 위탁이면 위탁 때 남은 가치만큼 간주공급(법 제10조) 가능 · 유상 위탁(사용료)이면 임대로 이어짐</span>` : ''}${f.pmode ? periodBox(f) + pmArea + recalcBox(recalc?.[f.id]) : area}</li>`;
+      const area = g.area && needArea ? `${conf ? ` <button type="button" class="link-btn" data-area-open="${esc(f.id)}">면적 다시 넣기</button>` : ''}<div class="rf-area" data-fid="${esc(f.id)}"${conf ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>` : '';
+      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' || f.pmode ? `<br><span class="note">${shareLabel(D, f, U)}</span>` : ''}${f.entrust_plan ? `<br><span class="note"><span class="vbadge">위탁 예정</span> ${esc(f.entrust_plan)} — 지난 공제는 그대로, 무상 위탁이면 위탁 때 남은 가치만큼 간주공급(법 제10조) 가능 · 유상 위탁(사용료)이면 임대로 이어짐</span>` : ''}${f.pmode ? periodBox(f) + pmArea + recalcBox(recalc?.[f.id]) : area}</li>`;
     }).join('');
     return `<li class="rf-focus-g"><p class="rf-focus-t"><b>${esc(g.title)}</b>${sum ? ` <span class="meta">${unit} 과세 몫 합 ${fmt(sum)}원</span>` : ''}</p>
       <p class="note">${esc(g.why)}</p>${g.todo ? `<p class="note"><b>할 일</b> ${esc(g.todo)}</p>` : ''}<ul class="rf-focus-f">${rows}</ul></li>`;

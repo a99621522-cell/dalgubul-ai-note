@@ -227,7 +227,7 @@ export function riskList(D: Data, o: CbIn, pl: Plan): Risk[] {
   const facs = new Map<string, string>(); for (const i of pl.issues) if (i.grade === 3 && i.type) facs.set(i.fac, i.type);
   const docs = o.docs ?? []; const ks = [...new Set(docs.map(d => `${d.year}-${d.half}`))].filter(k => docs.some(d => `${d.year}-${d.half}` === k && d.kind === '확정')).sort(); const out: Risk[] = [];
   for (const [fac, type] of facs) { const rev = o.revByFac?.[fac] ?? 0; if (!rev) continue; let sales = 0, pen = 0; const hit: string[] = [];
-    for (const k of ks) { if (!gapTypes(docs, k).has(type)) continue; const s = Math.round(rev / 2 / 11); sales += s; pen += penaltyCalc(D, { tax: s, due: finDue(k), payDate: o.today, kind: 'under' }).total; hit.push(k); }
+    for (const k of ks) { if (!gapTypes(docs, k).has(type === 'use_permit' ? 'lease' : type)) continue; const s = Math.round(rev / 2 / 11); sales += s; pen += penaltyCalc(D, { tax: s, due: finDue(k), payDate: o.today, kind: 'under' }).total; hit.push(k); }
     if (hit.length) out.push({ fac, rev, n: hit.length, first: hit[0], last: hit[hit.length - 1], sales, pen }); }
   return out.sort((a, b) => (b.sales + b.pen) - (a.sales + a.pen)); }
 function riskLines(D: Data, o: CbIn, pl: Plan): string[] {

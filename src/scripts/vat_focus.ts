@@ -49,8 +49,10 @@ export function facTaxLines(f: OrgFacility, x: LawExt | undefined, U = '기관')
 }
 /** 매출세액 어림 — ks(그 시설 사용료를 과세로 신고한 과세기간)가 있으면 그 기간만, 없으면 경정청구가 되는 과세기간 전부 */
 export function salesEst(sa: NonNullable<FacLaw['sales']>, nOpen: number): { head: string; body: string } {
-  const y = Math.round(sa.amt * 10 / 110); const n = sa.ks?.length ?? nOpen; const tot = Math.round(y * n / 2);
-  const per = sa.ks?.length ? `매출세액을 신고한 과세기간 ${sa.ks.map(k => `${k.slice(0, 4)}년 제${k.slice(5)}기`).join('·')}(${n}개)` : `경정청구가 되는 과세기간 ${n}개`;
+  /* ks 의 'YYYY-HP' = 그 과세기간 예정신고분(3개월)만 — 반 과세기간으로 센다 */
+  const y = Math.round(sa.amt * 10 / 110); const n = sa.ks?.length ? sa.ks.reduce((s, k) => s + (k.endsWith('P') ? 0.5 : 1), 0) : nOpen; const tot = Math.round(y * n / 2);
+  const kn = (k: string) => `${k.slice(0, 4)}년 제${k.slice(5, 6)}기${k.endsWith('P') ? ' 예정분' : ''}`;
+  const per = sa.ks?.length ? `매출세액을 신고한 과세기간 ${sa.ks.map(kn).join('·')}` : `경정청구가 되는 과세기간 ${n}개`;
   return { head: sa.ks?.length ? '면세로 고치면 돌려받을 매출세액 어림' : '국세청 답변대로(면세) 하면 돌려받을 매출세액 어림',
     body: `연 사용료 ${fmt(sa.amt)}원(${sa.basis}) × 10/110 = 1년 약 ${fmt(y)}원, ${per}이면 약 ${fmt(tot)}원. 세입예산으로 잡은 어림이고, 실제 금액은 그 과세기간 신고서 과세표준에 넣은 이 시설 사용료 금액 × 10/110 입니다.` };
 }
@@ -112,12 +114,12 @@ function periodBox(f: OrgFacility): string {
   return `<details class="vat-more rf-period" data-fid="${esc(f.id)}"><summary>과세기간별 공급가액 넣기 <span class="meta">세입 실적·대장, 천원</span></summary><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">과세 — ${esc(L.tax)}</th><th scope="col">면세 — ${esc(L.ex)}</th><th scope="col">과세 몫</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">비운 과세기간은 청구하지 않습니다. 돈을 받지 않은 사용(기관이 주최한 행사 등)은 넣지 않습니다.</p><button type="button" class="btn secondary" data-ps-go>이 값으로 다시 계산</button> <span class="note" data-ps-msg role="status"></span></details>`;
 }
 
-/** 재계산(시행령 제83조) — 취득 과세기간 비율로 공제한 공사·설비를, 뒤 과세기간 비율이 5%p 넘게 바뀐 기간마다 다시 셈. 청구 금액에 넣지 않고 보이기만 */
+/** 재계산(시행령 제83조) — 취득 과세기간 비율로 공제한 공사·설비를, 뒤 과세기간 비율이 5%p 이상 바뀐 기간마다 다시 셈. 청구 금액에 넣지 않고 보이기만 */
 function recalcBox(L?: { k: string; adj: number; s0: number; s1: number; n: number; desc: string }[]): string {
   if (!L?.length) return '';
   const by = new Map<string, number>(); for (const x of L) by.set(x.k, (by.get(x.k) ?? 0) + x.adj); const tot = [...by.values()].reduce((s, v) => s + v, 0);
   const rows = [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => `<tr><th scope="row">${esc(k.replace('-', '년 제'))}기</th><td class="num">${v >= 0 ? '+' : ''}${fmt(v)}</td><td>${v >= 0 ? '그 기간 추가 공제(경정청구)' : '그 기간 납부(가산할 매입세액)'}</td></tr>`).join('');
-  return `<details class="vat-more"><summary>재계산(시행령 제83조) ${by.size}개 기간 <span class="meta">합 ${tot >= 0 ? '+' : ''}${fmt(tot)}원 — 청구 금액에 넣지 않음</span></summary><p class="note">공사·설비는 취득한 과세기간 비율로 공제하고, 뒤 과세기간 비율이 마지막으로 정한 비율보다 5%p 넘게 바뀌면 매입세액 × (1 − 체감률 × 경과 과세기간 수) × 비율 증감만큼 다시 셉니다(건물·구축물 5%·20과세기간, 그 밖 25%·4과세기간). 늘면 그 기간 경정청구에 더하고, 줄면 그 기간 수정신고로 냅니다 — 세무서가 함께 보므로 아래 두 방향을 모두 적었습니다.</p><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">재계산 세액(원)</th><th scope="col">뜻</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+  return `<details class="vat-more"><summary>재계산(시행령 제83조) ${by.size}개 기간 <span class="meta">합 ${tot >= 0 ? '+' : ''}${fmt(tot)}원 — 청구 금액에 넣지 않음</span></summary><p class="note">공사·설비는 취득한 과세기간 비율로 공제하고, 뒤 과세기간 비율이 마지막으로 정한 비율보다 5%p 이상 바뀌면 매입세액 × (1 − 체감률 × 경과 과세기간 수) × 비율 증감만큼 다시 셉니다(건물·구축물 5%·20과세기간, 그 밖 25%·4과세기간). 늘면 그 기간 경정청구에 더하고, 줄면 그 기간 수정신고로 냅니다 — 세무서가 함께 보므로 아래 두 방향을 모두 적었습니다.</p><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">재계산 세액(원)</th><th scope="col">뜻</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 
 /** 면적 두 칸 → 과세 몫. 적용하면 저장하고 다시 계산(새로 읽기) */

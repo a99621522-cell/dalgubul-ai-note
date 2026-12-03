@@ -302,8 +302,10 @@ function init(D: Data) {
     L.push({ done: false, t: `홈택스에서 돌려받는 신청 내기${due ? ` — 가장 급한 기한 ${due.claim}` : ''}`, d: `돌려받는 신청은 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구 메뉴${due ? ` · 가장 급한 기한 ${due.name} ${due.claim}(D-${due.days})` : ''} — 신고서마다 한 건씩 돌려받는 신청을 내고 사유서와 근거 엑셀을 붙입니다. 예정신고분 기한도 그 기의 확정신고기한부터 5년입니다`, list: dues.length > 1 ? dues.map(d => `${esc(d.name)} — 기한 <b>${esc(d.claim)}</b> (D-${fmt(d.days)})`) : undefined });
     /* 면세로 고쳐 매출세액을 돌려받는 시설(예시 설정 law.sales.ks — 그 시설 사용료를 과세로 신고한 과세기간) */
     for (const f of org.facilities) { const law = facLaw(D, org, f); const ks = law?.sales?.ks ?? []; if (!law?.sales || !ks.length) continue;
-      const ex = (f.plabel?.ex ?? law.sales.basis).replace(/\(.*?\)/g, '').trim(); const filedK = new Set(b.filed.map(x => x.k)); const est = salesEst(law.sales, ks.length);
-      L.push({ done: false, t: `${sn(f.name)} ${ex} 매출세액 돌려받기`, d: `${ks.map(pName).join('·')} 신고서는 과세표준에서 ${ex} 금액을 빼는 경정청구도 함께 냅니다${ks.some(k => !filedK.has(k)) ? ' — 아직 확정신고 전인 과세기간은 확정신고 때 면세 수입금액으로 넣습니다' : ''}. ${est.head}: ${est.body}` }); }
+      const ex = (f.plabel?.ex ?? law.sales.basis).replace(/\(.*?\)/g, '').trim(); const est = salesEst(law.sales, ks.length);
+      const pre = ks.filter(k => k.endsWith('P')).map(k => k.slice(0, -1)), full = ks.filter(k => !k.endsWith('P'));   /* 'YYYY-HP' = 예정신고분만(확정신고에 다시 넣지 않는 금액 — 법 제49조 제1항 단서) */
+      const dueOf = (k: string) => { const [y, h] = k.split('-').map(Number); return h === 1 ? `${y}-07-25` : `${y + 1}-01-25`; };
+      L.push({ done: false, t: `${sn(f.name)} ${ex} 매출세액 돌려받기`, d: [full.length ? `${full.map(pName).join('·')} 신고서는 과세표준에서 ${ex} 금액을 빼는 경정청구도 함께 냅니다` : '', ...pre.map(k => `${pName(k)} 예정신고분은 확정신고에 다시 넣지 않는 금액이라 확정신고 때 뺄 수 없고, 확정신고기한(${dueOf(k)})이 지난 뒤 그 과세기간 경정청구로 바로잡습니다(부가가치세법 제49조 제1항 단서, 국세청 서면법규과-385) — 남은 달은 확정신고 때 처음부터 면세 수입금액으로`)].filter(Boolean).join('. ') + `. ${est.head}: ${est.body}` }); }
     L.push({ done: false, t: '돌려받으면 바로 세입 처리', d: '세입세출외현금으로 남겨 두지 않습니다(2025 대구광역시 정부합동감사 지적) — 보조사업 지출에서 돌려받은 몫은 보조금 정산에 넣습니다' });
     const todoL = L.filter(x => !x.done), doneL = L.filter(x => x.done);
     /* 알아 둘 것 — 청구하지 않는 몫·세무서가 볼 수 있는 위험(묶음 00·12 와 같은 어림)·법 설명이 있는 시설 */
@@ -314,7 +316,7 @@ function init(D: Data) {
     /* 다음 신고부터 — 지난 신고서가 매입세액을 모두 ② 업무무관으로 불공제했으면(실제 신고서 2026-12-03 수성구) */
     const allu = b.filed.some(x => (x.nd2 ?? 0) > 0 && (x.total ?? 0) > 0 && (x.nd2 ?? 0) >= 0.9 * (x.total ?? 0)); const next: string[] = [];
     if (allu) { next.push('과세로 신고하는 시설(체육시설·임대 등)의 공사·관리·운영비 매입세액은 \'② 사업과 직접 관련 없는 지출\'이 아니라 공제받는 매입세액 (18)로 신고합니다(부가가치세법 제38조)', '고유사무 지출의 불공제 사유는 \'⑤ 면세사업등 관련\'입니다(부가가치세법 제39조 제1항 제7호)'); }
-    if (org.facilities.some(f => typeof f.share === 'number' && f.share > 0 && f.share < 1 && (f.works || f.confirmed?.area))) next.push('면적 비율로 공제한 신축·조성 시설은 면적이 확정되는 과세기간 확정신고 때 정산하고, 면세비율이 5%p 넘게 바뀌면 재계산합니다(시행령 제82조·제83조)');
+    if (org.facilities.some(f => typeof f.share === 'number' && f.share > 0 && f.share < 1 && (f.works || f.confirmed?.area))) next.push('예정사용면적 비율로 공제한 신축 건물은 사용면적이 확정되는 과세기간 확정신고 때 정산하고(시행령 제82조), 그 뒤 면세 사용면적 비율이 취득(또는 마지막 재계산) 과세기간보다 5%p 이상 달라지면 재계산합니다(부가가치세법 제41조·시행령 제83조)');
     for (const f of org.facilities) { const law = facLaw(D, org, f); if (!law?.sales?.ks?.length) continue; const exn = `${sn(f.name)} ${(f.plabel?.ex ?? law.sales.basis).replace(/\(.*?\)/g, '').trim()}`; const c = exn.charCodeAt(exn.length - 1); next.push(`${esc(exn)}${c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '은' : '는'} 면세 수입금액으로 신고합니다`); }
     const go = (x: It) => x.go ? ` <a href="#${x.go}" class="link-btn rf-mt-go" data-mt-go="${x.go}">바로 가기</a>` : '';
     el.innerHTML = `<section class="rf-mytodo" aria-labelledby="rf-mytodo-h"><h3 id="rf-mytodo-h">${esc(who)} 담당자가 할 일 <span class="meta">남은 일 ${todoL.length}개 · 위에서부터 차례로</span></h3>

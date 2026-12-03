@@ -3,14 +3,14 @@
  *  (조성공사 본공사: 토지 조성 공종이 섞여 청구를 미룬 시설)에 공종별 금액이 들어오면 청구로 옮긴다. 새 판정 규칙 없음 — 나누는 기준은
  *  부가가치세법 제39조 제1항 제7호·시행령 제80조(토지 조성 불공제), 제39조 제1항 제7호·제10조 제1항(무료 구역 = 고유사무), 시행령 제81조 제4항(공통 = 면적 비율).
  *  공제 몫 = (유료 구장 전용 + (공통 + 옹벽*) × 유료 면적 비율) ÷ 직접공사비 — 간접비(일반관리비·이윤·보험료)는 직접공사비 비율대로라 비율에 영향 없음.
- *  *옹벽은 구 회계장부에 구축물로 올렸을 때만(조심2020전7790 / 조심2014부3273) — 기본은 넣지 않는다(돌려받을 금액을 적게 잡는 쪽).
+ *  *옹벽·석축·보강토는 넣지 않는다 — 경사지를 깎고 쌓아 만든 부지를 지키는 것은 토지 관련 매입세액(시행령 제80조, 부가46015-1970, 심사부가2013-0213: 구축물·감가상각 주장 기각). 부지 조성과 무관한 별도 구축물만 공제 여지(집행기준 — 토지와 구분되는 감가상각자산인 구축물) — wallOk 는 그런 경우를 위해 남김.
  *  결과는 이 브라우저 localStorage(vat-works-v1)에만 둔다 — 시설 이름 → 공종별 합계. */
 import type { Org, OrgFacility } from './vat_rules';
 
 export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'ovh' | 'skip';
 export type WLine = { label: string; cls: WCls; amt: number };
 export type Works = { src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[] };
-export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성)', free: '불공제(무료 구역·주차장·도로)', wall: '판단(옹벽 — 구축물이면 면적 비율)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
+export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성)', free: '불공제(무료 구역·주차장·도로)', wall: '불공제로 둠(옹벽·석축 — 부지를 지키는 것은 토지 관련)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
 const KEY = 'vat-works-v1';
 
 export const worksAll = (): Record<string, Works> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Works>; } catch { return {}; } };

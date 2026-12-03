@@ -194,11 +194,11 @@ export function filedChecks(D: Data, docs: FiledDocLite[], taxableFacs: string[]
       else o.findings.push({ key: 'settle-check', title: '확정신고 — 공통매입세액 정산 내역이 보이지 않음', what: `예정신고 때 공통매입세액 ${fmt(ec.tax)}원 가운데 ${fmt(ec.nd)}원을 불공제했는데, 확정신고 명세서에 정산 내역이 없습니다.`, how: '확정 신고서와 함께 낸 공제받지못할매입세액명세서 PDF 를 올리면 6개월 비율로 다시 계산합니다.', effect: null, effectNote: '명세서를 올리면 계산', basis: [{ law: 'decree', art: '제82조' }] }); }
     else if (fc && fc.total > 0) ratioOf.set(k, fc.exempt / fc.total);
   }
-  /* 감가상각자산 재계산(시행령 제83조): 면세비율이 직전 과세기간보다 5%p 넘게 바뀌었는데 재계산 내역이 없으면 */
-  const ks = [...ratioOf.keys()].sort();
-  for (let i = 1; i < ks.length; i++) { const [k0, k1] = [ks[i - 1], ks[i]]; const [y0, h0] = k0.split('-').map(Number), [y1, h1] = k1.split('-').map(Number); if (y1 * 2 + h1 - (y0 * 2 + h0) !== 1) continue;
-    const r0 = ratioOf.get(k0)!, r1 = ratioOf.get(k1)!; if (Math.abs(r1 - r0) < 0.05) continue; const f = [...(byK.get(k1) ?? [])].reverse().find(d => d.kind === '확정'); if (f?.nd?.recalc) continue;
-    const down = r1 < r0; out.get(k1)!.findings.push({ key: 'recalc', title: `확정신고 — 면세비율이 ${(r0 * 100).toFixed(1)}% → ${(r1 * 100).toFixed(1)}%로 바뀌었는데 재계산 내역이 없음`, what: `과세·면세에 같이 쓰는 건물·설비(감가상각자산)를 산 뒤 면세비율이 5%p 넘게 바뀌면 남은 기간 몫을 다시 셉니다(시행령 제83조). 이번에는 면세비율이 ${down ? '줄어 공제가 늘어나는' : '늘어 공제가 줄어드는'} 쪽입니다.`, how: down ? '지난 과세기간에 산 공통 건물·설비(취득가·매입세액·취득 시기)를 자산대장에서 찾아 재계산 내역(⑳×㉑×㉒)을 넣어 경정청구합니다 — 건물 체감률 5%, 그 밖 25%.' : '공제가 줄어드는 쪽이라 돌려받을 돈은 아니지만, 다음 신고에서 빠뜨리면 가산세가 붙을 수 있어 자산대장을 확인합니다.', effect: null, effectNote: down ? '자산대장(취득가·시기)을 올리면 계산' : '확인(돌려받을 돈 아님)', basis: [{ law: 'decree', art: '제83조' }] }); }
+  /* 감가상각자산 재계산(법 제41조·시행령 제83조): 취득 과세기간(그 뒤 재계산했으면 그 과세기간) 비율과 5%p 이상 차이 나면 재계산. 자산 취득 시기를 모르므로 올린 신고서의 첫 과세기간 비율을 기준으로 두고, 5%p 이상 바뀐 과세기간을 찾으면 그 비율을 새 기준으로 삼는다(재계산했다고 봄) */
+  const ks = [...ratioOf.keys()].sort(); let k0 = ks[0];
+  for (let i = 1; i < ks.length; i++) { const k1 = ks[i];
+    const r0 = ratioOf.get(k0)!, r1 = ratioOf.get(k1)!; if (Math.abs(r1 - r0) < 0.05) continue; const prevK = k0; k0 = k1; const f = [...(byK.get(k1) ?? [])].reverse().find(d => d.kind === '확정'); if (f?.nd?.recalc) continue; void prevK;
+    const down = r1 < r0; out.get(k1)!.findings.push({ key: 'recalc', title: `확정신고 — 면세비율이 ${(r0 * 100).toFixed(1)}% → ${(r1 * 100).toFixed(1)}%로 바뀌었는데 재계산 내역이 없음`, what: `과세·면세에 같이 쓰는 건물·설비(감가상각자산)를 산 과세기간(그 뒤 재계산했으면 그 과세기간)의 면세비율과 5%p 이상 차이 나면 남은 기간 몫을 다시 셉니다(부가가치세법 제41조·시행령 제83조). 이번에는 면세비율이 ${down ? '줄어 공제가 늘어나는' : '늘어 공제가 줄어드는'} 쪽입니다.`, how: down ? '지난 과세기간에 산 공통 건물·설비(취득가·매입세액·취득 시기)를 자산대장에서 찾아 재계산 내역(⑳×㉑×㉒)을 넣어 경정청구합니다 — 건물 체감률 5%, 그 밖 25%.' : '공제가 줄어드는 쪽이라 돌려받을 돈은 아니지만, 다음 신고에서 빠뜨리면 가산세가 붙을 수 있어 자산대장을 확인합니다.', effect: null, effectNote: down ? '자산대장(취득가·시기)을 올리면 계산' : '확인(돌려받을 돈 아님)', basis: [{ law: 'decree', art: '제83조' }] }); }
   return out;
 }
 /** 과세표준 명세 업종 글자 → 면세 시설 유형(지자체 직영이면 면세인 것만) */

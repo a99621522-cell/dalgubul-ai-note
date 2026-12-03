@@ -47,7 +47,7 @@ ${nextTodo(org, led, fil)}
     if (oi.yellow.length) L.push(`- 확인 필요(노랑) ${oi.yellow.length}건 ${fmt(oi.yellowTax)}원 — 받는 사람·용도·공급자 확인 뒤 다시 판정`);
     if (oi.noEvid.length) L.push(`- 근거 없는 전용 지출 ${oi.noEvid.length}건 — 계약·계량·검수 기록을 채우거나 공통으로`);
     if (miss.length) L.push(`- 기록 없는 시설·달 ${miss.length}: ${miss.slice(0, 5).join(', ')}${miss.length > 5 ? ` 외 ${miss.length - 5}` : ''} — 붙여넣거나 '지출 없음'으로 표시`);
-    if (assets.length) L.push(`- 공통 자산 ${assets.length}건(assets.csv) — 확정신고마다 면세비율이 취득 때보다 5%p 넘게 바뀌었는지 재계산 확인(시행령 제83조)`);
+    if (assets.length) L.push(`- 공통 자산 ${assets.length}건(assets.csv) — 확정신고마다 면세비율이 취득 때보다 5%p 이상 바뀌었는지 재계산 확인(시행령 제83조)`);
     const lastKey = Object.keys(fil).sort().pop(); if (lastKey && periodInfo(lastKey).kind === 'P') L.push(`- ${periodInfo(lastKey).name} 기록이 마지막 — 확정신고 때 6개월 전체 공급가액으로 정산`);
     if (L.length === 2) L.push('- 처리 안 된 것 없음 — 매달 붙여넣기만 이어 가면 됩니다');
     return L.join('\n');

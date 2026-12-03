@@ -252,7 +252,7 @@ function init(D: Data) {
     const ps = periods(); const res = $('rv-result')!;
     if (!st.rows.length) { rowDiags = []; cbRows = []; res.innerHTML = `<p class="callout info">아직 넣은 매입 목록이 없습니다. 홈택스 전자세금계산서 목록(매입) 엑셀 파일을 ③에 놓으세요(5년치 여러 파일을 한꺼번에).</p>`; const sb = $('rv-sup-box'); if (sb) sb.innerHTML = ''; $('rv-stat')!.textContent = ''; emit(null); return; }
     const outs = new Map<string, RowOut>(); for (const r of st.rows) outs.set(r.id, judgeRow(r));
-    /* 과세기간별 공급가액 비율 시설(pmode)의 공사·설비(감가상각자산)는 취득한 과세기간 비율로 공제하고 굳힌다. 뒤 과세기간 비율이 마지막으로 정한 비율보다 5%p 넘게 바뀌면
+    /* 과세기간별 공급가액 비율 시설(pmode)의 공사·설비(감가상각자산)는 취득한 과세기간 비율로 공제하고 굳힌다. 뒤 과세기간 비율이 마지막으로 정한 비율보다 5%p 이상 바뀌면
        재계산(시행령 제83조: 매입세액 × (1 − 체감률 × 경과 과세기간 수) × 비율 증감, 건물·구축물 5%·20과세기간, 그 밖 25%·4과세기간) — 늘면 그 기간 추가 공제, 줄면 납부.
        청구 금액에는 넣지 않고 '먼저 볼 곳'에 따로 보인다(운영자 2026-12-02 '스타디움은 지은지 오래 되었잖아' — 2001 준공 본 건물은 기간 밖, 최근 공사만) */
     const recalc: Record<string, { k: string; adj: number; s0: number; s1: number; n: number; desc: string }[]> = {}; const ord = (k: string) => { const [y, h] = k.split('-').map(Number); return y * 2 + h; };

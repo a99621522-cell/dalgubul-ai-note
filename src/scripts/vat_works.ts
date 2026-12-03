@@ -10,7 +10,7 @@ import type { Org, OrgFacility } from './vat_rules';
 export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'ovh' | 'skip';
 export type WLine = { label: string; cls: WCls; amt: number };
 export type Works = { src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[] };
-export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성)', free: '불공제(무료 구역·주차장·도로)', wall: '불공제로 둠(옹벽·석축 — 부지를 지키는 것은 토지 관련)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
+export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성)', free: '불공제(무료 구역·주차장·도로)', wall: '불공제로 둠(옹벽·석축 — 부지를 지키는 것은 토지 관련, 건물을 지키는 옹벽은 구축물로 공제한 심사례(심사부가2010-0206)도 있어 판단)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
 const KEY = 'vat-works-v1';
 
 export const worksAll = (): Record<string, Works> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Works>; } catch { return {}; } };

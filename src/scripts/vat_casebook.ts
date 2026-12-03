@@ -303,7 +303,7 @@ export function caseBook(D: Data, o: CbIn, pick?: (g: Grade) => boolean, lead: S
     if (pageOf(c) && !office) add(['경정청구서', `함께 받은 「경정청구서(국세청 서식)」 PDF ${pageOf(c)}쪽 — 숫자를 다 채워 두었습니다. 기관장 성명·서명, 전화, 환급 계좌, 날짜만 적으면 됩니다. 같은 쪽 번호의 「경정청구 사유서」 PDF 를 붙임으로 냅니다.`], 5);
     if (c.nextFin) add(['', `이 과세기간 확정신고(기한 ${legalDue(d.year, d.half, false)})가 아직이라 경정청구를 하지 않고, 확정신고서의 (13) 예정신고 누락분 칸(매입)에 이 ${fmt(g)}원을 넣어 공제받습니다. 아래 값은 그 계산 근거입니다(요약 합계에서는 뺐습니다).`], 5);
     add([]);
-    add(['1. 홈택스 경정청구 화면에 넣을 값 (일반과세자 신고서 칸)'], 3); add(['칸', '이름', '당초 금액', '당초 세액', '경정 후 금액', '경정 후 세액', '바뀌는 세액', '설명'], 1);
+    add(['1. 홈택스 경정청구 화면에 넣을 값 (일반과세자 신고서 칸 — 지금 서식 [별지 제21호서식] <개정 2026. 3. 20.> 번호, 2025-07-04 전 서식으로 낸 신고도 이 번호로 옮김)'], 3); add(['칸', '이름', '당초 금액', '당초 세액', '경정 후 금액', '경정 후 세액', '바뀌는 세액', '설명'], 1);
     const sales: [number, string][] = [[1, '세금계산서 발급분(과세 매출)'], [3, '신용카드·현금영수증 발행분'], [4, '기타(정규영수증 외 매출분)'], [9, '과세표준 및 매출세액 합계']];
     for (const [n, nm] of sales) if (d.cells[n]) add([`(${n})`, nm, amt(d, n), tax(d, n), amt(d, n), tax(d, n), 0, '매출은 바꾸지 않음']);
     const ga = c.left < 0 ? 0 : c.gainAmt; const sp = c.mode === 'corr' ? { cut: g, add: 0, addAmt: 0, cutAmt: ga } : splitGain(d, g, ga);
@@ -318,7 +318,7 @@ export function caseBook(D: Data, o: CbIn, pick?: (g: Grade) => boolean, lead: S
     if (c.mode === 'corr' && c.corr?.parts.length) { add([]); add(['2. 공제받지 못할 매입세액 명세서 — 공통매입세액 안분·정산 계산(당초 → 경정 후)'], 3); add(['항목', '', '', '', '당초', '경정 후', '차이', '설명'], 1);
       for (const p of c.corr.parts) for (const r of p.rows) add([`${p.sec}: ${r.label}`, '', null, null, r.before, r.after, r.before != null && r.after != null ? r.after - r.before : null, '부가가치세법 시행령 제81조 제1항 식(공통매입세액 × 면세공급가액 ÷ 총공급가액)으로 다시 계산']);
       add(['※ 당초 명세서가 공급가액 비율로 나눈 경우의 재계산입니다. 총공급가액에는 과세 공급가액((1)~(4))과 면세 공급가액을 모두 넣습니다.'], 4); }
-    else { add([]); add(['2. 공제받지 못할 매입세액 명세서 — 고칠 값'], 3); add(['사유', '', '당초 매수', '당초 공급가액', '당초 세액', '경정 후 세액', '바뀌는 세액', '설명'], 1);
+    else { add([]); add(['2. 공제받지 못할 매입세액 명세서 — 고칠 값 ([별지 제22호서식] <개정 2014.3.14> — 홈택스 출력본과 같은 판)'], 3); add(['사유', '', '당초 매수', '당초 공급가액', '당초 세액', '경정 후 세액', '바뀌는 세액', '설명'], 1);
     const RN = ['① 필요적 기재사항 누락 등', '② 사업과 직접 관련 없는 지출', '③ 비영업용 소형승용차', '④ 기업업무추진비 등', '⑤ 면세사업등 관련', '⑥ 토지의 자본적 지출', '⑦ 사업자등록 전 매입세액', '⑧ 금·구리 스크랩'];
     const rs = d.nd?.reasons ?? {}; const target = (rs[2]?.tax ?? 0) >= (rs[5]?.tax ?? 0) ? 2 : 5; let left = g;
     const cutN = c.rows.filter(r => r.claim).length; RN.forEach((nm, i) => { const n = i + 1, x = rs[n]; if (!x?.tax && n !== target) return; const cut = n === target ? Math.min(left, x?.tax ?? 0) : 0; if (n === target) left -= cut; add([nm, '', x?.n ?? null, x?.amt ?? null, x?.tax ?? 0, (x?.tax ?? 0) - cut, -cut, n === target && cut ? `과세 시설 몫을 이 사유에서 뺌 — 경정 후 ${x?.n != null && cutN && !sp.add ? `${x.n - cutN}매 · ` : ''}${x?.amt != null && sp.cutAmt != null ? `공급가액 ${fmt((x?.tax ?? 0) - cut <= 0 ? 0 : Math.max(0, x.amt - sp.cutAmt))}원` : '공급가액은 세금계산서 합으로'}${sp.add ? ` · 나머지 ${fmt(sp.add)}원은 당초 신고에 없던 세금계산서라 이 명세서가 아니라 (10)에 더함` : ''}(뺀 세금계산서는 붙임 「건별 근거」)` : '']); });

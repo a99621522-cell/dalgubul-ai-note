@@ -3,7 +3,7 @@
  *  금액은 이미 있는 값만 모은다: 매입 목록을 올렸으면 시설별 세액(facTax), 아니면 경정청구가 되는 과세기간의 나라장터 계약 세액 어림(참고).
  *  area 묶음은 '전체 면적 / 과세로 쓰는 면적' 두 칸으로 시설 과세 몫(share)을 정한다(시행령 제81조 제4항) — 새 판정 규칙 없음, share 는 질문 엔진이 쓰는 그 값.
  *  판정은 참고이며 기관의 판단이 아니다. */
-import { esc, fmt, setOrg, ymd, facilityStatus, STATUS_LABEL_SHORT, govUnit, claimPeriod, type Data, type Org, type OrgFacility } from './vat_rules';
+import { esc, fmt, setOrg, ymd, facilityStatus, STATUS_LABEL_SHORT, govUnit, claimPeriod, rulingsHtml, type Data, type Org, type OrgFacility, type FacLaw } from './vat_rules';
 
 type Focus = NonNullable<NonNullable<Data['govs']>[number]['focus']>[number];
 export type Stake = Map<string, { tax: number; est: number }>;
@@ -27,7 +27,45 @@ function shareLabel(D: Data, f: OrgFacility, U = '기관'): string {
 }
 
 type Recalc = Record<string, { k: string; adj: number; s0: number; s1: number; n: number; desc: string }[]>;
-export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boolean, recalc?: Recalc): string {
+export type FacInfo = Record<string, { n: number; tax: number; claim: number; ks: string[] }>;
+export type LawExt = { fac?: FacInfo; filed?: { k: string; nd2?: number | null; total?: number | null }[] };
+/** 예시 설정의 시설 법 설명(law) — 기관 이름·시설 이름으로 찾는다 */
+export function facLaw(D: Data, org: Org, f: OrgFacility): FacLaw | undefined { return (D.presets ?? []).find(p => p.org === org.org)?.facilities.find(x => x.name === f.name)?.law; }
+const pk = (k: string) => k.replace(/^(\d{4})-(\d)$/, '$1년 제$2기');
+/** 이 시설 매입세액(올린 매입 목록) — 몇 건·얼마, 당초 신고에서 어떻게 됐고 이번 청구에 얼마를 넣었나 */
+export function facTaxLines(f: OrgFacility, x: LawExt | undefined, U = '기관'): string[] {
+  const i = x?.fac?.[f.id]; if (!i || !i.n) return [`매입 목록(지출 내역)을 올리면 이 시설에 붙은 세금계산서 건수와 매입세액이 여기에 나옵니다.`];
+  const ks = [...i.ks].sort(); const L: string[] = [];
+  L.push(`이 시설에는 매입세액이 있습니다 — 경정청구가 되는 과세기간 ${ks.length}개(${pk(ks[0])}~${pk(ks[ks.length - 1])})에 세금계산서 ${fmt(i.n)}건, 매입세액 ${fmt(i.tax)}원이 이 시설 공사·관리·운영비로 붙었습니다.`);
+  const nd = ks.filter(k => (x?.filed ?? []).some(d => d.k === k && (d.nd2 ?? 0) > 0));
+  const fk = ks.filter(k => (x?.filed ?? []).some(d => d.k === k));
+  if (nd.length) L.push(`올린 신고서를 보면 이 가운데 ${nd.length}개 과세기간(${nd.map(pk).join(', ')})은 받은 세금계산서의 매입세액을 신고서 (10)·(16)에 신고했지만 '② 사업과 직접 관련 없는 지출'로 공제받지 못할 매입세액 (17)에 넣어 공제받지 않았습니다. 당초 신고에 넣지 않은 세금계산서는 매입처별 세금계산서합계표를 경정청구서와 함께 냅니다(부가가치세법 시행령 제74조 제2호, 가산세 없음).`);
+  else if (fk.length) L.push(`올린 신고서의 이 과세기간들에는 '② 사업과 직접 관련 없는 지출' 불공제가 없습니다 — 신고서 (10)·(17)과 이 시설 세금계산서를 맞춰 보세요.`);
+  else L.push(`그 과세기간 신고서를 올리면 당초 이 매입세액을 어떻게 신고했는지(공제·불공제)가 함께 나옵니다.`);
+  if (i.claim > 0) L.push(`이번 경정청구에서는 이 시설 매입세액 가운데 ${fmt(Math.round(i.claim))}원을 공제받는 매입세액 (18)으로 옮겨 신고합니다(부가가치세법 제38조, 국세기본법 제45조의2).`);
+  else if (f.pmode) L.push(`과세기간별 과세·면세 공급가액을 아래 칸에 넣기 전이라 아직 청구 금액에 넣지 않았습니다 — 넣은 과세기간만 그 비율로 공제받는 매입세액에 넣습니다(시행령 제81조 제1항).`);
+  else L.push(`지금 설정으로는 청구 금액에 넣지 않았습니다(면적·확인 질문 답에 따라 바뀝니다).`);
+  return L;
+}
+function lawBox(D: Data, org: Org, f: OrgFacility, x: LawExt | undefined, U: string, nOpen: number): string {
+  const law = facLaw(D, org, f); if (!law) return '';
+  const tl = facTaxLines(f, x, U).map(t => `<li>${esc(t)}</li>`).join('');
+  const it = law.items.map(a => `<li><b>${esc(a.t)}</b><br>${esc(a.b)}</li>`).join('');
+  const sl = law.sales ? (() => { const y = Math.round(law.sales.amt * 10 / 110); const tot = Math.round(y * nOpen / 2); return `<p class="note"><b>국세청 답변대로(면세) 하면 돌려받을 매출세액 어림</b> — 연 과세 사용료 ${fmt(law.sales.amt)}원(${esc(law.sales.basis)}) × 10/110 = 1년 약 ${fmt(y)}원, 경정청구가 되는 과세기간 ${nOpen}개면 약 ${fmt(tot)}원. 세입예산으로 잡은 어림이고, 실제 금액은 지난 신고서 과세표준 명세에 넣은 이 시설 사용료 금액 × 10/110 입니다.</p>`; })() : '';
+  return `<details class="vat-more rf-law" open><summary><strong>법 규정·국세청 회신 — 담당자께서 읽을 것</strong></summary><p class="note"><b>이 시설 매입세액</b></p><ul class="meta-list">${tl}</ul><ol class="meta-list">${it}</ol>${sl}${rulingsHtml(D, law.rulings, '국세청 회신·해석 원문 요지')}</details>`;
+}
+/** 내려받는 글 — 법 설명이 있는 시설마다 매입세액·법 규정·국세청 회신·매출세액 어림 */
+export function facLawText(D: Data, org: Org | null, ext?: LawExt): string {
+  if (!org) return ''; const nOpen = openPeriods().length; const out: string[] = [];
+  for (const f of org.facilities) { const law = facLaw(D, org, f); if (!law) continue;
+    out.push(`■ ${f.name}`, '', '[이 시설 매입세액]', ...facTaxLines(f, ext, govUnit(org.org)).map(t => `- ${t}`), '');
+    law.items.forEach((a, i) => out.push(`${i + 1}. ${a.t}`, `   ${a.b}`, ''));
+    if (law.sales) { const y = Math.round(law.sales.amt * 10 / 110); out.push(`[국세청 답변대로(면세) 하면 돌려받을 매출세액 어림] 연 과세 사용료 ${fmt(law.sales.amt)}원(${law.sales.basis}) × 10/110 = 1년 약 ${fmt(y)}원, 경정청구가 되는 과세기간 ${nOpen}개면 약 ${fmt(Math.round(y * nOpen / 2))}원 — 세입예산 어림, 실제는 지난 신고서 과세표준 명세의 이 시설 사용료 × 10/110.`, ''); }
+    const rl = (law.rulings ?? []).map(id => (D.rulings ?? []).find(r => r.id === id)).filter(Boolean) as NonNullable<Data['rulings']>;
+    if (rl.length) { out.push('[국세청 회신·해석 요지]'); rl.forEach(r => out.push(`- ${r.no} — ${r.title}: ${r.gist}`)); out.push(''); } }
+  return out.length ? [`시설별 법 규정·국세청 회신 — ${org.org} (판정은 참고이며 기관의 판단이 아닙니다)`, '', ...out].join('\n') : '';
+}
+export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boolean, recalc?: Recalc, ext?: LawExt): string {
   if (!org) return '';
   const tail = (n: string) => n.replace(/^대구광역시\s*/, ''); const gp = (D.govs ?? []).find(g => org.org === g.name) ?? (D.govs ?? []).find(g => tail(g.name) && org.org.endsWith(tail(g.name)));   /* '대구광역시'는 꼬리가 빈 글자라 모든 기관에 맞던 것(2026-11-24 수성구 화면에 대구시 묶음) */
   if (!gp?.focus?.length) return '';
@@ -45,7 +83,7 @@ export function focusHtml(D: Data, org: Org | null, stake: Stake, hasList: boole
       const pmArea = f.pmode ? `<details class="vat-more"><summary>면적도 넣기(선택) <span class="meta">${f.answers?.area ? esc(f.answers.area.label) : '개관 전 공사·건물 관리비용'}</span></summary><p class="note">공급가액이 없는 과세기간(개관 전 건립 등)의 공사는 예정사용면적(시행령 제81조 제4항 단서), 청소·경비·시설관리처럼 면적으로 가를 수 있는 건물 관리비는 면적 비율(조심2014서3012)로 나눕니다. 넣지 않으면 그 몫은 청구하지 않습니다.</p>${areaBox(false)}</details>` : '';
       const needArea = typeof f.share === 'number' || (!f.sub && st !== 'exempt');   /* 전액 과세 전용·면세 구역처럼 나눌 일이 없는 시설은 면적 칸을 두지 않는다(운영자 2026-12-03 '건축물 대장에 나와 있지 않아?') */
       const area = g.area && needArea ? `${conf ? ` <button type="button" class="link-btn" data-area-open="${esc(f.id)}">면적 다시 넣기</button>` : ''}<div class="rf-area" data-fid="${esc(f.id)}"${conf ? ' hidden' : ''}><label>전체 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tot aria-label="${esc(f.name)} 전체 면적(㎡)">㎡</label> <label>과세로 쓰는 면적 <input type="number" min="0" step="0.01" inputmode="decimal" data-area-tax aria-label="${esc(f.name)} 과세로 쓰는 면적(㎡)">㎡</label> <button type="button" class="btn secondary" data-area-go>이 면적으로</button><span class="note" data-area-msg role="status"></span></div>` : '';
-      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' || f.pmode ? `<br><span class="note">${shareLabel(D, f, U)}</span>` : ''}${f.entrust_plan ? `<br><span class="note"><span class="vbadge">위탁 예정</span> ${esc(f.entrust_plan)} — 지난 공제는 그대로, 무상 위탁이면 위탁 때 남은 가치만큼 간주공급(법 제10조) 가능 · 유상 위탁(사용료)이면 임대로 이어짐</span>` : ''}${f.pmode ? periodBox(f) + pmArea + recalcBox(recalc?.[f.id]) : area}</li>`;
+      return `<li><b>${esc(f.name)}</b> <span class="vbadge">${esc(STATUS_LABEL_SHORT[st] ?? st)}</span>${m ? ` <span class="meta">${unit} ${fmt(m)}원</span>` : ''}${g.area || typeof f.share === 'number' || f.pmode ? `<br><span class="note">${shareLabel(D, f, U)}</span>` : ''}${f.entrust_plan ? `<br><span class="note"><span class="vbadge">위탁 예정</span> ${esc(f.entrust_plan)} — 지난 공제는 그대로, 무상 위탁이면 위탁 때 남은 가치만큼 간주공급(법 제10조) 가능 · 유상 위탁(사용료)이면 임대로 이어짐</span>` : ''}${lawBox(D, org, f, ext, U, openPeriods().length)}${f.pmode ? periodBox(f) + pmArea + recalcBox(recalc?.[f.id]) : area}</li>`;
     }).join('');
     return `<li class="rf-focus-g"><p class="rf-focus-t"><b>${esc(g.title)}</b>${sum ? ` <span class="meta">${unit} 과세 몫 합 ${fmt(sum)}원</span>` : ''}</p>
       <p class="note">${esc(g.why)}</p>${g.todo ? `<p class="note"><b>할 일</b> ${esc(g.todo)}</p>` : ''}<ul class="rf-focus-f">${rows}</ul></li>`;

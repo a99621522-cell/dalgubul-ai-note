@@ -31,8 +31,11 @@ if ((D.govs?.[0]?.focus ?? []).length) {
   const g = await pg.$$eval('#rf-focus .rf-focus-g', els => els.length);
   ok('G11 먼저 볼 곳 묶음', g >= 2 && await pg.locator('#rf-focus').isVisible(), `${g}묶음`);
   const own = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.run === 'entrusted_own').length);
-  const shown = await pg.$$eval('#rf-focus details li', els => els.length);
+  const shown = await pg.$$eval('#rf-focus > details li', els => els.length);   // 시설 줄 안 「법 규정·국세청 회신」 상자는 빼고 '신고에 넣지 않는 곳' 목록만
   ok('G12 신고에 넣지 않는 곳 = 수탁기관 자기 사업 시설', shown === own && (own > 0 || !D.govs[0].exclude_note), `${shown}/${own}`);   // exclude_note 를 둔 지자체는 그런 시설이 있어야 한다
+  { const want = (D.presets ?? []).flatMap(p => p.facilities.filter(f => f.law)).length;   /* 예시 설정 law(법 규정·국세청 회신) → 시설 줄 아래 상자, 매입세액 줄 포함(2026-12-03) */
+    if (want) { const L = await pg.$$eval('#rf-focus .rf-law', els => els.map(e => e.textContent ?? ''));
+      ok('G21 시설별 법 규정·국세청 회신 상자 — 매입세액 줄·국세청 답변대로면 매출세액 환급', L.length >= 1 && L.every(t => /매입세액/.test(t) && /국세청/.test(t)) && L.some(t => /매출세액/.test(t)), `${L.length}/${want}`); } }
   { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.filter(el => getComputedStyle(el).display === 'none').length);   /* hidden 이 CSS 에 덮여 보이던 것(2026-12-03) — 실제로 안 보이는지 */ const conf = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area).length);
     ok('G13b 기관이 면적을 확인한 시설은 면적 칸 숨김·확인값 표시', hid === Math.min(hid, conf) && (conf === 0 || (hid > 0 && await pg.locator('#rf-focus .vbadge.ok').count() > 0)), `${hid}/${conf}`);
     const ob = pg.locator('#rf-focus [data-area-open]').first(); if (await ob.count()) await ob.click(); }

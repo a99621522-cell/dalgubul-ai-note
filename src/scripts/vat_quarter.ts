@@ -6,7 +6,7 @@
 import { fmt } from './vat_rules';
 import { corrReason, type CorrDoc } from './vat_diag';
 import type { QCase } from './vat_casebook';
-import { claimFormPdf, reasonDocPdf, attachList, type Kit } from './vat_claimform';
+import { claimFormPdf, reasonDocPdf, cellName, koDate, type Kit, type Att } from './vat_claimform';
 import { xlsxBlob } from './xlsx_write';
 type Cell = string | number | null | undefined;
 import type { FiledDoc } from './vat_unlock';
@@ -77,25 +77,29 @@ async function tablePdf(K: Kit, title: string, sub: string[], blocks: { h: strin
 
 async function filingPdf(K: Kit, it: QItem, org: string, reg: string): Promise<void> {
   const { c, q } = it; const R = filingRows(c, q?.d, q); const [y, h] = c.k.split('-').map(Number);
-  const r4 = (x: FRow) => [`(${x.n}) ${x.label}`, won(x.a0), won(x.t0), won(x.a1), won(x.t1)];
-  return tablePdf(K, '경정 전·후 과세표준 및 세액 — 신고서 칸별', [`경정청구서에 적어야 하는 경정 전·후의 과세표준 및 세액(국세기본법 시행령 제25조의3 제1항 제2·3호)을 일반과세자 부가가치세 ${c.kind}신고서(부가가치세법 시행규칙 별지 제21호서식)의 칸 번호대로 나란히 적었습니다.`, `사업자: ${org} · 사업자등록번호 ${bizno(c.reg || reg)} · 과세기간 ${y}년 제${h}기 · 신고 구분 ${c.kind} · 당초 신고서 파일 ${c.file}`],
+  const old = !!c.old; const r4 = (x: FRow) => [old && x.n === 14 ? `(14) ${x.label} [당시 서식에는 칸 없음 — (14) 그 밖의 공제매입세액에 포함]` : cellName(x.n, x.label, old), won(x.a0), won(x.t0), won(x.a1), won(x.t1)];
+  return tablePdf(K, '경정 전·후 과세표준 및 세액 — 신고서 칸별', [`경정청구서에 적어야 하는 경정 전·후의 과세표준 및 세액(국세기본법 시행령 제25조의3 제1항 제2·3호)을 일반과세자 부가가치세 ${c.kind}신고서(부가가치세법 시행규칙 별지 제21호서식)의 칸 번호대로 나란히 적었습니다.`, `사업자: ${org} · 사업자등록번호 ${bizno(c.reg || reg)} · 과세기간 ${y}년 제${h}기 · 신고 구분 ${c.kind} · 당초 신고서 파일 ${c.file}`, ...(old ? ['이 신고는 2025-07-04 전 서식으로 냈습니다 — 매입 쪽 칸 번호가 지금 서식보다 하나 앞입니다(당시 (15) 합계·(16) 공제받지 못할 매입세액·(17) 차감계). 홈택스 화면이 당시 번호로 보이면 [당시 서식] 번호를 따르세요. 매출 (1)~(9)는 같습니다.'] : [])],
     [{ h: '과세표준 및 매출세액', head: ['칸', '당초 금액', '당초 세액', '경정 후 금액', '경정 후 세액'], widths: [64, 29, 29, 29, 29], rows: R.sales.map(r4), bold: [8] },
      { h: '매입세액', head: ['칸', '당초 금액', '당초 세액', '경정 후 금액', '경정 후 세액'], widths: [64, 29, 29, 29, 29], rows: R.buys.map(r4), bold: [6, 8] },
-     { h: '납부(환급)세액', head: ['항목', '당초', '경정 후'], widths: [92, 44, 44], rows: [['납부(환급)세액 = 매출세액 (9) − 매입세액 (18)', won(R.pay0), won(R.pay1)], ...(R.pen != null ? [['가산세액 계', won(R.pen), won(R.pen)]] : []), ...(R.due0 != null ? [['차감·가감하여 납부할 세액(환급받을 세액)', won(R.due0), won(R.due1)]] : []), ['돌려받을 세액(차이)', '', won(c.delta)]], bold: [1 + (R.pen != null ? 1 : 0) + (R.due0 != null ? 1 : 0)] }],
-    ['매출 쪽 칸과 가산세는 당초 신고 그대로입니다. 경정 후 금액(공급가액) 칸이 비어 있으면 매입 목록의 공급가액으로 채우세요 — 세액은 이 표대로입니다.', '홈택스 경정청구 화면은 당초 신고 내용을 불러온 뒤 고칠 칸만 바꿉니다(00 제출 안내). 판정은 참고이며 기관의 판단이 아닙니다.']);
+     { h: '납부(환급)세액', head: ['항목', '당초', '경정 후'], widths: [92, 44, 44], rows: [[`납부(환급)세액 = 매출세액 (9) − 매입세액 (18)${old ? ' [당시 서식 (17)]' : ''}`, won(R.pay0), won(R.pay1)], ...(R.pen != null ? [['가산세액 계', won(R.pen), won(R.pen)]] : []), ...(R.due0 != null ? [['차감·가감하여 납부할 세액(환급받을 세액)', won(R.due0), won(R.due1)]] : []), ['돌려받을 세액(차이)', '', won(c.delta)]], bold: [1 + (R.pen != null ? 1 : 0) + (R.due0 != null ? 1 : 0)] }],
+    ['매출 쪽 칸과 가산세는 당초 신고 그대로입니다. 경정 후 금액(공급가액) 칸이 비어 있으면 매입 목록의 공급가액으로 채우세요 — 세액은 이 표대로입니다.', ...((q?.split.add ?? 0) > 0 ? ['(10)에 더하는 몫과 (17)에서 빼는 몫의 나눔은 "근거 세금계산서 가운데 당초 신고에 넣은 것이 먼저 불공제에 들어갔다"고 본 것입니다. 홈택스 매입 전자세금계산서 목록·당초 합계표와 대조해 당초 신고에 없던 건이 더 많으면 (10)을 더 늘리고 (17)을 덜 줄이세요 — 어느 쪽이든 (18)과 돌려받을 세액은 같습니다.'] : []), '홈택스 경정청구 화면은 당초 신고 내용을 불러온 뒤 고칠 칸만 바꿉니다(00 제출 안내). 판정은 참고이며 기관의 판단이 아닙니다.']);
 }
 
 /* ── 03 공제받지 못할 매입세액 명세서(별지 제22호서식) ── */
 const ND: [number, string][] = [[1, '① 필요적 기재사항 누락 등'], [2, '② 사업과 직접 관련 없는 지출'], [3, '③ 개별소비세법 제1조 제2항 제3호에 따른 자동차 구입·유지 및 임차'], [4, '④ 기업업무추진비 및 이와 유사한 비용 관련'], [5, '⑤ 면세사업등 관련'], [6, '⑥ 토지의 자본적 지출 관련'], [7, '⑦ 사업자등록 전 매입세액'], [8, '⑧ 금·구리 스크랩 거래계좌 미사용 관련 매입세액']];
-export function ndRows(c: CorrDoc, d?: FiledDoc): { n: number; label: string; a0: number | null; t0: number | null; t1: number | null }[] {
+export function ndRows(c: CorrDoc, d?: FiledDoc, cutAmt?: number | null): { n: number; label: string; a0: number | null; t0: number | null; a1: number | null; t1: number | null }[] {
   const after = new Map<number, number | null>(); for (const p of c.parts) for (const r of p.rows) { const m = r.label.match(/^([①-⑧])/); if (m) after.set('①②③④⑤⑥⑦⑧'.indexOf(m[1]) + 1, r.after); }
-  return ND.map(([n, label]) => { const x = d?.nd?.reasons[n]; const t0 = x?.tax ?? null; return { n, label, a0: x?.amt ?? null, t0, t1: after.has(n) ? after.get(n)! : t0 }; });
+  const R = ND.map(([n, label]) => { const x = d?.nd?.reasons[n]; const t0 = x?.tax ?? null; return { n, label, a0: x?.amt ?? null, t0, a1: x?.amt ?? null as number | null, t1: after.has(n) ? after.get(n)! : t0 }; });
+  /* 경정 후 공급가액 — 줄어든 세액만큼 (17)에서 뺀 공급가액(02 신고서 칸의 (17) 경정 후 금액과 같은 값)을 사유별 세액 감소에 비례해 나눔. 모르면 빈칸 */
+  const dn = R.map(r => r.t0 != null && r.t1 != null ? r.t0 - r.t1 : 0); const D = dn.reduce((a, b) => a + b, 0);
+  R.forEach((r, i) => { if (!dn[i]) return; r.a1 = r.a0 != null && cutAmt != null && D > 0 ? r.a0 - Math.round(cutAmt * dn[i] / D) : null; });
+  return R;
 }
 function hasNd(it: QItem): boolean { return !!it.q?.d.nd || it.c.parts.length > 0; }
 async function ndPdf(K: Kit, it: QItem, org: string, reg: string): Promise<void> {
   const { c, q } = it; const d = q?.d; if (!hasNd(it)) return; const [y, h] = c.k.split('-').map(Number);
-  const R = ndRows(c, d); const sum = (k: 't0' | 't1') => R.some(r => r[k] != null) ? R.reduce((s, r) => s + (r[k] ?? 0), 0) : null;
-  const blocks = [{ h: '2. 공제받지 못할 매입세액 명세(사유별)', head: ['불공제 사유', '당초 공급가액', '당초 매입세액', '경정 후 매입세액'], widths: [86, 30, 32, 32], rows: [...R.map(r => [r.label, won(r.a0), won(r.t0), won(r.t1)]), ['⑨ 합계 → 신고서 (17)', '', won(sum('t0')), won(sum('t1'))]], bold: [8] }];
+  const R = ndRows(c, d, q?.split.cutAmt ?? null); const sum = (k: 'a0' | 'a1' | 't0' | 't1') => R.some(r => r[k] != null) ? R.reduce((s, r) => s + (r[k] ?? 0), 0) : null;
+  const blocks = [{ h: '2. 공제받지 못할 매입세액 명세(사유별)', head: ['불공제 사유', '당초 공급가액', '당초 매입세액', '경정 후 공급가액', '경정 후 매입세액'], widths: [70, 28, 27, 28, 27], rows: [...R.map(r => [r.label, won(r.a0), won(r.t0), won(r.a1), won(r.t1)]), [`⑨ 합계 → 신고서 (17)${c.old ? ' [당시 서식 (16)]' : ''}`, won(sum('a0')), won(sum('t0')), R.every(r => r.a0 == null || r.a1 != null) ? won(sum('a1')) : '', won(sum('t1'))]], bold: [8] }];
   const extra = c.parts.filter(p => p.rows.some(r => !/^[①-⑧]/.test(r.label)));
   if (extra.length) blocks.push({ h: '3~5. 공통매입세액 안분·정산·재계산(고친 줄)', head: ['구분 — 항목', '당초', '경정 후'], widths: [100, 40, 40], rows: extra.flatMap(p => p.rows.filter(r => !/^[①-⑧]/.test(r.label)).map(r => [`${p.sec} — ${r.label}`, won(r.before), won(r.after)])), bold: [] });
   if (d?.nd?.common && [d.nd.common.sup, d.nd.common.tax, d.nd.common.nd].some(v => v)) { const m = d.nd.common; blocks.push({ h: '3. 공통매입세액 안분 계산(당초 신고서에서 읽은 값)', head: ['⑩ 공통매입 공급가액', '⑪ 세액', '⑫ 총공급가액 등', '⑬ 면세공급가액 등', '⑭ 불공제 매입세액'], widths: [36, 36, 36, 36, 36], rows: [[won(m.sup), won(m.tax), won(m.total), won(m.exempt), won(m.nd)]], bold: [] }); }
@@ -136,21 +140,29 @@ function rowsXlsx(it: QItem): Blob | null {
   return xlsxBlob([{ name: '세금계산서별 근거', rows: R, widths: [11, 26, 11, 26, 14, 44, 14, 12, 30, 26, 14] }]);
 }
 
+/* ── 첨부서류 칸·사유서 붙임 — 이 폴더에 실제로 든 것으로(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료) ── */
+function qAttach(it: QItem, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean }): Att {
+  const list = ['당초 신고서 사본(홈택스 신고내역 출력)', '경정 전·후 과세표준 및 세액 — 신고서 칸별(이 파일 02)', ...(has.nd ? ['공제받지 못할 매입세액 명세서 경정 후(이 파일 03)'] : []),
+    ...(has.list ? [has.added ? '매입처별 세금계산서합계표 — 당초 신고에 넣지 않았던 세금계산서분(이 파일 04 밑자료로 작성)' : '고친 매입세액의 근거 세금계산서 목록(이 파일 04)'] : []), ...(has.xlsx ? ['세금계산서별 근거(엑셀 06)'] : []),
+    ...(/시설/.test(corrReason(it.c)) ? ['그 시설의 과세 근거(조례 요금표·사용료 세입 내역·과세 매출 신고 내역)'] : [])];
+  return { list, form: `결정(경정)청구 사유 증명자료 — ${list.map(x => x.replace(/\(이 파일 (\d\d)\)/, '($1)').replace(/\(엑셀 06\)/, '(06)')).join(', ')}` };
+}
+
 /* ── 00 제출 안내 ── */
-function guide(it: QItem, org: string, reg: string, today: string, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean }, pages: string[]): string {
-  const { c, q } = it; const [y, h] = c.k.split('-').map(Number); const pre = /예정/.test(c.kind); const cd = claimDue(y, h); const left = days(cd, today);
-  const att = attachList(c);
-  return [`${it.label} 경정청구 서류 — ${org} (${today} 작성)`, '', `돌려받을 세액: ${fmt(c.delta)}원`, `법정신고기한: ${legalDue(y, h, pre)} · 경정청구 기한: ${cd}${left >= 0 ? ` (D-${left})` : ' (지남)'}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385)' : ''}`, `사업자등록번호: ${bizno(c.reg || reg)} · 당초 신고서 파일: ${c.file}`, '',
+function guide(it: QItem, org: string, reg: string, today: string, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean }, pages: string[], att: Att): string {
+  const { c, q } = it; void q; const [y, h] = c.k.split('-').map(Number); const pre = /예정/.test(c.kind); const cd = claimDue(y, h); const left = days(cd, today);
+  return [`${it.label} 경정청구 서류 — ${org} (${today} 작성)`, '', `돌려받을 세액: ${fmt(c.delta)}원`, `법정신고기한: ${koDate(legalDue(y, h, pre))} · 경정청구 기한: ${koDate(cd)}${left >= 0 ? ` (D-${left})` : ' (지남)'}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385)' : ''}`, `사업자등록번호: ${bizno(c.reg || reg)} · 당초 신고서 파일: ${c.file}`, '',
     '■ 이 폴더의 파일', '  01-05_경정청구_제출서류.pdf — 아래 01~05 를 한 파일로(쪽: ' + pages.join(' · ') + ')', '  01 경정청구서(국세기본법 시행규칙 별지 제16호의2서식) — 숫자를 채웠습니다. 서식의 첨부서류 칸은 「결정(경정)청구 사유 증명자료」 — 02~06 이 그 자료입니다. 서면으로 내면 서명(직인)만 하세요.', '  02 경정 전·후 과세표준 및 세액(신고서 별지 제21호서식 칸 번호대로) — 경정청구서에 적어야 하는 값(국세기본법 시행령 제25조의3 제1항 제2·3호), 홈택스 경정청구 화면에서 바꿀 칸',
     ...(has.nd ? ['  03 공제받지 못할 매입세액 명세서 경정 후(별지 제22호서식) — 불공제 사유에서 뺀 값'] : []),
     ...(has.list ? [`  04 매입처별 세금계산서합계표 밑자료(별지 제39호(1)서식) — ${has.added ? '신고에 넣지 않았던 세금계산서가 있어 경정청구서와 함께 냅니다(부가가치세법 시행령 제74조 제2호)' : '세금계산서는 당초 신고에 들어 있어 근거 목록으로만'}`] : []),
     '  05 경정청구 사유서 — 청구 이유·고친 칸·근거 법령·붙임 목록(홈택스 「증빙서류 첨부」에 올림)', ...(has.xlsx ? ['  06 세금계산서별 근거(엑셀) — 건마다 시설·판정·공제로 옮기는 세액'] : []), '',
+    ...(c.old ? ['■ 칸 번호 주의', '  이 신고는 2025-07-04 전 서식으로 냈습니다 — 매입 쪽 칸 번호가 지금 서식보다 하나 앞입니다(당시 (15) 합계·(16) 공제받지 못할 매입세액·(17) 차감계). 02 의 [당시 서식] 번호를 보세요.', ''] : []),
     '■ 홈택스로 낼 때(전자 제출)', '  홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름·순서는 홈택스 개편에 따라 다를 수 있음 — 막히면 국세상담센터 126)',
     ...[`${y}년 제${h}기 ${c.kind}신고 당초 내용을 불러옵니다`, '02 의 경정 후 값대로 칸을 고칩니다', ...(has.nd ? ['공제받지 못할 매입세액 명세서를 03 대로 고칩니다'] : []), ...(has.added ? ['매입처별 세금계산서합계표를 04 대로 작성합니다(신고에 넣지 않았던 세금계산서만)'] : []),
       '경정청구 이유를 고르고 05 사유서의 「1. 청구 이유」 문장을 붙여 넣습니다', `「증빙서류 첨부」에 01-05_경정청구_제출서류.pdf${has.xlsx ? '와 06 엑셀' : ''}을 올립니다`, '환급 계좌를 고르고 제출합니다'].map((t, i) => `  ${'①②③④⑤⑥⑦⑧⑨'[i]} ${t}`),
     '  홈택스로 내면 01 경정청구서는 화면이 대신하므로 따로 내지 않아도 됩니다(결재·보관용).', '',
     '■ 서면(세무서 방문·우편)으로 낼 때', `  01-05_경정청구_제출서류.pdf 를 인쇄해 1쪽 경정청구서에 서명(직인)하고${has.xlsx ? ' 06 엑셀(출력)과 함께' : ''} 관할 세무서${c.office ? `(${c.office})` : ''} 부가가치세과에 냅니다. 처리기간은 2개월입니다(국세기본법 제45조의2 제3항).`, '',
-    '■ 붙일 서류 점검(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료)', ...att.filter(x => !(has.added && /세금계산서합계표/.test(x))).map(x => `  [ ] ${x}`), ...(has.added ? ['  [ ] 매입처별 세금계산서합계표 — 신고에 넣지 않았던 세금계산서분을 경정청구서와 함께 내면 공제되고 합계표 가산세는 없음(부가가치세법 시행령 제74조 제2호, 같은 법 제60조 제7항 제2호 단서·시행령 제108조 제6항)'] : []), '  [ ] 세금계산서 사본 또는 홈택스 매입 전자세금계산서 목록(공급받는자 번호가 우리 사업자등록번호인지)', '  [ ] 그 시설 공사·용역의 계약서·준공(기성)검사조서 — 세무서가 시설 귀속을 물을 때', '',
+    '■ 붙일 서류 점검(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료)', ...att.list.map(x => `  [ ] ${x}${has.added && /세금계산서합계표/.test(x) ? ' — 경정청구서와 함께 내면 공제되고 합계표 가산세는 없음(부가가치세법 시행령 제74조 제2호, 같은 법 제60조 제7항 제2호 단서·시행령 제108조 제6항)' : ''}`), '  [ ] 세금계산서 사본 또는 홈택스 매입 전자세금계산서 목록(공급받는자 번호가 우리 사업자등록번호인지)', '  [ ] 그 시설 공사·용역의 계약서·준공(기성)검사조서 — 세무서가 시설 귀속을 물을 때', '',
     '■ 이유(사유서 1번과 같음)', `  ${corrReason(c)}`, '', '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다. 돌려받은 세액은 세외수입으로 세입 처리합니다.'].join('\r\n');
 }
 
@@ -159,13 +171,14 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
   const one = new Map([[it.key, [it.c]]]); const P = (n: string) => `${it.folder}/${n}`; const out: QFile[] = [];
   const K = await import('./pdf').then(m => m.pdfKit()); K.doc.setTitle(`부가가치세 경정청구 제출 서류 — ${org} ${it.label}`);
   const pages: string[] = []; const mark = (t: string) => { pages.push(`${K.doc.getPageCount() + 1}쪽 ${t}`); };
-  mark('01 경정청구서(국세기본법 시행규칙 별지 제16호의2서식)'); await claimFormPdf(one, org, reg, true, K);
+  const nd = hasNd(it), hasList = bySup(it.q).length > 0, added = (it.q?.split.add ?? 0) > 0, xlB = rowsXlsx(it); const att = qAttach(it, { nd, list: hasList, added, xlsx: !!xlB });
+  mark('01 경정청구서(국세기본법 시행규칙 별지 제16호의2서식)'); await claimFormPdf(one, org, reg, true, K, att);
   mark('02 경정 전·후 과세표준 및 세액(신고서 칸별)'); await filingPdf(K, it, org, reg);
-  const nd = hasNd(it); if (nd) { mark('03 공제받지 못할 매입세액 명세서 경정 후(별지 제22호서식)'); await ndPdf(K, it, org, reg); }
+  if (nd) { mark('03 공제받지 못할 매입세액 명세서 경정 후(별지 제22호서식)'); await ndPdf(K, it, org, reg); }
   const at = K.doc.getPageCount(); const ls = await listPdf(K, it, org, reg); if (ls) pages.push(`${at + 1}쪽 04 매입처별 세금계산서합계표 밑자료(별지 제39호(1)서식)`);
-  mark('05 경정청구 사유서(붙임)'); await reasonDocPdf(one, org, reg, true, K);
-  const xl = await bin(rowsXlsx(it));
-  out.push({ name: P('00_제출_안내.txt'), data: guide(it, org, reg, today, { nd, list: !!ls, added: (it.q?.split.add ?? 0) > 0, xlsx: !!xl }, pages) });
+  mark('05 경정청구 사유서(붙임)'); await reasonDocPdf(one, org, reg, true, K, att);
+  const xl = await bin(xlB);
+  out.push({ name: P('00_제출_안내.txt'), data: guide(it, org, reg, today, { nd, list: !!ls, added, xlsx: !!xl }, pages, att) });
   { const b = await bin(await K.save()); if (b) out.push({ name: P('01-05_경정청구_제출서류.pdf'), data: b }); }
   if (ls) out.push({ name: P('04_매입처별_세금계산서합계표_밑자료.csv'), data: ls });
   if (xl) out.push({ name: P('06_세금계산서별_근거.xlsx'), data: xl });

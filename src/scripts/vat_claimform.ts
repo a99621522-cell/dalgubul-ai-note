@@ -7,6 +7,15 @@ import { esc, fmt } from './vat_rules';
 import { corrReason, type CorrDoc } from './vat_diag';
 
 const won = (v: number | null | undefined) => v == null ? '' : v < 0 ? `△${fmt(-v)}` : fmt(v);
+/** '2023-01-19' → '2023. 1. 19.' (서식 날짜 꼴) */
+export const koDate = (d: string) => { const m = d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); return m ? `${m[1]}. ${Number(m[2])}. ${Number(m[3])}.` : d; };
+/** 서명 줄 청구인 — 신고서의 대표자가 있으면 '…구청장 이름'(상호는 ⑥ 칸에 있어 되풀이하지 않음) */
+const signer = (orgName: string, rep?: string) => rep ? (headTitle(orgName) ? `${headTitle(orgName)} ${rep}` : `${orgName} ${rep}`) : orgName;
+/** 2025-07-04 전 신고서 서식의 칸 번호(매입 (15) 그 밖의 공제 → 당시 (14), (16) 합계 → (15), (17) 불공제 → (16), (18) 차감계 → (17)) */
+export const oldNo = (n: number) => n >= 15 && n <= 18 ? n - 1 : null;
+export const cellName = (n: number, label: string, old?: boolean) => `(${n}) ${label}${old && oldNo(n) ? ` [당시 서식 (${oldNo(n)})]` : ''}`;
+/** 분기별 제출 묶음에서 첨부서류 칸·사유서 붙임을 그 폴더 파일로 바꿀 때 */
+export type Att = { form: string; list: string[] };
 /** 법정신고기한(예정 4·10월 25일, 확정 7월·다음 해 1월 25일). 토·일이면 다음 월요일(공휴일은 반영하지 않음 — 안내에 적음) */
 function dueDate(y: number, h: number, kind: string): string {
   const pre = /예정/.test(kind); const [yy, mm] = h === 1 ? (pre ? [y, 4] : [y, 7]) : (pre ? [y, 10] : [y + 1, 1]);
@@ -39,7 +48,7 @@ function one(c: CorrDoc, orgName: string, orgReg: string): string {
     <tr><th>⑥ 상 호</th><td class="v">${esc(orgName)}</td><th>⑤ 전화번호</th><td${c.tel ? ' class="v"' : ''}>${c.tel ? esc(c.tel) : blank('담당 부서 전화')}</td></tr>
   </table>
   <table class="thick"><tr><th class="c" colspan="4">신 고 내 용</th></tr>
-    <tr><th style="width:32mm">⑦ 법정신고일</th><td class="v">${dueDate(y, h, c.kind)}</td><th style="width:32mm">⑧ 최초신고일</th><td${c.filedOn ? ' class="v"' : ''}>${c.filedOn ? esc(c.filedOn.replace(/-/g, '. ') + '.') : blank('홈택스 신고내역의 접수일')}</td></tr>
+    <tr><th style="width:32mm">⑦ 법정신고일</th><td class="v">${dueDate(y, h, c.kind)}</td><th style="width:32mm">⑧ 최초신고일</th><td${c.filedOn ? ' class="v"' : ''}>${c.filedOn ? esc(koDate(c.filedOn)) : blank('홈택스 신고내역의 접수일')}</td></tr>
     <tr><th>⑨ 결정(경정)<br>청구이유</th><td colspan="3">${esc(corrReason(c))}<div class="hint">과세기간: ${esc(P)} · 신고서 파일 ${esc(c.file)}</div></td></tr>
   </table>
   <table><colgroup><col style="width:46mm"><col><col></colgroup>
@@ -54,7 +63,7 @@ function one(c: CorrDoc, orgName: string, orgReg: string): string {
     <tr class="thick"><th>⑰ 환급받을 세액</th><td colspan="2" class="r v" style="font-size:12pt">${fmt(c.delta)} 원</td></tr>
   </table>
   <table><tr><td class="stmt">「국세기본법」 제45조의2, 같은 법 시행령 제25조의3, 「소득세법」 제118조의15 및 같은 법 시행령 제178조의11에 따라 위와 같이 청구합니다.</td></tr>
-    <tr><td class="sig">${todayKo()}<br><br>청구인 &nbsp; ${esc(orgName)}${c.rep ? ` ${esc(headTitle(orgName) ? `${headTitle(orgName)} ${c.rep}` : c.rep)}` : ''} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (서명 또는 인)</td></tr>
+    <tr><td class="sig">${todayKo()}<br><br>청구인 &nbsp; ${esc(signer(orgName, c.rep))} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (서명 또는 인)</td></tr>
     <tr><td class="to">${c.office ? esc(c.office) : blank('관할')} 세무서장 귀하</td></tr></table>
   <table><colgroup><col style="width:30mm"><col><col style="width:26mm"></colgroup>
     <tr><th>첨부서류</th><td>결정(경정)청구 사유 증명자료 — 최초 신고서 사본, 고친 신고서·명세서(붙임 엑셀 또는 사유서 2항), 공제받지 못할 매입세액 명세서(고친 값)${c.parts.length ? ', 공통매입세액 안분·정산 계산 근거' : ''}</td><td class="c">수수료<br>없음</td></tr></table>
@@ -90,7 +99,7 @@ ${guide}${L.map(c => one(c, orgName, orgReg)).join('\n')}</body></html>`;
 /** office: 세무서에 내는 판 — 신고서 파일 이름·바닥 안내 문구·작성 안내 쪽을 넣지 않는다(2026-11-24 세무법인·조사관 역할 시험) */
 export type Kit = Awaited<ReturnType<typeof import('./pdf').pdfKit>>;
 /** kit 을 주면 그 PDF 에 쪽을 더하고 저장하지 않는다(null) — 분기별 제출 서류를 한 PDF 로(글꼴을 한 번만 넣으려고, 2026-12-03) */
-export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false, kit?: Kit): Promise<Blob | null> {
+export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false, kit?: Kit, att?: Att): Promise<Blob | null> {
   const L = [...M].sort().flatMap(([, v]) => v).filter(c => c.delta > 0);
   if (!L.length) return null;
   const K: Kit = kit ? kit : await (await import('./pdf')).pdfKit();
@@ -140,7 +149,7 @@ export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, o
       const ch = [...'청구인']; let yy = y + hh / 2 + ch.length * 6 - 9; ch.forEach(t => { text(pg, t, { x: X0 + (9 * MM - width(t, 9.5)) / 2, y: yy, size: 9.5 }); yy -= 12; }); }
     y -= 2 * MM;
     row([{ ...th('신 고 내 용', 186, 'c') }], 7 * MM, 1.4);
-    row([th('⑦ 법정신고일', 32), { w: 61, segs: v(dueDate(yr, hf, c.kind)) }, th('⑧ 최초신고일', 32), { w: 61, segs: c.filedOn ? v(c.filedOn.replace(/-/g, '. ') + '.') : hint('홈택스 신고내역의 접수일') }]);
+    row([th('⑦ 법정신고일', 32), { w: 61, segs: v(dueDate(yr, hf, c.kind)) }, th('⑧ 최초신고일', 32), { w: 61, segs: c.filedOn ? v(koDate(c.filedOn)) : hint('홈택스 신고내역의 접수일') }]);
     row([th('⑨ 결정(경정) 청구이유', 32), { w: 154, segs: [{ t: corrReason(c), size: 8.5 }, { t: office ? `과세기간: ${P}` : `과세기간: ${P} · 신고서 파일 ${c.file}`, size: 7.5, hint: true }] }], 14 * MM);
     y -= 2 * MM;
     row([th('구 분', 46, 'c'), th('최 초 신 고', 70, 'c'), th('결 정(경 정) 청 구', 70, 'c')], 7 * MM, 1.4);
@@ -155,10 +164,10 @@ export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     row([th('⑰ 환급받을 세액', 46), { w: 140, segs: [{ t: `${fmt(c.delta)} 원`, size: 12, bold: true }], align: 'r' }], 10 * MM, 1.4);
     y -= 2 * MM;
     row([{ w: 186, segs: [{ t: '「국세기본법」 제45조의2, 같은 법 시행령 제25조의3, 「소득세법」 제118조의15 및 같은 법 시행령 제178조의11에 따라 위와 같이 청구합니다.' }] }], 12 * MM);
-    { const top = y; row([{ w: 186, segs: [{ t: todayKo() }, { t: ' ' }, { t: `청구인  ${orgName}${c.rep ? ` ${headTitle(orgName) ? `${headTitle(orgName)} ${c.rep}` : c.rep}` : ''}            (서명 또는 인)` }], align: 'r' }], 20 * MM); void top; }
+    { const top = y; row([{ w: 186, segs: [{ t: todayKo() }, { t: ' ' }, { t: `청구인  ${signer(orgName, c.rep)}            (서명 또는 인)` }], align: 'r' }], 20 * MM); void top; }
     row([{ w: 186, segs: c.office ? [{ t: `${c.office} 세무서장 귀하`, size: 12 }] : [{ t: '관할', size: 8, hint: true }, { t: '세무서장 귀하', size: 12 }] }], 12 * MM);
     y -= 2 * MM;
-    row([th('첨부서류', 30), { w: 130, segs: [{ t: `결정(경정)청구 사유 증명자료 — 최초 신고서 사본, 고친 신고서·명세서(붙임 엑셀 또는 사유서 2항), 공제받지 못할 매입세액 명세서(고친 값)${c.parts.length ? ', 공통매입세액 안분·정산 계산 근거' : ''}`, size: 8.5 }] }, { w: 26, segs: [{ t: '수수료' }, { t: '없음' }], align: 'c' }], 14 * MM);
+    row([th('첨부서류', 30), { w: 130, segs: [{ t: att ? att.form : `결정(경정)청구 사유 증명자료 — 최초 신고서 사본, 고친 신고서·명세서(붙임 엑셀 또는 사유서 2항), 공제받지 못할 매입세액 명세서(고친 값)${c.parts.length ? ', 공통매입세액 안분·정산 계산 근거' : ''}`, size: 8.5 }] }, { w: 26, segs: [{ t: '수수료' }, { t: '없음' }], align: 'c' }], 14 * MM);
     if (!office) text(pg, `${location.host} · 판정은 참고이며 기관의 판단이 아닙니다`, { x: X0, y: 7 * MM, size: 7, color: MUTED });
   }
   if (!office) {
@@ -198,11 +207,11 @@ export function attachList(c: CorrDoc): string[] {
 export function reasonDocText(M: Map<string, CorrDoc[]>, orgName: string, orgReg = ''): string {
   const L = [...M].sort().flatMap(([, v]) => v).filter(c => c.delta > 0); if (!L.length) return '';
   return L.map(c => { const [y, h] = c.k.split('-').map(Number);
-    const chg = c.cells.filter(x => x.before !== x.after).map(x => `  (${x.n}) ${x.label}: ${won(x.before)} → ${won(x.after)}`);
+    const chg = c.cells.filter(x => x.before !== x.after).map(x => `  ${cellName(x.n, x.label, c.old)}: ${won(x.before)} → ${won(x.after)}`);
     if (c.payBefore != null && c.payAfter != null) chg.push(`  납부(환급)세액(매출세액 − 공제 매입세액): ${won(c.payBefore)} → ${won(c.payAfter)}`);
-    return [`경정청구 사유서 — ${y}년 제${h}기 ${c.kind} (판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 기관이 확인)`, `청구인: ${orgName} · 사업자등록번호 ${c.reg || orgReg || '(신고서 번호)'} · 세목 부가가치세`, `법정신고기한 ${dueDate(y, h, c.kind)} · 경정청구 기한 ${claimDue(y, h)} · 돌려받을 세액 ${fmt(c.delta)}원`, '', '1. 청구 이유', `  ${corrReason(c)}`, '', '2. 고친 내용(당초 → 경정 후)', ...(chg.length ? chg : ['  (고친 칸 없음)']), '', '3. 근거 법령', ...reasonLaws(c).map(x => `  - ${x}`), '', '4. 붙임', ...attachList(c).map((x, i) => `  ${i + 1}. ${x}`)].join('\n'); }).join('\n\n' + '─'.repeat(40) + '\n\n') + '\n';
+    return [`경정청구 사유서 — ${y}년 제${h}기 ${c.kind} (판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 기관이 확인)`, `청구인: ${orgName} · 사업자등록번호 ${c.reg || orgReg || '(신고서 번호)'} · 세목 부가가치세`, `법정신고기한 ${dueDate(y, h, c.kind)} · 경정청구 기한 ${koDate(claimDue(y, h))} · 돌려받을 세액 ${fmt(c.delta)}원`, '', '1. 청구 이유', `  ${corrReason(c)}`, '', '2. 고친 내용(당초 → 경정 후)', ...(chg.length ? chg : ['  (고친 칸 없음)']), '', '3. 근거 법령', ...reasonLaws(c).map(x => `  - ${x}`), '', '4. 붙임', ...attachList(c).map((x, i) => `  ${i + 1}. ${x}`)].join('\n'); }).join('\n\n' + '─'.repeat(40) + '\n\n') + '\n';
 }
-export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false, kit?: Kit): Promise<Blob | null> {
+export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, orgReg = '', office = false, kit?: Kit, att?: Att): Promise<Blob | null> {
   const L = [...M].sort().flatMap(([, v]) => v).filter(c => c.delta > 0); if (!L.length) return null;
   const K: Kit = kit ? kit : await (await import('./pdf')).pdfKit(); const { doc, text, width, lines, MM, INK, MUTED } = K;
   if (!kit) doc.setTitle(`경정청구 사유서 — ${orgName}`);
@@ -213,13 +222,13 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     const para = (t: string, size = 10, bold = false, indent = 0, color = INK) => { for (const ln of lines(t, size, W - indent)) { need(size * 1.5); text(pg, ln, { x: X0 + indent, y: y - size, size, color }, bold); y -= size * 1.5; } };
     text(pg, '붙임', { x: X0, y: y - 9, size: 9, color: MUTED }); y -= 6 * MM;
     const T = '경정청구 사유서'; text(pg, T, { x: (PW - width(T, 17)) / 2, y: y - 17, size: 17 }, true); y -= 12 * MM;
-    const meta: [string, string][] = [['청구인', orgName], ['사업자등록번호', c.reg || orgReg || '(신고서의 사업자등록번호)'], ['세목·과세기간', `부가가치세 ${yr}년 제${hf}기 ${c.kind}`], ['법정신고기한 · 경정청구 기한', `${dueDate(yr, hf, c.kind)} · ${claimDue(yr, hf)}`], ['돌려받을 세액', `${fmt(c.delta)}원`]];
+    const meta: [string, string][] = [['청구인', orgName], ['사업자등록번호', c.reg || orgReg || '(신고서의 사업자등록번호)'], ['세목·과세기간', `부가가치세 ${yr}년 제${hf}기 ${c.kind}`], ['법정신고기한 · 경정청구 기한', `${dueDate(yr, hf, c.kind)} · ${koDate(claimDue(yr, hf))}`], ['돌려받을 세액', `${fmt(c.delta)}원`]];
     for (const [a, b] of meta) { const h = 7 * MM; pg.drawRectangle({ x: X0, y: y - h, width: 50 * MM, height: h, color: K.rgb(0.95, 0.95, 0.95), borderColor: INK, borderWidth: 0.5 }); pg.drawRectangle({ x: X0 + 50 * MM, y: y - h, width: W - 50 * MM, height: h, borderColor: INK, borderWidth: 0.5 });
       text(pg, a, { x: X0 + 2 * MM, y: y - h / 2 - 3.3, size: 9.5 }); text(pg, b, { x: X0 + 52 * MM, y: y - h / 2 - 3.3, size: 9.5 }, a === '돌려받을 세액'); y -= h; }
     y -= 6 * MM;
     para('1. 청구 이유', 11.5, true); y -= 1 * MM; para(corrReason(c), 10, false, 4 * MM); y -= 4 * MM;
     para('2. 고친 내용(당초 → 경정 후)', 11.5, true); y -= 1 * MM;
-    const rows = c.cells.filter(x => x.before !== x.after).map(x => [`(${x.n}) ${x.label}`, won(x.before), won(x.after)]);
+    const rows = c.cells.filter(x => x.before !== x.after).map(x => [cellName(x.n, x.label, c.old), won(x.before), won(x.after)]);
     for (const p of c.parts) for (const r of p.rows) rows.push([`공제받지 못할 매입세액 명세서 — ${p.sec}: ${r.label}`, won(r.before), won(r.after)]);   /* 공통매입세액 안분·정산 계산 줄(조사관 역할 시험 2026-11-24 — 62,500원을 검증할 식이 없다) */
     if (c.payBefore != null && c.payAfter != null) rows.push(['납부(환급)세액(매출세액 − 공제 매입세액)', won(c.payBefore), won(c.payAfter)]);
     const cw = [94 * MM, 40 * MM, 40 * MM];
@@ -229,7 +238,7 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
         x += cw[i]; }); y -= h; };
     trow(['칸·항목', '당초', '경정 후'], true); (rows.length ? rows : [['(고친 칸 없음)', '', '']]).forEach(r => trow(r)); y -= 5 * MM;
     para('3. 근거 법령', 11.5, true); y -= 1 * MM; reasonLaws(c).forEach(x => para(`- ${x}`, 10, false, 4 * MM)); y -= 4 * MM;
-    para('4. 붙임', 11.5, true); y -= 1 * MM; attachList(c).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM)); y -= 6 * MM;
+    para('4. 붙임', 11.5, true); y -= 1 * MM; (att ? att.list : attachList(c)).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM)); y -= 6 * MM;
     if (!office) para('이 사유서는 지난 신고서(와 매입 목록)를 다시 계산한 결과입니다. 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다.', 8.5, false, 0, MUTED);
   }
   return kit ? null : await K.save();
@@ -247,10 +256,10 @@ export async function claimFormDocx(M: Map<string, CorrDoc[]>, orgName: string, 
     out.push(p('kicker', ['[별지 제16호의2서식(1)] <개정 2025. 3. 21.>                                         (앞쪽)', 'kicker']), p('title', ['과세표준 및 세액의 결정(경정)청구서', 'title']),
       p('note', ['[「국세기본법」 제45조의2 또는 「소득세법」 제118조의15에 따른 결정(경정) 청구]      처리기간 2개월', 'note']),
       table([['청구인', '', '', ''], ['① 성 명', name || '', '② 주민등록번호', '(기관은 적지 않음)'], ['④ 주소(거소) 또는 영업소', c.addr ?? '', '③ 사업자등록번호', reg], ['⑥ 상 호', orgName, '⑤ 전화번호', c.tel ?? '']], { head: true, widths: [22, 32, 20, 26] }),
-      table([['신 고 내 용', '', '', ''], ['⑦ 법정신고일', dueDate(y, h, c.kind), '⑧ 최초신고일', c.filedOn ? c.filedOn.replace(/-/g, '. ') + '.' : ''], ['⑨ 결정(경정) 청구이유', corrReason(c), '', '']], { head: true, widths: [22, 40, 18, 20] }),
+      table([['신 고 내 용', '', '', ''], ['⑦ 법정신고일', dueDate(y, h, c.kind), '⑧ 최초신고일', c.filedOn ? koDate(c.filedOn) : ''], ['⑨ 결정(경정) 청구이유', corrReason(c), '', '']], { head: true, widths: [22, 40, 18, 20] }),
       table([['구 분', '최 초 신 고', '결 정(경 정) 청 구'], ['⑩ 세 목', '부가가치세', '부가가치세'], ['⑪ 과세표준금액', won(c.tb), won(c.tb)], ['⑫ 산출세액', won(c.payBefore), won(c.payAfter)], ['⑬ 가산세액', won(c.pen), won(c.pen)], ['⑭ 공제 및 감면세액', won(credit), won(credit)], ['⑮ 납부할 세액', won(c.due), c.due == null ? '' : won(c.due - c.delta)], ['⑯ 국세환급금 계좌신고', '거래은행        은행        지점', '계좌번호'], ['⑰ 환급받을 세액', '', `${fmt(c.delta)} 원`]], { head: true, widths: [30, 35, 35] }),
       p('body', ['「국세기본법」 제45조의2, 같은 법 시행령 제25조의3, 「소득세법」 제118조의15 및 같은 법 시행령 제178조의11에 따라 위와 같이 청구합니다.', 'body']),
-      p('body', [`${todayKo()}          청구인  ${orgName}${name ? ' ' + name : ''}          (서명 또는 인)`, 'body']),
+      p('body', [`${todayKo()}          청구인  ${name || orgName}          (서명 또는 인)`, 'body']),
       p('body', [`${c.office ?? '        '} 세무서장 귀하`, 'body']),
       table([['첨부서류', '결정(경정)청구 사유 증명자료 — 최초 신고서 사본, 고친 신고서·명세서, 공제받지 못할 매입세액 명세서(고친 값)' + (c.parts.length ? ', 공통매입세액 안분·정산 계산 근거' : ''), '수수료 없음']], { head: false, widths: [18, 66, 16] }),
       p('note', [`과세기간: ${P} · ⑪~⑮는 신고서에서 읽은 값과 다시 계산한 값입니다(⑫ 산출세액 = 매출세액 − 공제받는 매입세액). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 신고서와 대조하세요.`, 'note']),
@@ -259,7 +268,7 @@ export async function claimFormDocx(M: Map<string, CorrDoc[]>, orgName: string, 
       table([['청구인', orgName], ['사업자등록번호', reg], ['과세기간', P], ['법정신고기한', dueDate(y, h, c.kind)], ['돌려받을 세액', `${fmt(c.delta)}원`]], { head: false, widths: [25, 75] }),
       p('h3', ['1. 청구 이유', 'h3']), p('body', [corrReason(c), 'body']),
       p('h3', ['2. 고친 칸(당초 → 경정 후)', 'h3']),
-      table([['칸', '당초 신고', '경정 후'], ...c.cells.filter(x => x.before !== x.after).map(x => [`(${x.n}) ${x.label}`, won(x.before), won(x.after)]), ...(c.payBefore != null && c.payAfter != null ? [['납부(환급)세액', won(c.payBefore), won(c.payAfter)]] : [])], { head: true, widths: [50, 25, 25] }),
+      table([['칸', '당초 신고', '경정 후'], ...c.cells.filter(x => x.before !== x.after).map(x => [cellName(x.n, x.label, c.old), won(x.before), won(x.after)]), ...(c.payBefore != null && c.payAfter != null ? [['납부(환급)세액', won(c.payBefore), won(c.payAfter)]] : [])], { head: true, widths: [50, 25, 25] }),
       ...c.parts.flatMap(pt => [p('body', [`· ${pt.sec}`, 'body']), table([['항목', '당초', '경정 후'], ...pt.rows.map(r => [r.label, won(r.before), won(r.after)])], { head: true, widths: [50, 25, 25] })]),
       p('h3', ['3. 근거 법령·규정', 'h3']), ...reasonLaws(c).map(t => p('body', [`- ${t}`, 'body'])),
       p('h3', ['4. 붙임(근거 자료)', 'h3']), ...attachList(c).map((t, j) => p('body', [`${j + 1}. ${t}`, 'body']))); });

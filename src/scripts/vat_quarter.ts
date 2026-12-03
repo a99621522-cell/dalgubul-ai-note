@@ -66,10 +66,13 @@ async function tablePdf(K: Kit, title: string, sub: string[], blocks: { h: strin
   text(pg, title, { x: (PW - width(title, 15)) / 2, y: y - 15, size: 15 }, true); y -= 10 * MM;
   for (const s of sub) para(s, 9.5); y -= 3 * MM;
   for (const b of blocks) { need(14 * MM); para(b.h, 10.5, true); y -= 1 * MM; const cw = b.widths.map(w => w * W / b.widths.reduce((s, x) => s + x, 0));
-    const trow = (r: string[], head = false, bold = false) => { const ls = r.map((t, i) => lines(t, 8.8, cw[i] - 3 * MM)); const h = Math.max(6.4 * MM, Math.max(...ls.map(l => l.length)) * 8.8 * 1.35 + 2.6 * MM); need(h); let x = X0;
+    /* 숫자 칸은 줄을 바꾸지 않는다 — 칸보다 넓으면 글자를 줄여 한 줄로(2,669,350,40 / 0 처럼 끊겨 읽히던 것, 2026-12-03 검사) */
+    const isNum = (t: string, i: number, head: boolean) => !head && i > 0 && /^[△\d,.%-]+$/.test(t);
+    const fit = (t: string, w: number) => { let z = 8.8; while (z > 6 && width(t, z) * 1.04 > w - 3 * MM) z -= 0.2; return z; };
+    const trow = (r: string[], head = false, bold = false) => { const ls = r.map((t, i) => isNum(t, i, head) ? [t] : lines(t, 8.8, cw[i] - 3 * MM)); const h = Math.max(6.4 * MM, Math.max(...ls.map(l => l.length)) * 8.8 * 1.35 + 2.6 * MM); need(h); let x = X0;
       r.forEach((t, i) => { pg.drawRectangle({ x, y: y - h, width: cw[i], height: h, color: head ? K.rgb(0.94, 0.94, 0.94) : undefined, borderColor: INK, borderWidth: 0.5 });
-        const num = !head && i > 0 && /^[△\d,.%-]+$/.test(t);
-        ls[i].forEach((ln, j) => text(pg, ln, { x: num ? x + cw[i] - 1.5 * MM - width(ln, 8.8) : head ? x + (cw[i] - width(ln, 8.8)) / 2 : x + 1.5 * MM, y: y - 1.3 * MM - 8.8 - j * 8.8 * 1.35, size: 8.8 }, head || bold));
+        const num = isNum(t, i, head); const z = num ? fit(t, cw[i]) : 8.8;
+        ls[i].forEach((ln, j) => text(pg, ln, { x: num ? x + cw[i] - 1.5 * MM - width(ln, z) * (head || bold ? 1.04 : 1) : head ? x + (cw[i] - width(ln, 8.8)) / 2 : x + 1.5 * MM, y: y - 1.3 * MM - 8.8 - j * 8.8 * 1.35, size: z }, head || bold));
         x += cw[i]; }); y -= h; };
     trow(b.head, true); b.rows.forEach((r, i) => trow(r, false, (b.bold ?? []).includes(i))); y -= 5 * MM; }
   for (const f of foot) para(f, 8.5, false, MUTED);
@@ -107,7 +110,7 @@ async function ndPdf(K: Kit, it: QItem, org: string, reg: string): Promise<void>
   type B = { h: string; head: string[]; widths: number[]; rows: string[][]; bold?: number[] };
   const blocks: B[] = [
     { h: '1. 제출자 인적사항', head: ['상호(법인명)', '성명(대표자)', '사업자등록번호'], widths: [40, 30, 30], rows: [[org, c.rep ?? '', bizno(c.reg || reg)]] },
-    { h: '2. 공제받지 못할 매입세액 명세(세금계산서) — 당초 → 경정 후', head: ['매입세액 불공제 사유', '당초 매수', '당초 공급가액', '당초 매입세액', '경정 후 매수', '경정 후 공급가액', '경정 후 매입세액'], widths: [52, 12, 26, 23, 12, 26, 23],
+    { h: '2. 공제받지 못할 매입세액 명세(세금계산서) — 당초 → 경정 후', head: ['매입세액 불공제 사유', '당초 매수', '당초 공급가액', '당초 매입세액', '경정 후 매수', '경정 후 공급가액', '경정 후 매입세액'], widths: [44, 11, 27, 26, 11, 27, 26],
       rows: [...R.map(r => [r.label, num(r.n0), won(r.a0), won(r.t0), r.t1 === r.t0 ? num(r.n0) : num(r.n1), won(r.a1), won(r.t1)]), ['⑨ 합계 → 신고서 (17)', num(sum('n0')), won(sum('a0')), won(sum('t0')), num(sum('n1')), won(sum('a1')), won(sum('t1'))]], bold: [8] }];
   const m = d?.nd?.common; const fixed = (sec: RegExp) => c.parts.filter(p => sec.test(p.sec)).flatMap(p => p.rows.filter(r => !/^[①-⑧]/.test(r.label)).map(r => [`${r.label}(경정)`, won(r.before), won(r.after)]));
   if (m && [m.sup, m.tax, m.nd].some(v => v)) blocks.push({ h: '3. 공통매입세액 안분 계산명세(당초 신고 값)', head: ['⑩ 공급가액', '⑪ 세액', '⑫ 총공급가액 등', '⑬ 면세공급가액 등', '⑭ 불공제 매입세액 [⑪×(⑬÷⑫)]'], widths: [20, 20, 20, 20, 20], rows: [[won(m.sup), won(m.tax), won(m.total), won(m.exempt), won(m.nd)]] });

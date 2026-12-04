@@ -296,6 +296,7 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 @media (max-width: 760px) {
   #rf-cmp, #rf-cmp tbody, #rf-cmp tr, #rf-cmp th, #rf-cmp td { display: block; width: auto; min-width: 0 !important; }
   #rf-cmp thead { display: none; }
+  #rf-cmp caption { display: block; text-align: left; width: auto; writing-mode: horizontal-tb; }
   #rf-cmp tr { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; margin: 0 0 8px; }
   #rf-cmp th, #rf-cmp td { border: 0; padding: 2px 0; text-align: left; }
   #rf-cmp td::before { content: attr(data-label) ' '; font-size: var(--tiny, .8rem); color: var(--muted); }

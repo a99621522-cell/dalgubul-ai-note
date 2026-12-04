@@ -98,7 +98,7 @@ function init(D: Data) {
     return `<details class="vat-more rf-whys" id="rf-why"><summary>계약별로 — 무엇을 · 왜 · 어떻게 (${fmt(all.length)}건 가운데 ${Math.min(whyN, all.length)}건, 먼저 볼 기간·과세 시설·세액 큰 순)</summary>
       <ol class="rf-why-list">${sorted.slice(0, whyN).map(ctrWhy).join('')}</ol>
       ${all.length > whyN ? `<button type="button" class="btn secondary" id="rf-why-more">${Math.min(20, all.length - whyN)}건 더 보기</button>` : ''}
-      <p class="note">계약은 '어느 세금계산서를 찾을지' 알려 줄 뿐입니다. 돌려받을 금액은 ③에 올린 세금계산서로만 셉니다. 판정은 참고이며 기관의 판단이 아닙니다.</p></details>`;
+      <p class="note">계약은 '어느 세금계산서를 찾을지' 알려 줄 뿐입니다. 돌려받을 금액은 2에 올린 세금계산서·지출 내역으로만 셉니다. 판정은 참고이며 기관의 판단이 아닙니다.</p></details>`;
   }
   /* ② 맨 위 — 담당자가 가지고 있는 자료(govs.yml upload)와 반영 여부(운영자 2026-12-04 '수성구청에서 준 자료를 올리라고 해야지 — 그 결과를 반영해' → '자료는 수성구 담당자가 가지고 있잖아': 담당자 입장 문구) */
   function need(b: Built | null) {
@@ -130,9 +130,9 @@ function init(D: Data) {
     const pick = [...first, ...look]; const pickTxt = pick.length ? pick.map(r => pName(r.k)).join(', ') : '';
     if (!filed.size && !ctx) { box.innerHTML = ''; } else box.innerHTML = `<div class="scroll-x" tabindex="0" role="region" aria-label="표 가로 스크롤"><table class="data-table vat-table" data-stack="off" id="rf-cmp"><caption>과세기간별 — 신고한 매입세액과 과세 시설일 법한 계약(참고)</caption><thead><tr><th scope="col">과세기간</th><th scope="col">신고한 매입세액 (18)</th><th scope="col">계약 세액 추정(참고)</th><th scope="col">큰 계약</th><th scope="col">경정청구 기한</th><th scope="col">표시</th></tr></thead><tbody>${rows.map(r => `<tr data-pk="${r.k}" class="${r.flag === '먼저 볼 기간' || r.flag === '기한후신고 후보' ? 'rf-hot' : ''}"><th scope="row">${esc(pName(r.k))}</th><td data-label="신고한 매입세액 (18)">${r.none ? '신고 안 함' : r.ded === null ? '<span class="note">—</span>' : fmt(r.ded)}</td><td class="note" data-label="계약 세액 추정(참고)">${r.est ? fmt(r.est) : '—'}</td><td class="note rf-cmp-top" data-label="큰 계약">${r.x?.top.map(esc).join('<br>') ?? ''}</td><td data-label="경정청구 기한">${esc(r.P.claim)} <span class="meta">D-${r.P.days}</span></td><td data-label="표시">${r.flag ? `<span class="vbadge">${esc(r.flag)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">계약 세액 추정은 과세 시설(또는 공통)에 붙은 계약과 공제 가능성 있는 사업 유형 계약의 계약금액 × 10/110 입니다. 신고 매입세액은 모든 지출의 합계라 견줌은 '먼저 볼 순서'일 뿐 증거가 아닙니다. 공사 기성·준공 세금계산서는 계약 다음 기에 나올 수 있습니다.</p>
-      <p class="rf-pick" id="rf-pick">${pickTxt ? `<strong>홈택스에서 받을 기간:</strong> ${esc(pickTxt)} <span class="note">— ③에서 이 기간의 매입 목록부터 올리세요(나머지 기간은 그다음).</span>` : filed.size ? '<strong>홈택스에서 받을 기간:</strong> 계약으로는 눈에 띄는 기간이 없습니다 — ③에 경정청구가 되는 기간 전부를 올리세요.' : '<span class="note">지난 신고서를 올리면 기간마다 신고한 매입세액이 채워지고, 먼저 볼 기간이 표시됩니다.</span>'}</p>${whyList(pick.map(r => r.k))}`;
+      <p class="rf-pick" id="rf-pick">${pickTxt ? `<strong>홈택스에서 받을 기간:</strong> ${esc(pickTxt)} <span class="note">— 위 2에서 이 기간의 매입 목록부터 올리세요(나머지 기간은 그다음).</span>` : filed.size ? '<strong>홈택스에서 받을 기간:</strong> 계약으로는 눈에 띄는 기간이 없습니다 — 위 2에 경정청구가 되는 기간 전부를 올리세요.' : '<span class="note">지난 신고서를 올리면 기간마다 신고한 매입세액이 채워지고, 먼저 볼 기간이 표시됩니다.</span>'}</p>${whyList(pick.map(r => r.k))}`;
     $('rf-why-more')?.addEventListener('click', () => { whyN += 20; step2(last); const d = $('rf-why') as HTMLDetailsElement | null; if (d) d.open = true; });
-    const done = !!b && b.filed.length > 0; setStep('rf-s2', done, !!org && !done, done ? `신고서 ${b!.filed.length}개 과세기간` : '신고서 PDF 를 놓으세요');
+    const done = !!b && b.filed.length > 0; setStep('rf-s2', done, !!org && !done, done ? `신고서 ${b!.filed.length}개 과세기간` : '위 2에서 신고서를 올리세요');
     { const det = $('rf-s2-more') as HTMLDetailsElement | null; const sum = $('rf-s2-more-sum'); if (det && det.dataset.done !== String(done)) { det.dataset.done = String(done); det.open = !done; }   /* 신고서를 올렸으면 목록·표는 접고 결과를 먼저 */
       if (sum) sum.textContent = done ? `올린 신고서 ${b!.filed.length}개 과세기간 — 목록·과세기간별 신고 값 펼치기` : '올린 신고서 목록 · 과세기간별 신고 값'; }
   }
@@ -144,7 +144,7 @@ function init(D: Data) {
 
   function todo(b: Built | null) {
     const el = $('rf-todo'); if (!el) return; const U = b?.U;
-    if (!U) { el.innerHTML = `<p class="note">${!org ? '① 기관을 고르면 시작합니다.' : '③에 매입 목록을 올리면 할 일 목록이 나옵니다.'}</p>`; return; }
+    if (!U) { el.innerHTML = `<p class="note">${!org ? '① 기관을 고르면 시작합니다.' : '2에 매입 목록을 올리면 할 일 목록이 나옵니다.'}</p>`; return; }
     const perOf = (k: string) => U.per.find(p => p.k === k); const dOf = (ks: string[]) => ks.map(k => perOf(k)).filter(p => p && !p.expired && !p.future).sort((a, c) => a!.days - c!.days)[0];
     const needWhy = (key: string, whats: string[]) => { const ks = key.split('+'); const ws: string[] = [], bs: Basis[] = [];
       for (const k of ks) { if (k.startsWith('fac:')) { ws.push('세무서가 공제를 인정하려면 ① 그 지출이 이 시설 것이고 ② 이 시설이 과세사업(사용료를 받아 부가세를 신고)이라는 것을 보여야 합니다 — 면세사업에 쓴 매입세액은 공제하지 않습니다'); bs.push(B('act', '제38조'), B('act', '제39조')); }

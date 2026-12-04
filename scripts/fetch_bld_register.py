@@ -8,7 +8,7 @@
 찾는 법: 시군구코드 + 법정동 이름 → (법정동코드를 모르면 101~150 을 차례로 물어 첫 건물의 지번주소로 동 이름을 알아냄) →
 그 동의 표제부를 넘겨 가며 도로명주소(newPlatPlc)·지번·건물명에 낱말이 든 건물만.
 사용: DATA_GO_KR_KEY=… python3 scripts/fetch_bld_register.py --sgg 27260 --targets '범어동|동대구로50길 121;매호동|233-1;…'
---save DIR: 대상을 '법정동|도로명주소 또는 건물명|파일이름' 으로 주면 그 도로명주소(정확히 같은 번지)나 건물명의 표제부·층별개요를 DIR/파일이름.txt 로 저장한다 —
+--save DIR: 대상을 '법정동|도로명주소·건물명·지번("범어동 238-3번지")|파일이름' 으로 주면 그 도로명주소(정확히 같은 번지)나 건물명의 표제부·층별개요를 DIR/파일이름.txt 로 저장한다 —
   경정청구 근거자료(07_근거자료 → 04_시설_증빙)에 넣는 공개 자료(운영자 2026-12-04 '준공서류 건축물 대장 등 증빙자료도 붙여'). 소유자 정보는 API 에 없다.
 --permit: 건축인허가정보(건축HUB, https://apis.data.go.kr/1613000/ArchPmsHubService, 운영자 활용신청 2026-12-01)에서도 찾는다 —
   아직 사용승인 전이라 건축물대장이 없는 건물(공영차고지 관리동·짓는 중인 복합시설)의 허가 때 용도·연면적과 동별·층별 개요.
@@ -134,7 +134,7 @@ def main():
             for d, w, nm in saves:
                 if d == dong or dong.endswith(d):
                     np_ = str(it.get("newPlatPlc") or "")
-                    if f" {w} (" in np_ or np_.endswith(f" {w}") or w in str(it.get("bldNm") or ""): saved.setdefault(nm, []).append((it, fl))   # 도로명주소가 없는 건물은 건물명으로
+                    if f" {w} (" in np_ or np_.endswith(f" {w}") or w in str(it.get("bldNm") or "") or str(it.get("platPlc") or "").endswith(" " + w): saved.setdefault(nm, []).append((it, fl))   # 도로명주소가 없는 건물은 건물명으로
         if not hits: print("  찾는 낱말이 든 건물 없음")
         if not a.permit: continue
         r = pcall("getApBasisOulnInfo", {"sigunguCd": a.sgg, "bjdongCd": bj, "numOfRows": "1", "pageNo": "1"}, key)

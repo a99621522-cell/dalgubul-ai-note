@@ -43,7 +43,7 @@ const KEY_NAME: Record<string, string> = { claim: '경정청구', build: '신축
     <div id="rv-result" aria-live="polite"></div>
   </details>
   </details>
-  <details class="vat-more rf-sec" id="rf-files"><summary><strong>파일별로 보기·고치기</strong> — 올린 신고서 · 매입 목록 · 공급자 시설 정하기 · 다른 방법</summary>
+  <details class="vat-more rf-sec" id="rf-files" hidden={!!GOV}><summary><strong>파일별로 보기·고치기</strong> — 올린 신고서 · 매입 목록 · 공급자 시설 정하기 · 다른 방법</summary>
   <ol class="rf-steps">
     <li class="rf-sub" id="rf-s2"><div class="rf-h"><span class="rf-n" aria-hidden="true">가</span><h3>올린 신고서</h3><span class="rf-st" id="rf-s2-st"></span></div>
       <p class="note">위 2에서 올린 신고서에서 과세기간마다 공제받은 매입세액 (18)·불공제 (17)·면세비율을 읽은 결과입니다.</p>
@@ -73,7 +73,7 @@ const KEY_NAME: Record<string, string> = { claim: '경정청구', build: '신축
       </details></li>
   </ol>
   </details>
-  <details class="vat-more rf-sec" id="rf-ref"><summary><strong>참고</strong> — 가산세 계산기 · 다른 지자체가 돌려받은 사례·감사 · 무엇을 보는 것인가</summary>
+  <details class="vat-more rf-sec" id="rf-ref" hidden={!!GOV}><summary><strong>참고</strong> — 가산세 계산기 · 다른 지자체가 돌려받은 사례·감사 · 무엇을 보는 것인가</summary>
   <details class="vat-more"><summary>가산세 계산기 — 수정신고·기한후신고</summary><section id="pn-box" class="vc-card"></section></details>
   <details class="vat-more"><summary>다른 지자체가 돌려받은 사례 · 감사에서 지적된 것</summary>
   <section id="rv-cases" class="vc-cards">

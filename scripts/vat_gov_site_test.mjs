@@ -79,13 +79,24 @@ if (UP.length) { const t = await pg.textContent('#rf-need'); ok('G24b 올린 뒤
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);
 { const t = await pg.textContent('#rf-mytodo').catch(() => ''); const n = await pg.locator('#rf-mytodo .rf-mytodo-l > li').count(); ok('G19 결과 아래 \'○○ 담당자가 할 일\' 목록(남은 일·바로 가기)', /담당자가 할 일/.test(t ?? '') && n >= 3 && /돌려받는 신청 내기/.test(t ?? ''), `${n}개`); }
 { const g = await pg.evaluate(() => ({ files: document.getElementById('rf-files')?.checkVisibility() ?? false, ref: document.getElementById('rf-ref')?.checkVisibility() ?? false, open: !!document.getElementById('rf-qtr')?.open, first: (() => { const q = document.getElementById('rf-qtr'), b = document.getElementById('rf-dl-get'); return !!q && !!b && !!(q.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })() }));
-  ok('G25 결과 = 분기별 금액·서류가 맨 앞에 펼쳐짐, 파일별로 보기·참고는 숨김(2026-12-04)', !g.files && !g.ref && g.open && g.first, JSON.stringify(g)); }
+  ok('G25 결과 = 분기별 금액·서류가 맨 앞에 펼쳐짐, 파일별로 보기·참고는 「검토·고치기」 접힘 안(2026-12-04)', !g.files && !g.ref && g.open && g.first, JSON.stringify(g)); }
 /* G23 분기(신고서)별 경정청구 서류(2026-12-03): 펼치면 신고서마다 한 줄 → 받기 = zip(제출 안내·경정청구서~사유서 한 PDF) */
 { await pg.evaluate(() => { const d = document.getElementById('rf-qtr'); if (d) d.open = true; });
   const has = await pg.waitForSelector('#rf-dl-q-0', { timeout: 60000 }).then(() => true).catch(() => false);
-  let names = ''; if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const buf = fs.readFileSync(await dl.path()); names = ['00_제출_안내.txt', '01-05_경정청구_제출서류.pdf'].filter(n => buf.includes(Buffer.from(n))).join(','); }
-  const n = await pg.locator('.rf-qtr-t tbody tr').count();
+  let names = ''; if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const buf = fs.readFileSync(await dl.path()); names = ['00_먼저_읽기(제출_순서·기한).txt', '01_경정청구서와_첨부서류(01~05).pdf'].filter(n => buf.includes(Buffer.from(n))).join(','); }
+  const n = await pg.locator('.rf-qc').count();
   ok('G23 분기별 경정청구 서류 — 신고서마다 받기(안내·제출서류 PDF)', has && n >= 1 && names.split(',').length === 2, `${n}줄 · ${names}`); }
+/* G26 분기 카드(docs/prompts/vat_suseong_result_submit.md) — 카드마다 금액·기한·이유·근거·받기, 카드 합 = 합계, 받은 분기는 '받음', 낸 날 → '제출함', 휴대폰 폭 가로 스크롤 없음 */
+{ const c = await pg.evaluate(() => { const L = [...document.querySelectorAll('.rf-qc')]; const amt = t => Number((t ?? '').replace(/[^\d]/g, '')) || 0;
+    return { n: L.length, full: L.filter(x => x.querySelector('.rf-qc-amt') && x.querySelector('.rf-qc-due') && x.querySelector('.rf-qc-why')?.textContent.trim() && x.querySelector('.rf-qc-law a') && x.querySelector('[id^="rf-dl-q-"]')).length,
+      sum: L.reduce((n, x) => n + amt(x.querySelector('.rf-qc-amt')?.textContent), 0), tot: amt(document.querySelector('.rf-qtr-tot b:nth-of-type(2)')?.textContent), got: !!document.querySelector('.rf-qc .vbadge.muted') }; });
+  ok('G26 분기 카드 — 금액·기한·이유·근거·받기가 다 있고 카드 합 = 합계, 받은 분기 표시', c.n >= 1 && c.full === c.n && c.sum === c.tot && c.got, JSON.stringify(c));
+  const key = await pg.getAttribute('.rf-qc input[data-qsent]', 'data-qsent'); await pg.fill('.rf-qc input[data-qsent]', '2026-12-04'); await pg.waitForTimeout(300);
+  const sent = await pg.evaluate(k => { const L = [...document.querySelectorAll('.rf-qc')]; const x = L.find(e => e.dataset.qkey === k); return { last: L[L.length - 1]?.dataset.qkey === k, cls: x?.classList.contains('rf-qc-sent') }; }, key);
+  await pg.fill(`.rf-qc input[data-qsent="${key}"]`, ''); await pg.waitForTimeout(200);
+  await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400);
+  const hs = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); await pg.setViewportSize({ width: 1366, height: 768 });
+  ok('G26b 낸 날을 적으면 \'제출함\'으로 맨 아래 · 휴대폰 폭 가로 스크롤 없음', sent.last && sent.cls && hs <= 0, JSON.stringify({ ...sent, hs })); }
 if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른 지자체 구조(공단 대행·군 명의)가 화면에 남지 않는지 — 접힌 펼침까지 */
   const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template').forEach(x => x.remove()); return m.textContent.replace(/\s+/g, ' '); });
   const rx = /군$/.test(name) ? /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비).{0,30}/g : /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비|군 명의|군 세입|군이 직접|군 대행).{0,30}/g;   // 군 지자체는 '군 명의' 가 맞는 말

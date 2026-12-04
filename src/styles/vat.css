@@ -378,3 +378,22 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 /* 기관에서 받아 올릴 자료 목록(2026-12-04) */
 .rf-need-l { margin: .4rem 0 0; padding-left: 1.4rem; }
 .rf-need-l li { margin: .45rem 0; }
+/* 분기 카드(2026-12-04 docs/prompts/vat_suseong_result_submit.md) — 표 대신 카드라 휴대폰에서 가로 스크롤 없음 */
+.rf-qtr > summary { font-size: 1.05em; }
+.rf-qtr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.rf-qtr-tot { margin: 0; flex: 1 1 16rem; }
+.rf-qtr-sort label { margin-right: 8px; white-space: nowrap; }
+.rf-qc-l { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 10px; }
+.rf-qc { border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 10px 12px; background: var(--bg); min-width: 0; }
+.rf-qc-hot { border: 2px solid var(--status-warn-ink); }
+.rf-qc-sent { background: var(--color-surface-1); color: var(--muted); }
+.rf-qc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rf-qc-h h4 { margin: 0; font-size: 1em; }
+.rf-qc-amt { font-size: 1.35em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rf-qc-due, .rf-qc-why, .rf-qc-cells, .rf-qc-law { margin: 4px 0; overflow-wrap: anywhere; }
+.rf-qc-cell { display: inline-block; margin-right: 10px; font-variant-numeric: tabular-nums; }
+.rf-qc-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.rf-qc-sentin { font-size: .9em; white-space: nowrap; }
+.rf-qc-sentin input { padding: 2px 4px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: inherit; }
+.rf-qc-more > summary { cursor: pointer; font-size: .9em; margin-top: 6px; }
+@media print { .rf-qc-act, .rf-qtr-sort { display: none; } .rf-qc { break-inside: avoid; } }

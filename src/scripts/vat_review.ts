@@ -597,7 +597,7 @@ function init(D: Data) {
       const facs = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((a, b) => b.claim - a.claim);
       return `<li class="rf-qc${hot ? ' rf-qc-hot' : ''}${x.sent ? ' rf-qc-sent' : ''}" data-qkey="${esc(it.key)}">
         <div class="rf-qc-h"><h4>${esc(it.label)}</h4><span class="rf-qc-amt">${fmt(it.c.delta)}원</span></div>
-        <p class="rf-qc-due">경정청구 기한 <b>${cd}</b>${left >= 0 ? ` (D-${left})` : ' (지남)'}${hot ? ' <span class="vbadge warn">기한 임박</span>' : ''}${x.sent ? ` <span class="vbadge">제출함 ${esc(x.sent)}</span>` : x.got ? ` <span class="vbadge muted">받음 ✓ ${esc(x.got.slice(5))}</span>` : ''}</p>
+        <p class="rf-qc-due">돌려받는 신청 기한 <b>${cd}</b>${left >= 0 ? ` (D-${left})` : ' (지남)'}${hot ? ' <span class="vbadge warn">기한 임박</span>' : ''}${x.sent ? ` <span class="vbadge">제출함 ${esc(x.sent)}</span>` : x.got ? ` <span class="vbadge muted">받음 ✓ ${esc(x.got.slice(5))}</span>` : ''}</p>
         <p class="rf-qc-why">${qPlain(it)}</p>
         ${cellLine(it) ? `<p class="rf-qc-cells note">고친 칸: ${cellLine(it)}</p>` : ''}
         <p class="note rf-qc-law"><span class="rf-k">근거</span> ${qLaws(it)}</p>
@@ -606,7 +606,7 @@ function init(D: Data) {
         <details class="rf-qc-more"><summary>자세히 — 시설별 금액 · 청구 이유 전문</summary>
           ${facs.length ? `<ul class="meta-list">${facs.slice(0, 12).map(f => `<li>${esc(f.fac)} — ${fmt(f.claim)}원${f.n ? ` · 세금계산서 ${fmt(f.n)}건` : ''}${f.label ? ` <span class="note">${esc(f.label)}</span>` : ''}</li>`).join('')}${facs.length > 12 ? `<li class="note">나머지 ${facs.length - 12}곳은 받은 묶음의 06 엑셀에 있습니다.</li>` : ''}</ul>` : ''}
           <p class="note"><span class="rf-k">청구 이유(경정청구서 ⑨ 칸 그대로)</span> ${esc(corrReason(it.c))}</p></details></li>`; };
-    el.innerHTML = `${urgent ? `<p class="callout warn rf-qtr-urgent">가장 급한 분기: <b>${esc(urgent.it.label)}</b> — 경정청구 기한 ${urgent.cd}${urgent.left >= 0 ? ` (D-${urgent.left})` : ' (지남)'} · ${fmt(urgent.it.c.delta)}원</p>` : ''}
+    el.innerHTML = `${urgent ? `<p class="callout warn rf-qtr-urgent">가장 급한 분기: <b>${esc(urgent.it.label)}</b> — 돌려받는 신청 기한 ${urgent.cd}${urgent.left >= 0 ? ` (D-${urgent.left})` : ' (지남)'} · ${fmt(urgent.it.c.delta)}원</p>` : ''}
       <div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}</p>
         <div class="rf-qtr-sort" role="radiogroup" aria-label="분기 순서"><label><input type="radio" name="rf-qsort" value="due"${qSort === 'due' ? ' checked' : ''} /> 기한 급한 순</label> <label><input type="radio" name="rf-qsort" value="amt"${qSort === 'amt' ? ' checked' : ''} /> 금액 큰 순</label></div>
         <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button></div>

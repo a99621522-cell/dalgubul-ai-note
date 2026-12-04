@@ -46,7 +46,11 @@ export const lawName = (r: VatRules, b: Basis) => ({ act: '법', decree: '시행
 /** 예시 설정(data/vat/presets/*.yml — 공개 자치법규로 만든 시설 목록, 운영 방식·등록번호 없음) */
 export function vatPresets(): Preset[] {
   const dir = 'data/vat/presets'; if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.yml')).sort().map(f => yaml.load(fs.readFileSync(`${dir}/${f}`, 'utf-8')) as Preset).filter(p => lockGov([{ key: p.key }]).length > 0);
+  const L = fs.readdirSync(dir).filter(f => f.endsWith('.yml')).sort().map(f => yaml.load(fs.readFileSync(`${dir}/${f}`, 'utf-8')) as Preset).filter(p => lockGov([{ key: p.key }]).length > 0);
+  /* 증빙 파일(evidence: [{ file: 이름 }]) — data/vat/evidence/<지자체>/<이름>.txt (건축물대장 표제부·층별개요 등 공개 자료, bld_register.yml save) 를 글자로 붙인다. 파일이 없으면 뺀다 */
+  for (const p of L) for (const f of p.facilities as { evidence?: { name?: string; text?: string; file?: string }[] }[]) if (f.evidence) f.evidence = f.evidence.flatMap(e => {
+    if (!e.file) return [e]; const fp = `data/vat/evidence/${p.key}/${e.file}.txt`; return fs.existsSync(fp) ? [{ name: `${e.file}.txt`, text: fs.readFileSync(fp, 'utf-8') }] : []; }) as never;
+  return L;
 }
 /** 기관 사업자등록번호(data/vat/orgs — 나라장터 수요기관 CSV 가 있으면 먼저, 그다음 2차 자료 yml) */
 export function vatOrgNumbers(): OrgNo[] {

@@ -104,7 +104,7 @@ function init(D: Data) {
   function need(b: Built | null) {
     const el = $('rf-need'); if (!el) return; const gp = org ? (D.govs ?? []).find(g => g.name === org.org) : undefined; const U = gp?.upload ?? [];
     if (!org || !U.length) { el.innerHTML = ''; return; }
-    const who = `${org.org.replace(/^대구광역시\s*/, '') || org.org}청`; const h = $('rf-go2-h'); if (h) h.textContent = '가지고 계신 자료 올리기';
+    const who = `${org.org.replace(/^대구광역시\s*/, '') || org.org}청`; const h = $('rf-go2-h'); if (h) h.textContent = '보내 주신 자료 그대로 올리기';
     const snap = !b && !!document.body.dataset.rvSnap; const L = openPeriods(); const filed = new Set((b?.filed ?? []).map(f => f.k));
     const uc = (b?.uncov ?? []).filter(u => u.n > 0); const W = Object.keys(worksAll());
     const st = (ok: boolean, part: boolean, t: string) => `<span class="vbadge${ok ? '' : part ? ' warn' : ' muted'}">${ok ? '✓ 반영됨' : part ? '일부 반영' : '아직'}</span>${t ? ` <span class="note">${t}</span>` : ''}`;
@@ -117,7 +117,7 @@ function init(D: Data) {
       else if (u.key === 'works') { const P = u.parts ?? []; const ok = P.filter(p => W.some(w => new RegExp(p.match).test(w)));
         s = P.length ? st(ok.length === P.length, ok.length > 0, `${P.map(p => `${ok.includes(p) ? '✓' : '☐'} ${esc(p.name)}`).join(' · ')}`) : st(W.length > 0, false, W.length ? `${W.length}곳` : ''); }
       return `<li><b>${esc(u.what)}</b> ${s}${u.how && !got ? `<br><span class="note">${esc(u.how)}</span>` : ''}</li>`; }).join('');
-    el.innerHTML = `<div class="callout info rf-need"><p><strong>${got ? '올리신 자료는 3 결과에 반영했습니다' : `${esc(who)} 담당자께서 가지고 계신 아래 자료를 한꺼번에 올리세요.`}</strong>${got ? ' 빠진 것을 더 올리면 다시 계산합니다.' : ' 올리면 바로 계산해 3 결과에 반영합니다(파일은 이 브라우저 안에서만 읽음).'}</p><ol class="rf-need-l">${li}</ol></div>`;
+    el.innerHTML = `<div class="callout info rf-need"><p><strong>${got ? '올리신 자료는 3 결과에 반영했습니다' : `${esc(who)} 담당자께서 앞서 보내 주신 아래 파일을 그대로 한꺼번에 올리세요.`}</strong>${got ? ' 빠진 것을 더 올리면 다시 계산합니다.' : ' 올리면 바로 계산해 3 결과에 반영합니다(파일은 이 브라우저 안에서만 읽음).'}</p><ol class="rf-need-l">${li}</ol>${gp?.upload_note ? `<p class="note">${esc(gp.upload_note)}</p>` : ''}</div>`;
   }
   function step2(b: Built | null) {
     const box = $('rf-s2-cmp'); if (!box) return;

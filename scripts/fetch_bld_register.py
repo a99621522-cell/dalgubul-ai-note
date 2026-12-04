@@ -108,7 +108,7 @@ def main():
         if dong == "*": jobs += [(d, words) for d in codes]
         elif dong in codes: jobs.append((dong, words))
         else:
-            m = [d for d in codes if d.endswith(dong)]
+            m = [d for d in codes if d.endswith(dong) or d.startswith(dong)]   # 군 지역은 '현풍'처럼 읍면 앞글자로 그 읍면의 모든 리
             if m: jobs += [(d, words) for d in m]
             else: print(f"\n## {dong}: 법정동코드를 못 찾음")
     saved = {}
@@ -132,7 +132,7 @@ def main():
                     if it.get("dongNm") and f.get("dongNm") and f.get("dongNm") != it.get("dongNm"): continue
                     print("   ", " | ".join(str(f.get(k) or "") for k in FLR)); fl.append(f)
             for d, w, nm in saves:
-                if d == dong or dong.endswith(d):
+                if d == dong or dong.endswith(d) or dong.startswith(d):
                     np_ = str(it.get("newPlatPlc") or "")
                     if f" {w} (" in np_ or np_.endswith(f" {w}") or w in str(it.get("bldNm") or "") or str(it.get("platPlc") or "").endswith(" " + w): saved.setdefault(nm, []).append((it, fl))   # 도로명주소가 없는 건물은 건물명으로
         if not hits: print("  찾는 낱말이 든 건물 없음")

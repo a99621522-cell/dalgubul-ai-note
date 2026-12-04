@@ -126,9 +126,12 @@ def main():
         for dong in ds:
             bj = codes[dong][0]; q = {"sigunguCd": a.sgg, "bjdongCd": bj, "platGbCd": "1" if m.group(1) else "0", "bun": f"{int(m.group(2)):04d}", "ji": f"{int(m.group(3) or 0):04d}", "numOfRows": "100", "pageNo": "1"}
             r = call("getBrTitleInfo", q, key)
-            if not r: continue
+            if not r: print(f"[지번 조회 응답 없음] {nm}: {dong} {w}", flush=True); continue
+            print(f"[지번 조회] {nm}: {dong} {w} → {len(r[1])}건 " + " | ".join(f"{x.get('platPlc')} {x.get('bldNm') or ''} {x.get('mainPurpsCdNm') or ''}" for x in r[1][:8]), flush=True)
+            num = w.split()[-1].replace("번지", "")
             for it in r[1]:
-                if not str(it.get("platPlc") or "").endswith(" " + w): continue
+                pp = str(it.get("platPlc") or "").replace("번지", "").strip()
+                if not (pp.endswith(" " + num) or pp.endswith(" " + w.replace("번지", "").strip())): continue
                 fr = call("getBrFlrOulnInfo", q, key); fl = [f for f in (fr[1] if fr else []) if not (it.get("dongNm") and f.get("dongNm") and f.get("dongNm") != it.get("dongNm"))]
                 saved.setdefault(nm, []).append((it, fl)); print(f"[지번으로 찾음] {nm}: {it.get('platPlc')} {it.get('bldNm') or ''} {it.get('dongNm') or ''}", flush=True)
         if nm in saved:

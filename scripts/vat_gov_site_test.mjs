@@ -78,6 +78,8 @@ await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 if (UP.length) { const t = await pg.textContent('#rf-need'); ok('G24b 올린 뒤 반영 표시', /반영/.test(t ?? '') && /결과에 반영했습니다/.test(t ?? ''), (t ?? '').replace(/\s+/g, ' ').slice(0, 80)); }
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);
 { const t = await pg.textContent('#rf-mytodo').catch(() => ''); const n = await pg.locator('#rf-mytodo .rf-mytodo-l > li').count(); ok('G19 결과 아래 \'○○ 담당자가 할 일\' 목록(남은 일·바로 가기)', /담당자가 할 일/.test(t ?? '') && n >= 3 && /돌려받는 신청 내기/.test(t ?? ''), `${n}개`); }
+{ const g = await pg.evaluate(() => ({ files: document.getElementById('rf-files')?.checkVisibility() ?? false, ref: document.getElementById('rf-ref')?.checkVisibility() ?? false, open: !!document.getElementById('rf-qtr')?.open, first: (() => { const q = document.getElementById('rf-qtr'), b = document.getElementById('rf-dl-get'); return !!q && !!b && !!(q.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })() }));
+  ok('G25 결과 = 분기별 금액·서류가 맨 앞에 펼쳐짐, 파일별로 보기·참고는 숨김(2026-12-04)', !g.files && !g.ref && g.open && g.first, JSON.stringify(g)); }
 /* G23 분기(신고서)별 경정청구 서류(2026-12-03): 펼치면 신고서마다 한 줄 → 받기 = zip(제출 안내·경정청구서~사유서 한 PDF) */
 { await pg.evaluate(() => { const d = document.getElementById('rf-qtr'); if (d) d.open = true; });
   const has = await pg.waitForSelector('#rf-dl-q-0', { timeout: 60000 }).then(() => true).catch(() => false);

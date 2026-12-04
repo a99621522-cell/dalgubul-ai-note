@@ -577,7 +577,7 @@ function init(D: Data) {
   const sn = (f: string) => f.replace(/\s*\(.*$/, '');
   const qPlain = (it: QItem) => { const F = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((x, y) => y.claim - x.claim); const add = it.q?.split?.add ?? 0;
     if (F.length) return `${esc(sn(F[0].fac))}${F.length > 1 ? ` 등 ${F.length}곳` : ''} — 사용료를 받는 시설에 쓴 공사·관리·운영비의 부가세를 공제받지 않았습니다${add > 0 ? '(신고에 넣지 않았던 세금계산서 포함)' : ''}.`;
-    return it.c.parts.some(p => /안분|정산/.test(p.sec)) ? '행정과 함께 쓴 비용의 부가세를 나누는 계산(안분)을 바로잡아 공제받을 몫이 늘어납니다.' : '공제받을 부가세가 신고에서 빠졌습니다.'; };
+    return it.c.parts.some(p => /안분|정산/.test(p.sec)) ? '행정과 함께 쓴 비용의 부가세를 나누어 계산하는 방식(안분)을 바로잡아 공제받을 몫이 늘어납니다.' : '공제받을 부가세가 신고에서 빠졌습니다.'; };
   const qLaws = (it: QItem) => { const r = corrReason(it.c); const L: Basis[] = [{ law: 'basic', art: '제45조의2' }, { law: 'act', art: '제38조' }];
     if (/제81조|안분|나누/.test(r) || (it.q?.facs ?? []).some(f => /면적|몫/.test(f.label))) L.push({ law: 'decree', art: '제81조' });
     if ((it.q?.split?.add ?? 0) > 0) L.push({ law: 'decree', art: '제74조' });
@@ -591,7 +591,7 @@ function init(D: Data) {
     const tot = qLast.reduce((n, x) => n + x.c.delta, 0); const S = sentOf();
     const ix = qLast.map((it, i) => { const cd = it.q?.cdue || qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5); return { it, i, cd, left, sent: S[it.key]?.sent ?? '', got: S[it.key]?.got ?? '' }; });
     const order = [...ix].sort((x, y) => (x.sent ? 1 : 0) - (y.sent ? 1 : 0) || (qSort === 'amt' ? y.it.c.delta - x.it.c.delta : x.cd.localeCompare(y.cd)));
-    const open = ix.filter(x => !x.sent); const urgent = [...open].sort((x, y) => x.cd.localeCompare(y.cd))[0];
+    const open = ix.filter(x => !x.sent);
     const nSent = ix.length - open.length;
     const card = (x: typeof ix[number]) => { const { it, i, cd, left } = x; const hot = !x.sent && left >= 0 && left <= 183;
       const facs = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((a, b) => b.claim - a.claim);
@@ -599,15 +599,14 @@ function init(D: Data) {
         <div class="rf-qc-h"><h4>${esc(it.label)}</h4><span class="rf-qc-amt">${fmt(it.c.delta)}원</span></div>
         <p class="rf-qc-due">돌려받는 신청 기한 <b>${cd}</b>${left >= 0 ? ` (D-${left})` : ' (지남)'}${hot ? ' <span class="vbadge warn">기한 임박</span>' : ''}${x.sent ? ` <span class="vbadge">제출함 ${esc(x.sent)}</span>` : x.got ? ` <span class="vbadge muted">받음 ✓ ${esc(x.got.slice(5))}</span>` : ''}</p>
         <p class="rf-qc-why">${qPlain(it)}</p>
-        ${cellLine(it) ? `<p class="rf-qc-cells note">고친 칸: ${cellLine(it)}</p>` : ''}
         <p class="note rf-qc-law"><span class="rf-k">근거</span> ${qLaws(it)}</p>
         <div class="rf-qc-act"><button type="button" class="btn secondary" id="rf-dl-q-${i}" data-q="${i}">이 분기 서류 받기</button>
-          <label class="rf-qc-sentin">낸 날 <input type="date" data-qsent="${esc(it.key)}" value="${esc(x.sent)}" aria-label="${esc(it.label)} 세무서에 낸 날" /></label></div>
-        <details class="rf-qc-more"><summary>자세히 — 시설별 금액 · 청구 이유 전문</summary>
+          ${x.got || x.sent ? `<label class="rf-qc-sentin">낸 날 <input type="date" data-qsent="${esc(it.key)}" value="${esc(x.sent)}" aria-label="${esc(it.label)} 세무서에 낸 날" /></label>` : ''}</div>
+        <details class="rf-qc-more"><summary>자세히 — 시설별 금액 · 고친 칸 · 청구 이유 전문</summary>
           ${facs.length ? `<ul class="meta-list">${facs.slice(0, 12).map(f => `<li>${esc(f.fac)} — ${fmt(f.claim)}원${f.n ? ` · 세금계산서 ${fmt(f.n)}건` : ''}${f.label ? ` <span class="note">${esc(f.label)}</span>` : ''}</li>`).join('')}${facs.length > 12 ? `<li class="note">나머지 ${facs.length - 12}곳은 받은 묶음의 06 엑셀에 있습니다.</li>` : ''}</ul>` : ''}
+          ${cellLine(it) ? `<p class="rf-qc-cells note">고친 칸: ${cellLine(it)}</p>` : ''}
           <p class="note"><span class="rf-k">청구 이유(경정청구서 ⑨ 칸 그대로)</span> ${esc(corrReason(it.c))}</p></details></li>`; };
-    el.innerHTML = `${urgent ? `<p class="callout warn rf-qtr-urgent">가장 급한 분기: <b>${esc(urgent.it.label)}</b> — 돌려받는 신청 기한 ${urgent.cd}${urgent.left >= 0 ? ` (D-${urgent.left})` : ' (지남)'} · ${fmt(urgent.it.c.delta)}원</p>` : ''}
-      <div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}</p>
+    el.innerHTML = `<div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}</p>
         <div class="rf-qtr-sort" role="radiogroup" aria-label="분기 순서"><label><input type="radio" name="rf-qsort" value="due"${qSort === 'due' ? ' checked' : ''} /> 기한 급한 순</label> <label><input type="radio" name="rf-qsort" value="amt"${qSort === 'amt' ? ' checked' : ''} /> 금액 큰 순</label></div>
         <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button></div>
       <ol class="rf-qc-l">${order.map(card).join('')}</ol>

@@ -373,3 +373,7 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-mt-why summary { cursor: pointer; font-size: .9em; color: var(--muted); }
 .rf-mt-done { margin: 0 0 4px; }
 @media print { .rf-mt-go, .rf-mt-why summary { display: none; } .rf-mt-why { display: block; } }
+
+/* 기관에서 받아 올릴 자료 목록(2026-12-04) */
+.rf-need-l { margin: .4rem 0 0; padding-left: 1.4rem; }
+.rf-need-l li { margin: .45rem 0; }

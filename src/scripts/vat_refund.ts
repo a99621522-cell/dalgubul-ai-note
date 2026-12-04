@@ -7,6 +7,7 @@ import { contractsCtx, type CtrCtx } from './vat_contracts';
 import { commonMistakesHtml, refundCalcHtml, refundCalc, PLAIN, plainTodo, type Diag, type CalcRow } from './vat_diag';
 import { buildQuestions, askHtml, answer, answerGroup, undo, revenueOf } from './vat_ask';
 import { focusHtml, wireFocus, facLaw, salesEst } from './vat_focus';
+import { worksAll } from './vat_works';
 import type { Risk } from './vat_persuade';
 import type { AddCheck } from './vat_quarter';
 import type { UResult } from './vat_unlock';
@@ -78,9 +79,11 @@ function init(D: Data) {
     /* 바뀐 것 알림(govs.yml news) — 처음엔 펼쳐 보이고 「확인했어요」를 누르면 접힌 한 줄로(2026-12-03 운영자 '수성구청 공무원이 알 수 있도록해') */
     const nw = (gp?.news ?? [])[0]; const nKey = nw ? `vat-news-${gp!.key}-${nw.date}` : ''; let seen = false; try { seen = !!nKey && localStorage.getItem(nKey) === '1'; } catch { /* */ }
     const news = nw ? `<details class="vat-more rf-news${seen ? '' : ' callout info'}" id="rf-news"${seen ? '' : ' open'}><summary><strong>바뀐 것 — ${esc(nw.date)}</strong> ${esc(nw.title)}</summary><ul class="meta-list">${nw.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${nw.todo?.length ? `<p><strong>담당자께서 볼 것</strong></p><ul class="meta-list">${nw.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${seen ? '' : '<p><button type="button" class="btn secondary" id="rf-news-ok">확인했어요</button></p>'}</details>` : '';
-    body.innerHTML = `<p><strong>${esc(org.org)}</strong> — 시설 ${org.facilities.length}곳</p>${news}${prof}${focusHtml(D, getOrg(), stakeOf(last), (last?.rows ?? 0) > 0, last?.recalc, { fac: last?.facInfo, filed: last?.filed })}
+    const fresh = !(last && (last.filed.length + (last.rows ?? 0))) && !document.body.dataset.rvSnap;   /* 자료를 올리기 전에는 기관 정보를 한 줄로 접어 ② 자료 올리기가 먼저 보이게(운영자 2026-12-04) */
+    const info = `${news}${prof}${focusHtml(D, getOrg(), stakeOf(last), (last?.rows ?? 0) > 0, last?.recalc, { fac: last?.facInfo, filed: last?.filed })}
       <details class="vat-more rf-s1-more"><summary>이 기관의 공개 자료 · 경정청구 기한</summary>${ctx ? `<p class="note">이미 받아 둔 공개 자료를 붙였습니다 — 나라장터 계약 ${fmt(ctx.cg.rows.length)}건(${esc(ctx.gov.name)}, ${esc(ctx.cg.from)}~): 과세 시설에 붙은 계약 <b>${nTax}</b>건, 시설은 못 붙었지만 공제 가능성 있는 사업 유형 <b>${nLik}</b>건. 업체 사업자등록번호는 ③에서 매입 목록과 저절로 맞춥니다.</p>` : '<p class="note">이 기관의 나라장터 계약 자료는 아직 없습니다 — ②·③만으로도 됩니다.</p>'}
       <details class="vat-more"><summary>경정청구 기한 — 지금 되는 과세기간 ${L.length}개</summary><ul class="rf-dl">${bar}</ul><p class="note">법정신고기한(1~6월 → 7월 25일, 7~12월 → 다음 해 1월 25일) + 5년(국세기본법 제45조의2). ⚠ 는 120일 안.</p></details></details>`;
+    body.innerHTML = `<p><strong>${esc(org.org)}</strong> — 시설 ${org.facilities.length}곳</p>${fresh ? `<details class="vat-more rf-s1-info"${location.hash === '#rf-focus' ? ' open' : ''}><summary>${esc(org.org.replace(/^대구광역시\s*/, '') || org.org)} 정보 — 바뀐 것 · 특성 · 먼저 볼 곳</summary>${info}</details>` : info}`;
     wireFocus(body, getOrg(), () => { location.hash = 'rf-focus'; location.reload(); });
     $('rf-news-ok')?.addEventListener('click', () => { try { localStorage.setItem(nKey, '1'); } catch { /* */ } const d = $('rf-news') as HTMLDetailsElement | null; if (d) { d.open = false; d.classList.remove('callout', 'info'); } $('rf-news-ok')?.parentElement?.remove(); });
     setStep('rf-s1', true, false, '완료');
@@ -96,6 +99,25 @@ function init(D: Data) {
       <ol class="rf-why-list">${sorted.slice(0, whyN).map(ctrWhy).join('')}</ol>
       ${all.length > whyN ? `<button type="button" class="btn secondary" id="rf-why-more">${Math.min(20, all.length - whyN)}건 더 보기</button>` : ''}
       <p class="note">계약은 '어느 세금계산서를 찾을지' 알려 줄 뿐입니다. 돌려받을 금액은 ③에 올린 세금계산서로만 셉니다. 판정은 참고이며 기관의 판단이 아닙니다.</p></details>`;
+  }
+  /* ② 맨 위 — 기관에서 받아 올릴 자료(govs.yml upload)와 반영 여부(운영자 2026-12-04 '수성구청에서 준 자료를 올리라고 해야지 — 그 결과를 반영해') */
+  function need(b: Built | null) {
+    const el = $('rf-need'); if (!el) return; const gp = org ? (D.govs ?? []).find(g => g.name === org.org) : undefined; const U = gp?.upload ?? [];
+    if (!org || !U.length) { el.innerHTML = ''; return; }
+    const who = `${org.org.replace(/^대구광역시\s*/, '') || org.org}청`; const h = $('rf-go2-h'); if (h) h.textContent = `${who}에서 받은 자료 올리기`;
+    const snap = !b && !!document.body.dataset.rvSnap; const L = openPeriods(); const filed = new Set((b?.filed ?? []).map(f => f.k));
+    const uc = (b?.uncov ?? []).filter(u => u.n > 0); const W = Object.keys(worksAll());
+    const st = (ok: boolean, part: boolean, t: string) => `<span class="vbadge${ok ? '' : part ? ' warn' : ' muted'}">${ok ? '✓ 반영됨' : part ? '일부 반영' : '아직'}</span>${t ? ` <span class="note">${t}</span>` : ''}`;
+    const got = snap || !!(b && (b.filed.length + (b.rows ?? 0)));   /* 올린 뒤에는 받는 법 줄을 접고 반영 여부만 */
+    const li = U.map(u => { let s = '';
+      if (snap) s = '<span class="note">지난번 올린 자료로 계산한 결과가 아래에 있습니다</span>';
+      else if (u.key === 'filed') { const have = L.filter(k => filed.has(k)), miss = L.filter(k => !filed.has(k));
+        s = st(have.length === L.length && !uc.length, have.length > 0, have.length ? `과세기간 ${have.length}/${L.length}개${miss.length ? ` · 없는 기간: ${miss.map(pName).join(', ')}` : ''}${uc.length ? ` · 빠진 신고서: ${uc.map(x => `${pName(x.k)} ${x.kind}`).join(', ')}(그 기간 매입 ${fmt(uc.reduce((n, x) => n + x.n, 0))}건을 세지 못함)` : ''}` : ''); }
+      else if (u.key === 'expense') { const n = b?.rows ?? 0; s = st(n > 0, false, n ? `매입 ${fmt(n)}건` : ''); }
+      else if (u.key === 'works') { const P = u.parts ?? []; const ok = P.filter(p => W.some(w => new RegExp(p.match).test(w)));
+        s = P.length ? st(ok.length === P.length, ok.length > 0, `${P.map(p => `${ok.includes(p) ? '✓' : '☐'} ${esc(p.name)}`).join(' · ')}`) : st(W.length > 0, false, W.length ? `${W.length}곳` : ''); }
+      return `<li><b>${esc(u.what)}</b> ${s}${u.how && !got ? `<br><span class="note">${esc(u.how)}</span>` : ''}</li>`; }).join('');
+    el.innerHTML = `<div class="callout info rf-need"><p><strong>${got ? `${esc(who)}에서 받은 자료 — 올린 것은 3 결과에 반영했습니다` : `${esc(who)}에서 받은 아래 자료를 한꺼번에 올리세요.`}</strong>${got ? ' 빠진 것을 더 올리면 다시 계산합니다.' : ' 올리면 바로 계산해 3 결과에 반영합니다(파일은 이 브라우저 안에서만 읽음).'}</p><ol class="rf-need-l">${li}</ol></div>`;
   }
   function step2(b: Built | null) {
     const box = $('rf-s2-cmp'); if (!box) return;
@@ -245,7 +267,7 @@ function init(D: Data) {
     /* 받는 길 하나(3차 UX, docs/design/vat-review-ux3-spec.md) — 강조 단추 「고친 신고서 받기」 = zip(국세청 서식 PDF·Word·과세기간별 엑셀·안내 + 참고/ 세무서 제출 묶음). 나머지 형식은 작은 글 줄로 */
     const dl0 = sure > 0 || upto > 0 || candSum > 0 ? `<div class="rf-dl actions no-print"><button type="button" class="btn" id="rf-dl-get">고친 신고서 받기</button></div>
       <p class="note rf-dl-alt no-print">국세청 서식 PDF·고칠 수 있는 Word·과세기간별 이유·근거 엑셀이 한 파일(zip)에 들어 있습니다. 따로 받기: <button type="button" class="link-btn" id="rf-dl-p">PDF만</button> · <button type="button" class="link-btn" id="rf-dl-w">Word만</button> · <button type="button" class="link-btn" id="rf-dl-x">엑셀만</button> · <button type="button" class="link-btn" id="rf-dl-cases">세무서 제출 묶음(전체)</button> · <button type="button" class="link-btn" id="rf-dl-submit">계산 자료 전체(엑셀+PDF)</button></p>
-      <details class="vat-more rf-qtr no-print" id="rf-qtr"><summary>분기(신고서)별 경정청구 서류 받기 — 세무서에 낼 서류를 분기마다 한 묶음으로</summary><div id="rf-qtr-body"><p class="note">펼치면 신고서마다 서류를 만듭니다…</p></div></details><div id="rf-confirm" class="no-print"></div>
+      <details class="vat-more rf-qtr no-print" id="rf-qtr"><summary>분기(신고서)별 서류 받기 — 돌려받는 신청서(경정청구서)와 세무서에 낼 서류를 분기마다 한 묶음으로</summary><div id="rf-qtr-body"><p class="note">펼치면 신고서마다 서류를 만듭니다…</p></div></details><div id="rf-confirm" class="no-print"></div>
       <details class="vat-more rf-dl-more no-print"><summary>다른 형식·홈택스에 넣는 법</summary><p class="note">돌려받는 신청은 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구 메뉴에서, 받은 파일의 「고친 신고서」 값을 칸마다 옮겨 적으면 됩니다.${sure > 0 ? ` 결재·서면 제출용 <button type="button" class="link-btn" id="rf-dl-form-pdf">경정청구서(국세청 서식) PDF 받기</button> · <button type="button" class="link-btn" id="rf-dl-form">보기·인쇄</button> · <button type="button" class="link-btn" id="rf-dl-reason">경정청구 사유서(근거 법령·붙임) PDF</button>` : ''}</p><div class="actions"><button type="button" class="btn secondary" id="rf-dl-xlsx">엑셀만</button><button type="button" class="btn secondary" id="rf-dl-pdf">PDF 만</button></div></details>` : '';
     const dl = dl0 || (b.filed.length ? `${CASES}` : '');   /* 신고서별 작업서는 금액이 없어도(2026-11-24) */
     function candRows(): (string | number)[][] { return [['과세기간', '업체(상호)', '사업자등록번호', '계약명', '종류', '계약일', '시설', '부가세 어림(이 기간 몫)', '이 기간 신고서 받은 부가세 합계(16)', '이 기간 신고서에 들어 있던 몫(면세사업 관련 불공제 중)', '이 기간 신고서에 없던 몫(사업자등록·번호 확인 뒤)', '확인할 것'], ...cands.flatMap(c => c.sups.flatMap(x => x.ctrs.map(t => [c.name, x.nm, x.no, t.nm, t.k, t.date, t.fac, t.est, c.recv, c.part5, c.reg, '① 사업자등록(등록 전 매입 불공제, 법 제39조 제1항 제8호) ② 세금계산서 받는 쪽 번호(고유번호면 수정세금계산서 기한) ③ 사용료 과세 매출 신고'])))]; }
@@ -301,7 +323,7 @@ function init(D: Data) {
     const ac = b.addChk ?? []; if (ac.length && $('rf-dl-get')) L.push({ done: false, t: `홈택스에서 받는 쪽 번호 확인 — ${ac.map(a => a.label.split(' — ')[0]).join(' · ')} 추가분 ${fmt(ac.reduce((n, a) => n + a.add, 0))}원(꼭 할 일)`,
       d: `이 분기는 당초 신고에 넣지 않았던 세금계산서를 더해 청구합니다. 그 세금계산서가 우리 사업자등록번호${org.reg_no ? `(${org.reg_no})` : ''}로 발급된 것이어야 공제됩니다(고유번호로 받은 것은 안 됨). 홈택스에 사업자등록번호로 들어가 조회/발급 → 전자세금계산서 → 목록조회(매입)에서 그 신고기간을 조회해 아래 업체가 나오는지 봅니다 — 나오면 그대로 내고, 안 나오는 업체는 그 몫을 빼야 합니다(수정세금계산서 기한이 지나 고칠 수 없음, 시행령 제70조 제1항 제6호). 다른 분기는 세금계산서가 당초 신고 (10)에 이미 들어 있어 확인하지 않아도 됩니다.`,
       list: ac.map(a => `<b>${esc(a.label)}</b> — 추가분 ${fmt(a.add)}원(이 분기 청구 ${fmt(a.claim)}원) · 기한 ${esc(a.cdue)}${a.left >= 0 ? ` (D-${a.left})` : ''}<br><span class="note">확인할 업체(공제 몫 큰 순, 전체 ${a.nSup}곳은 분기 서류 04 파일): ${a.sups.map(x => `${esc(x.sup)} ${esc(x.sreg)}`).join(' · ')}</span>`) });
-    const hasAmt = !!$('rf-dl-get'); if (hasAmt) L.push({ done: false, t: '고친 신고서 받기', d: '국세청 서식 PDF·고칠 수 있는 Word·과세기간별 이유·근거 엑셀이 한 파일(zip)로. 세무서에 낼 서류를 분기(신고서)마다 따로 받으려면 그 아래 「분기(신고서)별 경정청구 서류 받기」', go: 'rf-dl-get' });
+    const hasAmt = !!$('rf-dl-get'); if (hasAmt) L.push({ done: false, t: '고친 신고서 받기', d: '국세청 서식 PDF·고칠 수 있는 Word·과세기간별 이유·근거 엑셀이 한 파일(zip)로. 세무서에 낼 서류를 분기(신고서)마다 따로 받으려면 그 아래 「분기(신고서)별 서류 받기」', go: 'rf-dl-get' });
     const due = diags.filter(d => d.days >= 0 && (d.gain > 0 || d.state === 'claim')).sort((a, c) => a.days - c.days)[0];
     L.push({ done: false, t: '관할 세무서(부가가치세과)와 사전 상담', d: '예정신고분을 따로 낼지 같은 과세기간 확정신고 경정청구에 합칠지, 홈택스로 낼지 서면으로 낼지 정합니다 — 받은 묶음의 01 검토 요약서를 가져갑니다' });
     const dues = diags.filter(d => d.days >= 0 && (d.gain > 0 || d.state === 'claim')).sort((a, c) => a.days - c.days);   /* 과세기간별 신청 기한(국세기본법 제45조의2 — 확정신고기한 + 5년) */
@@ -336,7 +358,7 @@ function init(D: Data) {
       if (id === 'rv-biz-box') { const d = $('rf-files') as HTMLDetailsElement | null; if (d) d.open = true; }
       const t = $(id); if (t instanceof HTMLDetailsElement) t.open = true; t?.closest('details')?.setAttribute('open', ''); }));
   }
-  function draw() { const b = last; summary(b); band(b); calc(b); step1(); ask(b); step2(b); step3(b); diag(b); todo(b); mytodo(b); }
+  function draw() { const b = last; summary(b); band(b); calc(b); step1(); ask(b); need(b); step2(b); step3(b); diag(b); todo(b); mytodo(b); }
   document.addEventListener('vat-rv-built', e => { last = (e as CustomEvent<Built>).detail; draw(); });
   void contractsCtx(D, org).then(c => { ctx = c; draw(); });
   draw();

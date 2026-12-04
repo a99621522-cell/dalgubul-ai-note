@@ -27,7 +27,7 @@ const rev = await pg.evaluate(async () => (await (await fetch('/vat-revenue.json
 ok('G8 세입예산서가 그 지자체만', rev.every(k => k === gov), rev.join(','));
 /* 지자체 맞춤 '먼저 볼 곳'(govs.yml focus) — 묶음이 있는 지자체만 */
 if ((D.govs?.[0]?.focus ?? []).length) {
-  ok('G11b 먼저 볼 곳은 처음에 접힘(3차 UX)', await pg.evaluate(() => !document.getElementById('rf-focus')?.open), ''); await pg.evaluate(() => { const d = document.getElementById('rf-focus'); if (d) d.open = true; });
+  ok('G11b 먼저 볼 곳은 처음에 접힘(3차 UX)', await pg.evaluate(() => !document.getElementById('rf-focus')?.open), ''); await pg.evaluate(() => { document.querySelectorAll('.rf-s1-info').forEach(x => { x.open = true; }); const d = document.getElementById('rf-focus'); if (d) d.open = true; });   /* 자료를 올리기 전에는 기관 정보(먼저 볼 곳 포함)가 한 줄로 접혀 있음(2026-12-04) */
   const g = await pg.$$eval('#rf-focus .rf-focus-g', els => els.length);
   ok('G11 먼저 볼 곳 묶음', g >= 2 && await pg.locator('#rf-focus').isVisible(), `${g}묶음`);
   const own = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.run === 'entrusted_own').length);
@@ -67,9 +67,15 @@ if ((D.govs?.[0]?.focus ?? []).length) {
 }
 /* G20 바뀐 것 알림(govs.yml news, 2026-12-03): 처음엔 펼침 → 「확인했어요」 → 다시 열면 접힌 한 줄 */
 if ((D.govs[0].news ?? []).length) { const o1 = await pg.evaluate(() => document.getElementById('rf-news')?.open ?? null); const tx = await pg.textContent('#rf-news').catch(() => '');
+  await pg.evaluate(() => document.querySelectorAll('.rf-s1-info').forEach(d => { d.open = true; }));   /* 자료를 올리기 전에는 기관 정보가 한 줄로 접혀 있음(2026-12-04) */
   await pg.click('#rf-news-ok'); await pg.reload(); await pg.waitForTimeout(2000); const o2 = await pg.evaluate(() => [document.getElementById('rf-news')?.open, !!document.getElementById('rf-news-ok')]);
   ok('G20 바뀐 것 알림 — 처음 펼침·확인 뒤 접힘', o1 === true && /바뀐 것/.test(tx ?? '') && o2[0] === false && o2[1] === false, JSON.stringify([o1, o2])); }
+/* G24 기관에서 받아 올릴 자료(govs.yml upload, 2026-12-04): ② 맨 위 목록·제목, 올리면 '반영' 표시 */
+const UP = D.govs[0].upload ?? [];
+if (UP.length) { const h2 = await pg.textContent('#rf-go2-h'); const li = await pg.$$eval('#rf-need li', ls => ls.length); const s1 = await pg.evaluate(() => !!document.querySelector('#rf-s1-body .rf-s1-info'));
+  ok('G24 구청 자료 목록 — 제목·항목 수·기관 정보 접힘', /청에서 받은 자료 올리기/.test(h2 ?? '') && li === UP.length && s1, `${h2} · ${li}/${UP.length} · 접힘 ${s1}`); }
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
+if (UP.length) { const t = await pg.textContent('#rf-need'); ok('G24b 올린 뒤 반영 표시', /반영/.test(t ?? '') && /결과에 반영했습니다/.test(t ?? ''), (t ?? '').replace(/\s+/g, ' ').slice(0, 80)); }
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);
 { const t = await pg.textContent('#rf-mytodo').catch(() => ''); const n = await pg.locator('#rf-mytodo .rf-mytodo-l > li').count(); ok('G19 결과 아래 \'○○ 담당자가 할 일\' 목록(남은 일·바로 가기)', /담당자가 할 일/.test(t ?? '') && n >= 3 && /돌려받는 신청 내기/.test(t ?? ''), `${n}개`); }
 /* G23 분기(신고서)별 경정청구 서류(2026-12-03): 펼치면 신고서마다 한 줄 → 받기 = zip(제출 안내·경정청구서~사유서 한 PDF) */

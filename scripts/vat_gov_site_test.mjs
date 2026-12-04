@@ -83,20 +83,23 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
 /* G23 분기(신고서)별 경정청구 서류(2026-12-03): 펼치면 신고서마다 한 줄 → 받기 = zip(제출 안내·경정청구서~사유서 한 PDF) */
 { await pg.evaluate(() => { const d = document.getElementById('rf-qtr'); if (d) d.open = true; });
   const has = await pg.waitForSelector('#rf-dl-q-0', { timeout: 60000 }).then(() => true).catch(() => false);
-  let names = ''; if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const buf = fs.readFileSync(await dl.path()); names = ['00_먼저_읽기(제출_순서·기한).txt', '01_경정청구서와_첨부서류(01~05).pdf'].filter(n => buf.includes(Buffer.from(n))).join(','); }
+  let names = '', xl = {}; if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const buf = fs.readFileSync(await dl.path());
+    xl = { file: buf.includes(Buffer.from('06_경정내용·근거법령·판례·국세청회신.xlsx')), sheets: ['경정 내용', '근거 법령', '판례·국세청 회신', '증빙 목록'].filter(n => buf.includes(Buffer.from(`name="${n}"`))).length, law: buf.includes(Buffer.from('제45조의2')) };
+    names = ['00_먼저_읽기(제출_순서·기한).txt', '01_경정청구서와_첨부서류(01~05).pdf'].filter(n => buf.includes(Buffer.from(n))).join(','); }
   const n = await pg.locator('.rf-qc').count();
-  ok('G23 분기별 경정청구 서류 — 신고서마다 받기(안내·제출서류 PDF)', has && n >= 1 && names.split(',').length === 2, `${n}줄 · ${names}`); }
-/* G26 분기 카드(docs/prompts/vat_suseong_result_submit.md) — 카드마다 금액·기한·이유·근거·받기, 카드 합 = 합계, 받은 분기는 '받음', 낸 날 → '제출함', 휴대폰 폭 가로 스크롤 없음 */
+  ok('G23 분기별 경정청구 서류 — 신고서마다 받기(안내·제출서류 PDF)', has && n >= 1 && names.split(',').length === 2, `${n}줄 · ${names}`);
+  ok('G23b 분기마다 경정 내용·근거 법령·판례·국세청 회신 엑셀 한 파일(2026-12-04)', xl.file && xl.sheets === 4 && xl.law, JSON.stringify(xl)); }
+/* G26 분기 카드(docs/prompts/vat_suseong_result_submit.md) — 카드마다 금액·기한·이유·근거·받기, 카드 합 = 합계, 받은 분기는 '받음', 「세무서에 냈음」 → '제출함', 휴대폰 폭 가로 스크롤 없음 */
 { const c = await pg.evaluate(() => { const L = [...document.querySelectorAll('.rf-qc')]; const amt = t => Number((t ?? '').replace(/[^\d]/g, '')) || 0;
     return { n: L.length, full: L.filter(x => x.querySelector('.rf-qc-amt') && x.querySelector('.rf-qc-due') && x.querySelector('.rf-qc-why')?.textContent.trim() && x.querySelector('.rf-qc-law a') && x.querySelector('[id^="rf-dl-q-"]')).length,
       sum: L.reduce((n, x) => n + amt(x.querySelector('.rf-qc-amt')?.textContent), 0), tot: amt(document.querySelector('.rf-qtr-tot b:nth-of-type(2)')?.textContent), got: !!document.querySelector('.rf-qc .vbadge.muted') }; });
   ok('G26 분기 카드 — 금액·기한·이유·근거·받기가 다 있고 카드 합 = 합계, 받은 분기 표시', c.n >= 1 && c.full === c.n && c.sum === c.tot && c.got, JSON.stringify(c));
-  const key = await pg.getAttribute('.rf-qc input[data-qsent]', 'data-qsent'); await pg.fill('.rf-qc input[data-qsent]', '2026-12-04'); await pg.waitForTimeout(300);
+  const key = await pg.getAttribute('.rf-qc button[data-qsent]', 'data-qsent'); await pg.click('.rf-qc button[data-qsent]'); await pg.waitForTimeout(300);
   const sent = await pg.evaluate(k => { const L = [...document.querySelectorAll('.rf-qc')]; const x = L.find(e => e.dataset.qkey === k); return { last: L[L.length - 1]?.dataset.qkey === k, cls: x?.classList.contains('rf-qc-sent') }; }, key);
-  await pg.fill(`.rf-qc input[data-qsent="${key}"]`, ''); await pg.waitForTimeout(200);
+  await pg.click(`.rf-qc button[data-qsent="${key}"]`); await pg.waitForTimeout(200);
   await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400);
   const hs = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); await pg.setViewportSize({ width: 1366, height: 768 });
-  ok('G26b 낸 날을 적으면 \'제출함\'으로 맨 아래 · 휴대폰 폭 가로 스크롤 없음', sent.last && sent.cls && hs <= 0, JSON.stringify({ ...sent, hs })); }
+  ok('G26b 「세무서에 냈음」을 누르면 \'제출함\'으로 맨 아래 · 휴대폰 폭 가로 스크롤 없음', sent.last && sent.cls && hs <= 0, JSON.stringify({ ...sent, hs })); }
 if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른 지자체 구조(공단 대행·군 명의)가 화면에 남지 않는지 — 접힌 펼침까지 */
   const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template').forEach(x => x.remove()); return m.textContent.replace(/\s+/g, ' '); });
   const rx = /군$/.test(name) ? /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비).{0,30}/g : /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비|군 명의|군 세입|군이 직접|군 대행).{0,30}/g;   // 군 지자체는 '군 명의' 가 맞는 말

@@ -120,7 +120,7 @@ function init(D: Data) {
     for (const t of ts) { const g = withHeader(t.rows); const m = g.length > 1 ? guessColumns(g[0]) : {}; const ok = m.date !== undefined && (m.tax !== undefined || m.total !== undefined) && (m.supplier !== undefined || m.supplier_reg !== undefined);
       if (!ok) { unsure.push(t); lines.push(`<li>${esc(t.name)} — 열을 다 못 찾아 아래에서 맞춥니다</li>`); continue; }
       let n = 0, dup = 0; for (const r of toRows(g, m, card ? 'card' : 'inv')) { const k = rowKey(r); if (have.has(k)) { dup++; continue; } have.add(k); st.rows.push(r); added.push(r.id); n++; }
-      const ps = [...new Set(st.rows.filter(r => added.includes(r.id)).map(r => r.pkey))]; lines.push(`<li>${esc(t.name)} — ${n}건 더함${dup ? ` · 겹침 ${dup}건 뺌` : ''}</li>`); void ps; }
+      lines.push(`<li>${esc(t.name)} — ${n}건 더함${dup ? ` · 겹침 ${dup}건 뺌` : ''}</li>`); }
     for (const f of fails) lines.push(`<li>${esc(f)} — 읽지 못함</li>`);
     if (added.length) { save(); const ids = new Set(added); toast(`파일 ${ts.length - unsure.length}개에서 ${added.length.toLocaleString('ko-KR')}건을 더했습니다`, { label: '되돌리기', fn: () => { st.rows = st.rows.filter(r => !ids.has(r.id)); save(); build(); } }); build(); }
     $('rv-cols')!.innerHTML = lines.length > 1 || fails.length || unsure.length ? `<ul class="meta-list" id="rv-files">${lines.join('')}</ul>` : '';
@@ -164,6 +164,7 @@ function init(D: Data) {
           const t = await readTableFile(f); const cd = isCard(t); (cd ? card : inv).push(t); fileLi(f.name, cd ? '카드 매입' : '매입 목록', '', true);
         } catch (e) { fails.push(`${f.name}(${(e as Error).message})`); fileLi(f.name, '못 읽음', `${esc((e as Error).message)} — 신고서 PDF·한글(HWPX·HWP)·엑셀(xlsx·xls)·CSV 만 읽습니다`, false); } }
       if (worksN) { applyWorks(org); toast(`공사 내역서 ${worksN}개로 본공사의 공종을 나눠 청구에 반영했습니다`); }
+      const nR0 = [...inv, ...card].reduce((x, t) => x + Math.max(0, t.rows.length - 1), 0); if (nR0 > 0) msg.classList.add('rf-busy');   /* 지출을 정리하기 전의 계산(신고서만)에서는 분기 금액을 만들지 않는다 — 계산이 두 번 돌아 화면이 멈췄다(2026-12-04) */
       if (filed.length) addFiled(filed, `${fs.length}개 파일`); else if (worksN) build();
       const setSrc = (v: 'inv' | 'card') => { const r = document.querySelector<HTMLInputElement>(`input[name=rv-dsrc][value=${v}]`); if (r) r.checked = true; };
       /* 진행 표시 — 큰 자료(5년치 2~3만 건)는 정리에 1분쯤 걸려 화면이 멈춘 듯 보였다(3차 UX). 글을 바꾸고 한 번 그린 뒤 무거운 계산 */
@@ -171,6 +172,7 @@ function init(D: Data) {
       const n0 = st.rows.length; if (inv.length) { setSrc('inv'); addFiles(inv, []); } if (card.length) { setSrc('card'); addFiles(card, []); setSrc('inv'); }
       const ks = [...new Set(filed.map(d => `${d.year}년 제${d.half}기`))];
       msg.classList.remove('rf-busy'); msg.innerHTML = `파일 ${fs.length}개 — 신고서 <b>${filed.length}</b>건${ks.length ? `(${esc(ks.join(', '))})` : ''} · 매입 세금계산서 목록 <b>${inv.length}</b>개 · 사업용 카드 <b>${card.length}</b>개 → 매입 ${fmt(st.rows.length - n0)}건 더함${!st.rows.length && filed.length ? ' — 매입 목록이 없어 조달청 나라장터 계약을 매입 자료로 썼습니다' : ''}${fails.length ? ` · 못 읽음: ${esc(fails.join(', '))}` : ''}. <a href="#rf-go3">결과 보기 ↓</a>`;
+      if (($('rf-qtr') as HTMLDetailsElement | null)?.open) setTimeout(qtrList, 0);
       if (filed.length || st.rows.length > n0) document.getElementById('rf-go3')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     $<HTMLInputElement>('rf-all-file')!.addEventListener('change', e => void handle([...((e.target as HTMLInputElement).files ?? [])]));
     /* 붙여넣기 → 표 파일처럼(문서보안 잠금 엑셀은 그 PC 의 엑셀에서 복사하면 글자로 나온다 — 운영자 2026-11-25 'Pldh 파일도 올릴 수 있게해') */
@@ -568,6 +570,7 @@ function init(D: Data) {
   /* 분기(신고서)별 경정청구 서류 — 펼치면 신고서마다 한 줄, 줄마다 받기(경정청구서·고친 신고서 칸·명세서·합계표 밑자료·사유서 한 PDF + 안내·CSV·엑셀). 운영자 2026-12-03 */
   let qLast: QItem[] = [];
   let jumpRes = false;
+  let qGen = 0, qAt = -1;
   const qDue = (k: string) => { const [y, h] = k.split('-').map(Number); return h === 1 ? `${y + 5}-07-25` : `${y + 6}-01-25`; };
   /* 분기 카드(운영자 2026-12-04 '진행해' — docs/prompts/vat_suseong_result_submit.md): 금액·기한·한 줄 이유·고친 칸·근거·받기, 받음·제출함 표시(이 브라우저에만) */
   const SENT_KEY = 'vat-qtr-sent-v1'; type Sent = Record<string, { got?: string; sent?: string }>;
@@ -587,7 +590,8 @@ function init(D: Data) {
     return [s(17, '공제받지 못할 매입세액'), s(18, '공제받는 매입세액')].filter(Boolean).join(' '); };
   function qtrList() { const el = $('rf-qtr-body'); if (!el) return;
     if (!(st.fdocs ?? []).length) { el.innerHTML = '<p class="note">지난 신고서를 올리면 신고서(분기)마다 서류를 만듭니다.</p>'; return; }
-    qLast = quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2));
+    if (qAt !== qGen && $('rf-all-msg')?.classList.contains('rf-busy')) { el.innerHTML = '<p class="note rf-busy">지출 정리가 끝나면 분기별 금액을 만듭니다…</p>'; return; }
+    if (qAt !== qGen) { qLast = quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2)); qAt = qGen; }   /* 계산은 한 번의 다시 계산(emit)마다 한 번만 — 결과 화면이 같은 계산 뒤 여러 번 다시 그려져 5년치 2만 건에서 '페이지 응답 없음'이 났다(2026-12-04 운영자 화면) */
     if (!qLast.length) { el.innerHTML = '<p class="note">이번에 청구할 신고서가 없습니다 — 「세무서에 내기 전 확인」을 먼저 보세요.</p>'; return; }
     const tot = qLast.reduce((n, x) => n + x.c.delta, 0); const S = sentOf();
     const ix = qLast.map((it, i) => { const cd = it.q?.cdue || qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5); return { it, i, cd, left, sent: S[it.key]?.sent ?? '', got: S[it.key]?.got ?? '' }; });
@@ -602,7 +606,7 @@ function init(D: Data) {
         <p class="rf-qc-why">${qPlain(it)}</p>
         <p class="note rf-qc-law"><span class="rf-k">근거</span> ${qLaws(it)}</p>
         <div class="rf-qc-act"><button type="button" class="btn secondary" id="rf-dl-q-${i}" data-q="${i}">이 분기 서류 받기</button>
-          ${x.got || x.sent ? `<label class="rf-qc-sentin">낸 날 <input type="date" data-qsent="${esc(it.key)}" value="${esc(x.sent)}" aria-label="${esc(it.label)} 세무서에 낸 날" /></label>` : ''}</div>
+          ${x.got || x.sent ? `<button type="button" class="btn secondary rf-qc-sentin" data-qsent="${esc(it.key)}" aria-pressed="${x.sent ? 'true' : 'false'}">${x.sent ? '제출 표시 지우기' : '세무서에 냈음'}</button>` : ''}</div>
         <details class="rf-qc-more"><summary>자세히 — 시설별 금액 · 고친 칸 · 청구 이유 전문</summary>
           ${facs.length ? `<ul class="meta-list">${facs.slice(0, 12).map(f => `<li>${esc(f.fac)} — ${fmt(f.claim)}원${f.n ? ` · 세금계산서 ${fmt(f.n)}건` : ''}${f.label ? ` <span class="note">${esc(f.label)}</span>` : ''}</li>`).join('')}${facs.length > 12 ? `<li class="note">나머지 ${facs.length - 12}곳은 받은 묶음의 06 엑셀에 있습니다.</li>` : ''}</ul>` : ''}
           ${cellLine(it) ? `<p class="rf-qc-cells note">고친 칸: ${cellLine(it)}</p>` : ''}
@@ -611,11 +615,11 @@ function init(D: Data) {
         <div class="rf-qtr-sort" role="radiogroup" aria-label="분기 순서"><label><input type="radio" name="rf-qsort" value="due"${qSort === 'due' ? ' checked' : ''} /> 기한 급한 순</label> <label><input type="radio" name="rf-qsort" value="amt"${qSort === 'amt' ? ' checked' : ''} /> 금액 큰 순</label></div>
         <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button></div>
       <ol class="rf-qc-l">${order.map(card).join('')}</ol>
-      <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV · <b>06</b> 세금계산서별 근거 엑셀</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li></ol></details>
+      <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV</li><li><b>06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일)</b> — 고친 칸·이유·시설별 내역 · 조문 원문 · 판례·회신 요지와 원문 · 세금계산서별 근거 · 증빙 목록</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li></ol></details>
       <details class="vat-more rf-qtr-how"><summary>세무서에 내는 법</summary><ul class="meta-list"><li><b>홈택스</b> — 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름은 화면에서 확인). 01 PDF 첫 쪽 경정청구서의 칸 값을 옮겨 적고, 01 PDF 를 '증빙서류'로 붙입니다(용량이 넘치면 사유서 쪽부터).</li><li><b>서면</b> — 01 PDF 를 인쇄해 경정청구서에 기관장 직인 → 관할 세무서 민원실에 01·04·06·07 과 함께 냅니다.</li><li>낸 뒤 카드의 「낸 날」을 적으면 그 분기는 '제출함'으로 아래로 내려갑니다(이 브라우저에만 저장). 돌려받은 돈은 세입으로 처리합니다(정부합동감사에서 납부잔액·환급금을 보관한 것이 지적된 사례가 있음).</li></ul></details>
       <p class="note muted">서식은 지금 판입니다. 한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`;
     el.querySelectorAll<HTMLInputElement>('input[name=rf-qsort]').forEach(r => r.addEventListener('change', () => { qSort = r.value as 'due' | 'amt'; qtrList(); }));
-    el.querySelectorAll<HTMLInputElement>('input[data-qsent]').forEach(inp => inp.addEventListener('change', () => { sentPut(inp.dataset.qsent!, { sent: inp.value }); qtrList(); if (inp.value) toast('제출함으로 표시했습니다(이 브라우저에만 저장)'); }));
+    el.querySelectorAll<HTMLButtonElement>('button[data-qsent]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.qsent!; const on = b.getAttribute('aria-pressed') !== 'true'; sentPut(k, { sent: on ? today : '' }); qtrList(); if (on) toast('제출함으로 표시했습니다(이 브라우저에만 저장)', { label: '되돌리기', fn: () => { sentPut(k, { sent: '' }); qtrList(); } }); }));   /* 달력 대신 단추 하나 — 낸 날은 오늘로(운영자 2026-12-04 '달력은 필요 없잖아') */
   }
   document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (d.id === 'rf-qtr' && d.open && built) qtrList(); }, true);
   document.addEventListener('vat-rv-built', () => { if (($('rf-qtr') as HTMLDetailsElement | null)?.open) qtrList(); });
@@ -666,7 +670,7 @@ function init(D: Data) {
   function claimSplit(): { now: number; later: number; g3: number; risk: Risk[] } | null { if (!st.rows.length) return null; try { const o = cbIn(); const is = caseIssues(D, o); let now = 0, later = 0, g3 = 0; for (const i of is) { if (i.grade <= 2) now += i.amt; else later += i.amt; if (i.grade === 3) g3 += i.amt; }
     let risk: Risk[] = []; try { risk = riskList(D, o, { issues: is } as Plan); } catch { risk = []; }   /* 담당자 할 일의 '알아 둘 것' — 묶음 00·12 와 같은 어림 */
     return { now, later, g3, risk }; } catch { return null; } }
-  function emit(x: Record<string, unknown> | null) { cover(); const S = filedSummary(st.fdocs ?? []); const dm = diagAll(); document.dispatchEvent(new CustomEvent('vat-rv-built', { detail: { ...(x ?? { rows: st.rows.length }), salesGap: salesGap(), claim: claimSplit(), baseTypes: (() => { const b = baseTypes(st.fdocs ?? []); return b ? { seen: [...b.seen], known: [...b.known] } : null; })(), diag: diagHtml(D, dm.diags), diags: dm.diags, fsure: dm.fsure, filed: [...S.values()].map(f => ({ k: f.k, deduct: f.deduct, er: f.er, salesSup: f.salesSup, total: f.total, ex5: f.exemptNd, nd2: f.ndReasons[2] ?? null })), filedState: Object.fromEntries(Object.entries(st.filed).map(([k, f]) => [k, { filed: f.filed, deduct: f.deduct }])), ctx: ctx ? { gov: ctx.gov.key, name: ctx.gov.name } : null, addChk: (() => { try { return (st.fdocs ?? []).length ? addChecks(quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2))) : []; } catch { return []; } })() } })); renderConf(); }
+  function emit(x: Record<string, unknown> | null) { qGen++; cover(); const S = filedSummary(st.fdocs ?? []); const dm = diagAll(); document.dispatchEvent(new CustomEvent('vat-rv-built', { detail: { ...(x ?? { rows: st.rows.length }), salesGap: salesGap(), claim: claimSplit(), baseTypes: (() => { const b = baseTypes(st.fdocs ?? []); return b ? { seen: [...b.seen], known: [...b.known] } : null; })(), diag: diagHtml(D, dm.diags), diags: dm.diags, fsure: dm.fsure, filed: [...S.values()].map(f => ({ k: f.k, deduct: f.deduct, er: f.er, salesSup: f.salesSup, total: f.total, ex5: f.exemptNd, nd2: f.ndReasons[2] ?? null })), filedState: Object.fromEntries(Object.entries(st.filed).map(([k, f]) => [k, { filed: f.filed, deduct: f.deduct }])), ctx: ctx ? { gov: ctx.gov.key, name: ctx.gov.name } : null, addChk: (() => { try { return (st.fdocs ?? []).length ? addChecks(quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2))) : []; } catch { return []; } })() } })); renderConf(); }
   function save() { saveBig(KEY, JSON.stringify({ ...st, saved: new Date().toISOString() })); }
   /* 저장된 결과 화면이 지금 자료·결정·기관 설정과 같은지 — 무엇이든 바뀌면 다시 계산 */
   const snapSig = () => { let conf = ''; try { conf = localStorage.getItem('vat-confirm-v1') ?? ''; } catch { /* */ } const o = getOrg(); return [JSON.stringify(worksAll()).length, st.rows.length, (st.fdocs ?? []).length, JSON.stringify(st.sup).length, JSON.stringify(st.biz ?? {}).length, JSON.stringify(st.filed).length, JSON.stringify(st.sales ?? {}).length, JSON.stringify(st.have ?? {}).length, st.reg, o?.preset_sig ?? '', o?.facilities.length ?? 0, JSON.stringify(o?.facilities ?? []).length, JSON.stringify(o?.map ?? []).length, conf.length].join('|'); };

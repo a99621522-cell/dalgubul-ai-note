@@ -80,7 +80,9 @@ export function parseFiledText(text: string, file = ''): FiledDoc[] {
   if (!starts.length) { const p = PERIOD_RE.exec(t); if (p) starts.push(Math.max(0, p.index - 20)); }
   const out: FiledDoc[] = [];
   /* 신고서 하나의 시작 = 신고기간 앞의 제목 줄('… 부가가치세 … 신고서') — 한 파일에 예정·확정이 이어 붙어 있으면 앞 신고서의 칸·[V] 표시를 읽지 않게 */
-  const TITLE = /[^\n]*부\s*가\s*가\s*치\s*세[^\n]*신\s*고\s*서[^\n]*/g; const titles: number[] = []; while ((m = TITLE.exec(t))) titles.push(m.index);
+  /* 줄마다 시험 — 앞의 [^\n]* 로 시작하는 정규식은 긴 글자(e호조 지출 5만 줄)에서 되돌아가기가 커 1초 넘게 걸렸다(2026-12-04) */
+  const TITLE = /부\s*가\s*가\s*치\s*세.*신\s*고\s*서/; const titles: number[] = [];
+  if (starts.length) { let at = 0; for (const ln of t.split('\n')) { if (TITLE.test(ln)) titles.push(at); at += ln.length + 1; } }
   const begin = starts.map((s, i) => { const lo = i ? starts[i - 1] + 1 : 0; const tt = titles.filter(x => x >= lo && x < s && s - x < 600).pop(); return tt ?? (i ? Math.max(lo, s - 400) : 0); });
   starts.forEach((s, i) => { const seg = t.slice(begin[i], i + 1 < starts.length ? begin[i + 1] : t.length); const head = t.slice(begin[i], s + 400); const d = parseOne(seg, head, file); if (d) out.push(d); });
   return out;

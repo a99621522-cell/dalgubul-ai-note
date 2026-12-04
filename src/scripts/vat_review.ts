@@ -578,12 +578,16 @@ function init(D: Data) {
       <p class="note muted">한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`; }
   document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (d.id === 'rf-qtr' && d.open && built) qtrList(); }, true);
   document.addEventListener('vat-rv-built', () => { if (($('rf-qtr') as HTMLDetailsElement | null)?.open) qtrList(); });
+  /* 분기별 근거자료(07)의 법령 조문 원문 — 받을 때 한 번만(/vat-laws.json, 빌드 때 data/guidelines 에서 조문 단위로 자름) */
+  let lawsP: Promise<{ fetched?: string; arts: Record<string, string> } | null> | null = null;
+  const lawsJson = () => lawsP ??= fetch('/vat-laws.json').then(r => r.ok ? r.json() : null).catch(() => null);
   document.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[id^="rf-dl-q-"]'); if (!b) return;
     if (!qLast.length) qtrList(); const all = b.id === 'rf-dl-q-all'; const pick = all ? qLast : [qLast[Number(b.dataset.q)]].filter(Boolean); if (!pick.length) return;
     void (async () => { const t0 = b.textContent ?? ''; b.disabled = true; b.textContent = '만드는 중…';
       try { const files: { name: string; data: string | Uint8Array }[] = [];
         if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today) });
-        for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today)); }
+        const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll() };
+        for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today, ev)); }
         const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
         downloadBlob(`${name}.zip`.replace(/\s+/g, '_'), zipStore(files)); toast(all ? `${pick.length}개 분기 서류를 내려받았습니다` : `${pick[0].label} 서류를 내려받았습니다`);
       } catch { toast('서류를 만들지 못했습니다 — 「고친 신고서 받기」로 받으세요'); } finally { b.disabled = false; b.textContent = t0; } })(); });

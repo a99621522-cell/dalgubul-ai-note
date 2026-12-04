@@ -67,6 +67,7 @@ jobs:
           cp -r dist/fonts out/fonts
           cp dist/favicon.svg out/ 2>/dev/null || true
           [ -f dist/vat-revenue.json ] && cp dist/vat-revenue.json out/
+          [ -f dist/vat-laws.json ] && cp dist/vat-laws.json out/
           [ -d dist/vat-expense ] && cp -r dist/vat-expense out/vat-expense
           { printf '/ /vat/review/ 302\n/vat /vat/review/ 302\n/vat/ /vat/review/ 302\n'; for d in dist/vat/*/; do n=$(basename "$d"); [ "$n" = review ] || printf '/vat/%s /vat/review/ 302\n/vat/%s/ /vat/review/ 302\n/vat/%s/* /vat/review/ 302\n' "$n" "$n" "$n"; done; } > out/_redirects
           printf '<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/vat/review/"><title>부가세 돌려받기</title><p><a href="/vat/review/">지난 부가세 돌려받기로 가기</a></p></html>\n' > out/404.html

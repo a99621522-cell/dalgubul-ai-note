@@ -3,7 +3,8 @@
  *   00 제출 안내(홈택스 경로·기한·붙일 것 점검표) · 01 경정청구서(국세기본법 시행규칙 별지 제16호의2서식) · 02 경정 후 신고서 칸(부가가치세법 시행규칙 별지 제21호서식)
  *   03 공제받지 못할 매입세액 명세서 경정 후(별지 제22호서식) · 04 매입처별 세금계산서합계표 밑자료(별지 제39호서식(1)) · 05 경정청구 사유서 · 06 세금계산서별 근거(엑셀)
  *  새 계산 없음 — 값은 caseCorrDocs(고친 값)·caseQuarters(그 신고기간 매입 건)와 올린 신고서에서 읽은 숫자 그대로. 판정은 참고이며 기관의 판단이 아니다. */
-import { fmt } from './vat_rules';
+import { fmt, zipStore, type Data, type Org, type Basis } from './vat_rules';
+import type { Works } from './vat_works';
 import { corrReason, type CorrDoc } from './vat_diag';
 import type { QCase } from './vat_casebook';
 import { claimFormPdf, reasonDocPdf, cellName, koDate, type Kit, type Att } from './vat_claimform';
@@ -188,7 +189,7 @@ function guide(it: QItem, org: string, reg: string, today: string, has: { nd: bo
 }
 
 /** 한 분기 폴더의 파일들 — 제출 서류는 한 PDF(01 경정청구서 → 02 신고서 칸 → 03 명세서 → 04 합계표 밑자료 → 05 사유서, 글꼴을 한 번만 넣어 크기를 줄임) */
-export async function quarterFiles(it: QItem, org: string, reg: string, today: string): Promise<QFile[]> {
+export async function quarterFiles(it: QItem, org: string, reg: string, today: string, ev?: EvidCtx): Promise<QFile[]> {
   const one = new Map([[it.key, [it.c]]]); const P = (n: string) => `${it.folder}/${n}`; const out: QFile[] = [];
   const K = await import('./pdf').then(m => m.pdfKit()); K.doc.setTitle(`부가가치세 경정청구 제출 서류 — ${org} ${it.label}`);
   const pages: string[] = []; const mark = (t: string) => { pages.push(`${K.doc.getPageCount() + 1}쪽 ${t}`); };
@@ -203,7 +204,58 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
   { const b = await bin(await K.save()); if (b) out.push({ name: P('01-05_경정청구_제출서류.pdf'), data: b }); }
   if (ls) out.push({ name: P('04_매입처별_세금계산서합계표_밑자료.csv'), data: ls });
   if (xl) out.push({ name: P('06_세금계산서별_근거.xlsx'), data: xl });
+  if (ev) { try { out.push({ name: P('07_근거자료(법령·국세청회신·판례·증빙).zip'), data: await evidZip(it, org, ev) }); } catch { /* 근거자료를 못 만들어도 제출 서류는 낸다 */ } }
   return out;
+}
+
+/** 분기별 근거자료 압축파일(07) — 운영자 지시 2026-12-04 '각 분기별로 어떤 근거 법적근거 국세청 답변 판례 근거와 도면 등 증빙 자료는 압축파일로'.
+    01 근거 요약(그 분기에 공제로 옮기는 시설마다 무엇을·왜) · 02 법령 조문 원문(/vat-laws.json — data/guidelines 국가법령정보센터 원문) ·
+    03 국세청 회신·판례(rules.yml rulings 요지 + data/vat/rulings 원문) · 04 시설 증빙(예시 설정 evidence 공개 자료, 담당자가 올린 공사 내역서의 공종 분류표).
+    새 판정 없음 — 시설 유형·과세 몫·공종 분류는 화면 계산에 쓴 값 그대로. 판정은 참고이며 기관의 판단이 아니다 */
+export type EvidCtx = { D: Data; org: Org | null; laws: { fetched?: string; arts: Record<string, string> } | null; works: Record<string, Works> };
+const LAWFULL: Record<string, string> = { act: '부가가치세법', decree: '부가가치세법 시행령', rule: '부가가치세법 시행규칙', basic: '국세기본법', special: '조세특례제한법', special_decree: '조세특례제한법 시행령', waste: '폐기물관리법' };
+const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토) — 공제 안 함(시행령 제80조)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽 — 구축물 확인 전 넣지 않음', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
+const SHARED_RULINGS = ['sc-2017du55329', 'tt-2014seo3012', 'nts-2017-1499', 'guide-40-81-6'];
+const CRLF = (s: string) => s.replace(/\r?\n/g, '\r\n');
+const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
+async function evidZip(it: QItem, org: string, ev: EvidCtx): Promise<Uint8Array> {
+  const { D } = ev; const pre = (D.presets ?? []).find(p => p.org === ev.org?.org); const amt = it.c.delta; const added = (it.q?.split.add ?? 0) > 0;
+  const [y, h] = it.c.k.split('-').map(Number); const cd = claimDue(y, h);
+  const arts: Basis[] = [{ law: 'basic', art: '제45조의2' }, { law: 'act', art: '제38조' }, { law: 'act', art: '제39조' }, { law: 'decree', art: '제46조' }];
+  const rul: string[] = []; const evid = new Map<string, string>(); let shared = false, works = false;
+  const addArt = (b: Basis) => { const a = (b.art.match(/^제\d+조(의\d+)?/) ?? [b.art])[0]; if (!arts.some(x => x.law === b.law && x.art === a)) arts.push({ law: b.law, art: a }); };
+  const L: string[] = [`${it.label} — 경정청구 근거 요약 (${org})`, '', `돌려받을 세액: ${fmt(amt)}원 · 경정청구 기한: ${koDate(cd)}`, '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 담당 부서가 확인합니다.'];
+  for (const f of it.q?.facs ?? []) {
+    const of = ev.org?.facilities.find(x => x.name === f.fac); const pf = pre?.facilities.find(x => x.name === f.fac); const parent = pre?.facilities.find(x => (x.split ?? []).some(s => s.to === f.fac));
+    const ft = D.facilities.find(x => x.key === (f.type ?? of?.type ?? pf?.type)); const sh = f.share ?? of?.share ?? pf?.share;
+    L.push('', `● ${f.fac} — ${f.n ? `${f.n}건, ` : ''}공제로 옮기는 세액 ${fmt(f.claim)}원`);
+    if (ft) { L.push(`  시설 유형: ${ft.name} — ${ft.status === 'taxable' ? '과세' : ft.status === 'exempt' ? '면세' : '확인'} (${ft.group})`); if (ft.cond) L.push(`  판단 기준: ${ft.cond}`); for (const b of ft.basis ?? []) if (b.law in LAWFULL) addArt(b); for (const r of ft.rulings ?? []) if (!rul.includes(r)) rul.push(r); }
+    if (typeof sh === 'number' && sh > 0 && sh < 1) { shared = true; L.push(`  과세 몫: ${(sh * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적(또는 공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)`); }
+    const w = ev.works[f.fac] ?? Object.entries(ev.works).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1];
+    if (w || pf?.works) works = true;
+    if (w) { L.push(`  공사 내역서로 공종을 나눔: 토지 조성·옹벽·무료 구역 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
+      evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).map(([k, v]) => [k, Math.round(v), WCLS[k] ?? '']), [], ['공종', '분류', '금액(원)'], ...w.lines.map(l => [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt)])])); }
+    const note = pf?.note ?? of?.note; if (note) L.push(`  조사 메모: ${note}`);
+    const lw = pf?.law ?? parent?.law; for (const x of lw?.items ?? []) L.push(`  [${x.t}] ${x.b}`); for (const r of lw?.rulings ?? []) if (!rul.includes(r)) rul.push(r);
+    for (const e of [...(pf?.evidence ?? []), ...(parent?.evidence ?? [])]) evid.set(e.name, e.text);
+  }
+  if (!(it.q?.facs ?? []).length) L.push('', '● 시설별 내역 없음 — 신고서 숫자만으로 고친 분기(안분·정산 재계산 등). 이유는 같은 폴더 05 사유서');
+  if (shared) { addArt({ law: 'act', art: '제40조' }); addArt({ law: 'decree', art: '제81조' }); for (const r of SHARED_RULINGS) if (!rul.includes(r)) rul.push(r); }
+  if (works) { addArt({ law: 'decree', art: '제80조' }); addArt({ law: 'decree', art: '제82조' }); }
+  if (added) addArt({ law: 'decree', art: '제74조' });
+  const R = rul.map(id => (D.rulings ?? []).find(r => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r);
+  L.push('', '■ 근거 법령(02_법령_조문 — 국가법령정보센터 현행 원문)', ...arts.map(b => `  ${LAWFULL[b.law] ?? b.law} ${b.art}`),
+    '', '■ 국세청 회신·판례(03_국세청회신·판례)', ...(R.length ? R.map(r => `  ${r.no} — ${r.title}`) : ['  없음']),
+    '', '■ 증빙', `  이 묶음(04_시설_증빙): ${evid.size ? [...evid.keys()].join(' · ') : '없음'}`,
+    '  담당 부서 보관 — 세무서가 요청하면 냄: 계약서·준공(기성)검사조서, 준공도면(실별 면적표), 시설 조례 요금표, 사용료 세입 실적과 과세 매출 신고 내역(과세표준 명세)',
+    '  같은 분기 폴더: 01-05 경정청구 제출서류 PDF, 06 세금계산서별 근거 엑셀');
+  if (added) L.push('', '■ 꼭 확인할 것', `  당초 신고에 없던 세금계산서(추가분 ${fmt(it.q!.split.add)}원)를 더하는 분기입니다. 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입)에서 04 의 업체 세금계산서가 우리 사업자등록번호로 나오는지 확인하세요(00_제출_안내.txt).`);
+  const files: { name: string; data: string | Uint8Array }[] = [{ name: '01_근거_요약.txt', data: CRLF(L.join('\n')) }];
+  for (const b of arts) { const t = ev.laws?.arts[`${b.law}|${b.art}`]; if (t) files.push({ name: `02_법령_조문/${LAWFULL[b.law] ?? b.law}_${b.art}.txt`, data: CRLF(`${LAWFULL[b.law] ?? b.law} ${b.art} — 국가법령정보센터 원문${ev.laws?.fetched ? `(${ev.laws.fetched} 받음)` : ''}\n\n${t}`) }); }
+  if (!ev.laws) files.push({ name: '02_법령_조문/조문_원문을_받지_못함.txt', data: CRLF(`조문 원문을 받지 못했습니다(연결 끊김). 국가법령정보센터에서 확인하세요:\n${arts.map(b => `  ${LAWFULL[b.law] ?? b.law} ${b.art}`).join('\n')}`) });
+  for (const r of R) files.push({ name: `03_국세청회신·판례/${safeName(r.no)}.txt`, data: CRLF([r.no, r.title, '', '[요지]', r.gist, ...(r.note ? ['', '[참고]', r.note] : []), ...(r.url ? ['', `출처: ${r.url}`] : []), ...(r.text ? ['', '[원문]', r.text] : r.verify ? ['', '※ 원문을 직접 확인하지 못한 2차 자료 요지 — 제출 전 국세법령정보시스템에서 원문 확인'] : [])].join('\n')) });
+  for (const [k, v] of evid) files.push({ name: `04_시설_증빙/${k}`, data: k.endsWith('.txt') ? CRLF(v) : v });
+  return new Uint8Array(await zipStore(files).arrayBuffer());
 }
 
 /** 분기 목록 요약(맨 위 파일) */

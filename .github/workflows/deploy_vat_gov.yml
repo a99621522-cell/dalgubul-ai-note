@@ -40,7 +40,7 @@ jobs:
         env:
           EV: ${{ github.event_name }}
           ONE: ${{ inputs.gov }}
-          PUSH_GOVS: "suseong"
+          PUSH_GOVS: "suseong dalseong"   # 2026-12-04 운영자 '달성군도 수성구 처럼 해'
         run: |
           if [ "$EV" = push ]; then if ! echo " $PUSH_GOVS " | grep -q " $GOV "; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "건너뜀(자동 배포는 $PUSH_GOVS 만): $GOV"; fi; exit 0; fi
           W="${ONE:-suseong}"; if [ "$W" != all ] && [ "$W" != "$GOV" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "건너뜀: $GOV"; fi

@@ -73,7 +73,7 @@ if ((D.govs[0].news ?? []).length) { const o1 = await pg.evaluate(() => document
 /* G24 기관에서 받아 올릴 자료(govs.yml upload, 2026-12-04): ② 맨 위 목록·제목, 올리면 '반영' 표시 */
 const UP = D.govs[0].upload ?? [];
 if (UP.length) { const h2 = await pg.textContent('#rf-go2-h'); const li = await pg.$$eval('#rf-need li', ls => ls.length); const s1 = await pg.evaluate(() => !!document.querySelector('#rf-s1-body .rf-s1-info'));
-  ok('G24 담당자 자료 목록 — 제목·항목 수·기관 정보 접힘', /보내 주신 자료 그대로 올리기/.test(h2 ?? '') && li === UP.length && s1, `${h2} · ${li}/${UP.length} · 접힘 ${s1}`); }
+  ok('G24 담당자 자료 목록 — 제목·항목 수·기관 정보 접힘', /보내 주신 자료 그대로 올리기|가지고 계신 자료 올리기/.test(h2 ?? '') && li === UP.length && s1, `${h2} · ${li}/${UP.length} · 접힘 ${s1}`); }
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 if (UP.length) { const t = await pg.textContent('#rf-need'); ok('G24b 올린 뒤 반영 표시', /반영/.test(t ?? '') && /결과에 반영했습니다/.test(t ?? ''), (t ?? '').replace(/\s+/g, ' ').slice(0, 80)); }
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);

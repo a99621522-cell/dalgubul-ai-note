@@ -13,7 +13,7 @@ const files = [...filed, eh, ...works];
 const JARGON = /\(\d{1,2}\)|[⑤⑩⑪⑫⑭⑮⑯⑰⑱⑲⑳]|안분|면세비율|정산|재계산|과세표준|불공제|매입세액|경정청구|기한후신고/g;
 /* 풀이가 붙은 낱말(? 단추가 같은 줄에 있거나, 쉬운 말이 함께 있는 줄)은 세지 않는다 */
 const jargon = pg => pg.evaluate(src => { const rx = new RegExp(src, 'g'); const el = document.getElementById('rf-go3'); if (!el) return -1; let n = 0;
-  const walk = (node) => { for (const c of node.children) { if (!c.checkVisibility()) continue; if (c.matches('p,li,h3,h4,summary,td,th,div.rf-qc-h,div.rf-qc-why') && !c.querySelector('p,li,div,table')) { const t = c.innerText; const help = !!c.querySelector('button.help'); if (!help && !/돌려받|공제받지 못한|공제받은|빼|나누/.test(t)) n += (t.match(rx) ?? []).length; } else walk(c); } };
+  const walk = (node) => { for (const c of node.children) { if (!c.checkVisibility()) continue; if (c.matches('p,li,h3,h4,summary,td,th,div.rf-qc-h,div.rf-qc-why') && !c.querySelector('p,li,div,table')) { const t = c.innerText; const help = !!c.querySelector('button.help'); if (!help && !/공제받은|공제받지|돌려받|빼고|나누어|다시 셈|미리 낸|낼 세금|산 물건/.test(t)) n += (t.match(rx) ?? []).length; } else walk(c); } };
   walk(el); return n; }, JARGON.source);
 const vis = (pg, sel) => pg.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0).length, sel);
 const browser = await chromium.launch();

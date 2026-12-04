@@ -41,10 +41,10 @@ export function quarterItems(M: Map<string, CorrDoc[]>, Q: Map<string, QCase>): 
 
 /** 공급받는자 번호를 꼭 확인할 분기 — 당초 신고에 없던 세금계산서(추가분)를 (10)에 더하는 분기만.
  *  나머지 분기는 당초 신고 (10)에 들어간 세금계산서 안에서 (17) 불공제를 (18) 공제로 옮기므로 번호를 따로 확인하지 않는다(운영자 2026-12-03). */
-export type AddCheck = { label: string; add: number; claim: number; cdue: string; left: number; sups: { sup: string; sreg: string; claim: number }[]; nSup: number };
+export type AddCheck = { k: string; label: string; add: number; claim: number; cdue: string; left: number; sups: { sup: string; sreg: string; claim: number }[]; nSup: number };
 export function addChecks(items: QItem[]): AddCheck[] {
   return items.filter(it => (it.q?.split.add ?? 0) > 0).map(it => { const S = bySup(it.q).sort((a, b) => b.claim - a.claim);
-    return { label: it.label, add: it.q!.split.add, claim: it.c.delta, cdue: it.q!.cdue, left: it.q!.left, sups: S.slice(0, 6).map(x => ({ sup: x.sup, sreg: bizno(x.sreg), claim: x.claim })), nSup: S.length }; });
+    return { k: it.c.k, label: it.label, add: it.q!.split.add, claim: it.c.delta, cdue: it.q!.cdue, left: it.q!.left, sups: S.slice(0, 6).map(x => ({ sup: x.sup, sreg: bizno(x.sreg), claim: x.claim })), nSup: S.length }; });
 }
 
 /* ── 02 경정 후 부가가치세 신고서 칸(별지 제21호서식) ── */
@@ -193,7 +193,9 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
   sec('3. 시설별 내역 — 무엇을 공제로 옮기나'); st[A.length] = 1; A.push(['시설', '건수', '공제로 옮기는 세액(원)', '시설 유형', '과세·면세', '판단 기준', '과세 몫', '공사 내역서', '조사 메모', '이 시설의 법 규정·국세청 회신 설명']);
   if (g.facs.length) for (const f of g.facs) { st[A.length] = 4; A.push([f.fac, f.n || '', f.claim, f.type, f.status, f.cond, f.share, f.works, f.note, cut(f.law)]); }
   else A.push(['시설별 내역 없음 — 신고서 숫자만으로 고친 분기(안분·정산 재계산 등)']);
-  if (g.added) { A.push([]); sec('꼭 확인할 것'); st[A.length] = 4; A.push([`당초 신고에 없던 세금계산서(추가분 ${fmt(it.q!.split.add)}원)를 더하는 분기입니다. 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입)에서 그 업체 세금계산서가 우리 사업자등록번호로 나오는지 확인하세요.`]); }
+  const chk = (ev.D.govs ?? []).find(x => x.name === org)?.sreg_checked?.[it.c.k];
+  if (g.added && chk) { A.push([]); sec('받는 쪽 번호 확인'); st[A.length] = 4; A.push([`확인함 — ${chk}`]); }
+  else if (g.added) { A.push([]); sec('꼭 확인할 것'); st[A.length] = 4; A.push([`당초 신고에 없던 세금계산서(추가분 ${fmt(it.q!.split.add)}원)를 더하는 분기입니다. 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입)에서 그 업체 세금계산서가 우리 사업자등록번호로 나오는지 확인하세요.`]); }
   A.push([]); A.push(['판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 담당 부서가 확인합니다. 돌려받은 세액은 세외수입으로 세입 처리합니다.']);
   /* 2. 근거 법령 */
   const B: Cell[][] = [['법령', '조문', '이 경정에 쓰는 까닭', '조문 원문(국가법령정보센터 현행)', '국가법령정보센터 주소']]; const bst: Record<number, number> = {};
@@ -228,7 +230,7 @@ function qAttach(it: QItem, has: { nd: boolean; list: boolean; added: boolean; x
 }
 
 /* ── 00 제출 안내 ── */
-function guide(it: QItem, org: string, reg: string, today: string, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean }, pages: string[], att: Att): string {
+function guide(it: QItem, org: string, reg: string, today: string, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean }, pages: string[], att: Att, checked?: string): string {
   const { c, q } = it; void q; const [y, h] = c.k.split('-').map(Number); const pre = /예정/.test(c.kind); const cd = claimDue(y, h); const left = days(cd, today);
   return [`${it.label} 경정청구 서류 — ${org} (${today} 작성)`, '', `돌려받을 세액: ${fmt(c.delta)}원`, `법정신고기한: ${koDate(legalDue(y, h, pre))} · 경정청구 기한: ${koDate(cd)}${left >= 0 ? ` (D-${left})` : ' (지남)'}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385)' : ''}`, `사업자등록번호: ${bizno(c.reg || reg)} · 당초 신고서 파일: ${c.file}`, '',
     '■ 이 폴더의 파일', '  01_경정청구서와_첨부서류(01~05).pdf — 아래 01~05 를 한 파일로(쪽: ' + pages.join(' · ') + ')', '  01 경정청구서(국세기본법 시행규칙 별지 제16호의2서식) — 숫자를 채웠습니다. 서식의 첨부서류 칸은 「결정(경정)청구 사유 증명자료」 — 02~06 이 그 자료입니다. 서면으로 내면 서명(직인)만 하세요.', '  02 경정 전·후 과세표준 및 세액(신고서 별지 제21호서식 칸 번호대로) — 경정청구서에 적어야 하는 값(국세기본법 시행령 제25조의3 제1항 제2·3호), 홈택스 경정청구 화면에서 바꿀 칸',
@@ -240,7 +242,7 @@ function guide(it: QItem, org: string, reg: string, today: string, has: { nd: bo
       '경정청구 이유를 고르고 05 사유서의 「1. 청구 이유」 문장을 붙여 넣습니다', `「증빙서류 첨부」에 01_경정청구서와_첨부서류(01~05).pdf${has.xlsx ? '와 06 엑셀' : ''}을 올립니다`, '환급 계좌를 고르고 제출합니다'].map((t, i) => `  ${'①②③④⑤⑥⑦⑧⑨'[i]} ${t}`),
     '  홈택스로 내면 01 경정청구서는 화면이 대신하므로 따로 내지 않아도 됩니다(결재·보관용).', '',
     '■ 서면(세무서 방문·우편)으로 낼 때', `  01_경정청구서와_첨부서류(01~05).pdf 를 인쇄해 1쪽 경정청구서에 서명(직인)하고${has.xlsx ? ' 06 엑셀(출력)과 함께' : ''} 관할 세무서${c.office ? `(${c.office})` : ''} 부가가치세과에 냅니다. 처리기간은 2개월입니다(국세기본법 제45조의2 제3항).`, '',
-    '■ 붙일 서류 점검(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료)', ...att.list.map(x => `  [ ] ${x}${has.added && /세금계산서합계표/.test(x) ? ' — 경정청구서와 함께 내면 공제되고 합계표 가산세는 없음(부가가치세법 시행령 제74조 제2호, 같은 법 제60조 제7항 제2호 단서·시행령 제108조 제6항)' : ''}`), ...(has.added ? [`  [ ] (꼭 확인) 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입, 이 신고기간)에서 04 의 업체 세금계산서가 나오는지 — 우리 사업자등록번호(${reg})로 받은 것만 목록에 나옵니다. 안 나오는 업체(고유번호 등 다른 번호로 받은 것)는 그 몫을 빼야 합니다(수정세금계산서 기한이 지났으면 고칠 수 없음 — 부가가치세법 시행령 제70조 제1항 제6호)`] : ['  ( ) 세금계산서는 당초 신고 (10)에 이미 들어 있어 공급받는자 번호를 따로 확인하지 않아도 됩니다 — 불공제(17)를 공제(18)로 옮기는 것뿐']).flat(), '  [ ] 그 시설 공사·용역의 계약서·준공(기성)검사조서 — 세무서가 시설 귀속을 물을 때', '',
+    '■ 붙일 서류 점검(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료)', ...att.list.map(x => `  [ ] ${x}${has.added && /세금계산서합계표/.test(x) ? ' — 경정청구서와 함께 내면 공제되고 합계표 가산세는 없음(부가가치세법 시행령 제74조 제2호, 같은 법 제60조 제7항 제2호 단서·시행령 제108조 제6항)' : ''}`), ...(has.added && checked ? [`  [v] 받는 쪽 번호 확인함 — ${checked}`] : has.added ? [`  [ ] (꼭 확인) 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입, 이 신고기간)에서 04 의 업체 세금계산서가 나오는지 — 우리 사업자등록번호(${reg})로 받은 것만 목록에 나옵니다. 안 나오는 업체(고유번호 등 다른 번호로 받은 것)는 그 몫을 빼야 합니다(수정세금계산서 기한이 지났으면 고칠 수 없음 — 부가가치세법 시행령 제70조 제1항 제6호)`] : ['  ( ) 세금계산서는 당초 신고 (10)에 이미 들어 있어 공급받는자 번호를 따로 확인하지 않아도 됩니다 — 불공제(17)를 공제(18)로 옮기는 것뿐']).flat(), '  [ ] 그 시설 공사·용역의 계약서·준공(기성)검사조서 — 세무서가 시설 귀속을 물을 때', '',
     '■ 이유(사유서 1번과 같음)', `  ${corrReason(c)}`, '', '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다. 돌려받은 세액은 세외수입으로 세입 처리합니다.'].join('\r\n');
 }
 
@@ -257,7 +259,8 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
   const at = K.doc.getPageCount(); const ls = await listPdf(K, it, org, reg); if (ls) pages.push(`${at + 1}쪽 04 매입처별 세금계산서합계표 밑자료(별지 제39호서식(1))`);
   mark('05 경정청구 사유서(붙임)'); await reasonDocPdf(one, org, reg, true, K, att);
   const xl = await bin(xlB);
-  out.push({ name: P('00_먼저_읽기(제출_순서·기한).txt'), data: guide(it, org, reg, today, { nd, list: !!ls, added, xlsx: !!xl }, pages, att) });
+  const checked = ev ? (ev.D.govs ?? []).find(x => x.name === org)?.sreg_checked?.[it.c.k] : undefined;
+  out.push({ name: P('00_먼저_읽기(제출_순서·기한).txt'), data: guide(it, org, reg, today, { nd, list: !!ls, added, xlsx: !!xl }, pages, att, checked) });
   { const b = await bin(await K.save()); if (b) out.push({ name: P('01_경정청구서와_첨부서류(01~05).pdf'), data: b }); }
   if (ls) out.push({ name: P('04_매입처별_세금계산서합계표_밑자료.csv'), data: ls });
   if (xl) out.push({ name: P(g ? '06_경정내용·근거법령·판례·국세청회신.xlsx' : '06_세금계산서별_근거.xlsx'), data: xl });

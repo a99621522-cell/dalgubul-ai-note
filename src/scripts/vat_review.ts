@@ -20,7 +20,7 @@ import { startFromLink } from './vat_org';
 import { loadBig, saveBig } from './vat_store';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes, corrReason } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
-import { applyWorks, worksAll, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
+import { applyWorks, worksAll, worksFilesAll, worksFileSave, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
 import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, cwSel, toast, vatConfirm, readJsonFile, scrollTo, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
 
 type Src = 'inv' | 'card';
@@ -142,8 +142,9 @@ function init(D: Data) {
     const unzipFiles = async (fs0: File[]): Promise<File[]> => { const out: File[] = []; for (const f of fs0) { if (!/\.zip$/i.test(f.name)) { out.push(f); continue; } try { for (const e of await unzip(await f.arrayBuffer())) { const nm = (e.name.split('/').pop() ?? e.name).replace(/#U([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))); if (!nm || /^\./.test(nm)) continue; out.push(new File([e.data as BlobPart], nm)); } } catch { out.push(f); } } return out; };
     /* 조성공사 공사 내역서(산출내역서 엑셀·「보내 주실 자료」 기입표 한글) — 본공사의 공종을 나눠 청구로 옮긴다(vat_works.ts, 운영자 2026-11-30) */
     let worksN = 0;
-    const tryWorks = (fname: string, tables: string[][][]): boolean => { let hit = false; for (const t of tables) { const lines = readWorks(t); if (!lines) continue; const f = worksTarget(org, `${fname} ${tableText(t)}`); if (!f) continue; const w = worksPut(f, fname, lines); worksN++; hit = true; fileLi(fname, '공사 내역서', worksHtml(f.name, w, esc, fmt), true); } return hit; };
-    const handle = async (fs1: File[]) => { const fs = await unzipFiles(fs1); if (!fs.length) return; const filed: FiledDoc[] = [], inv: FileTable[] = [], card: FileTable[] = [], fails: string[] = []; worksN = 0;
+    let curFiles = new Map<string, File>();
+    const tryWorks = (fname: string, tables: string[][][]): boolean => { let hit = false; for (const t of tables) { const lines = readWorks(t); if (!lines) continue; const f = worksTarget(org, `${fname} ${tableText(t)}`); if (!f) continue; const w = worksPut(f, fname, lines); worksN++; hit = true; const ff = curFiles.get(fname); if (ff) void worksFileSave(f.name, ff); fileLi(fname, '공사 내역서', worksHtml(f.name, w, esc, fmt), true); } return hit; };
+    const handle = async (fs1: File[]) => { const fs = await unzipFiles(fs1); if (!fs.length) return; curFiles = new Map(fs.map(f => [f.name, f])); const filed: FiledDoc[] = [], inv: FileTable[] = [], card: FileTable[] = [], fails: string[] = []; worksN = 0;
       jumpRes = true;
       for (const [i, f] of fs.entries()) { msg.textContent = `${i + 1}/${fs.length} ${f.name} 읽는 중…`; const ext = (f.name.split('.').pop() ?? '').toLowerCase();
         try {
@@ -154,7 +155,7 @@ function init(D: Data) {
             fails.push(`${f.name}(신고서·표를 못 찾음)`); fileLi(f.name, '못 읽음', `한글 파일에서 신고서 칸도 매입 목록 표(세액·공급가액 머리글)도 찾지 못했습니다${h.text ? ` — 앞부분: "${esc(h.text.replace(/\s+/g, ' ').slice(0, 80))}…"` : ''}`, false); continue; }
           if (/^(xlsx|xls)$/.test(ext) && /내역|산출|조성|공사|설계|집계|건립|준공/.test(f.name)) { let ts: FileTable[] = []; try { ts = await readTableFiles(f, WORKS_SHEET, 40); } catch { /* */ }
             const bk = readWorksBook(ts); if (bk) { const tf = worksTarget(org, `${f.name} ${ts.slice(0, 3).map(t => tableText(t.rows.slice(0, 6))).join(' ')}`);
-              if (tf) { const w = worksPut(tf, f.name, bk.lines); worksN++; fileLi(f.name, '공사 내역서', `${worksHtml(tf.name, w, esc, fmt)} <span class="note">읽은 시트: ${esc(bk.sheets.join(' · '))}</span>`, true); continue; }
+              if (tf) { const w = worksPut(tf, f.name, bk.lines); worksN++; void worksFileSave(tf.name, f); fileLi(f.name, '공사 내역서', `${worksHtml(tf.name, w, esc, fmt)} <span class="note">읽은 시트: ${esc(bk.sheets.join(' · '))}</span>`, true); continue; }
               fileLi(f.name, '공사 내역서', '공사 내역서로 읽었지만 공종을 나눌 본공사 시설(파일 이름·표 제목의 시설 이름)을 찾지 못해 쓰지 않았습니다 — 매입 목록이 아님', false); continue; } }
           if (/^(xlsx|xls)$/.test(ext)) { try { const t0 = await readTableFile(f); const tt0 = tableText(t0.rows.slice(0, 4)); if (/사용료\s*수입|수입\s*실적|세입\s*실적/.test(tt0) && !/세액|부가세|공급가액/.test(tableText(t0.rows.slice(0, 2)))) { fileLi(f.name, '사용료 수입 실적표', '시설별 사용료 수입 실적으로 보여 매입 목록으로 쓰지 않았습니다 — 과세기간별 과세·면세 공급가액 칸에 넣을 값을 볼 때 쓰세요', false); continue; } } catch { /* */ } }
           if (/^(xlsx|xls|csv|tsv|htm|html)$/.test(ext)) { const t = await readTableFile(f); const tt = tableText(t.rows); if (tryWorks(f.name, [t.rows])) continue; if (looksFiled(tt)) { const docs = parseFiledText(tt, f.name); if (docs.length) { filed.push(...docs); fileLi(f.name, '신고서(엑셀)', esc([...new Set(docs.map(d => `${d.year}년 제${d.half}기 ${d.kind}`))].join(', ')), true); continue; } }
@@ -630,7 +631,7 @@ function init(D: Data) {
     void (async () => { const t0 = b.textContent ?? ''; b.disabled = true; b.textContent = '만드는 중…';
       try { const files: { name: string; data: string | Uint8Array }[] = [];
         if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today) });
-        const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll() };
+        const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll(), workFiles: await worksFilesAll(), ctr: ctx };
         for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today, ev)); }
         const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
         downloadBlob(`${name}.zip`.replace(/\s+/g, '_'), zipStore(files)); for (const it of pick) sentPut(it.key, { got: today }); setTimeout(qtrList, 0); toast(all ? `${pick.length}개 분기 서류를 내려받았습니다` : `${pick[0].label} 서류를 내려받았습니다`);

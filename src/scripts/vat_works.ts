@@ -6,6 +6,14 @@
  *  *옹벽·석축·보강토는 넣지 않는다 — 경사지를 깎고 쌓아 만든 부지를 지키는 것은 토지 관련 매입세액(시행령 제80조, 부가46015-1970, 심사부가2013-0213: 구축물·감가상각 주장 기각). 부지 조성과 무관한 별도 구축물만 공제 여지(집행기준 — 토지와 구분되는 감가상각자산인 구축물) — wallOk 는 그런 경우를 위해 남김.
  *  결과는 이 브라우저 localStorage(vat-works-v1)에만 둔다 — 시설 이름 → 공종별 합계. */
 import type { Org, OrgFacility } from './vat_rules';
+import { idbGet, idbSet } from './vat_store';
+/** 담당자가 올린 공사 내역서 원본(준공·설계 내역서) — 분기별 근거자료(07 → 04_시설_증빙)에 그대로 붙인다(운영자 2026-12-04 '준공서류 건축물 대장 등 증빙자료도 붙여').
+ *  이 브라우저의 IndexedDB 에만(파일은 밖으로 나가지 않음). 목록은 localStorage 'vat-works-files-v1' {시설 이름: 파일 이름} */
+const FKEY = 'vat-works-files-v1';
+export async function worksFileSave(fac: string, f: File) { try { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); await idbSet(`${FKEY}|${fac}`, btoa(s)); const L = JSON.parse(localStorage.getItem(FKEY) ?? '{}'); L[fac] = f.name; localStorage.setItem(FKEY, JSON.stringify(L)); } catch { /* 못 남겨도 계산은 그대로 */ } }
+export async function worksFilesAll(): Promise<Record<string, { name: string; data: Uint8Array }>> { const out: Record<string, { name: string; data: Uint8Array }> = {};
+  try { const L = JSON.parse(localStorage.getItem(FKEY) ?? '{}') as Record<string, string>; for (const [fac, name] of Object.entries(L)) { const b = await idbGet(`${FKEY}|${fac}`); if (!b) continue; const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); out[fac] = { name, data: u }; } } catch { /* */ }
+  return out; }
 
 export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'ovh' | 'skip';
 export type WLine = { label: string; cls: WCls; amt: number };

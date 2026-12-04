@@ -70,6 +70,7 @@ jobs:
           [ -f dist/vat-laws.json ] && cp dist/vat-laws.json out/
           [ -d dist/vat-expense ] && cp -r dist/vat-expense out/vat-expense
           { printf '/ /vat/review/ 302\n/vat /vat/review/ 302\n/vat/ /vat/review/ 302\n'; for d in dist/vat/*/; do n=$(basename "$d"); [ "$n" = review ] || printf '/vat/%s /vat/review/ 302\n/vat/%s/ /vat/review/ 302\n/vat/%s/* /vat/review/ 302\n' "$n" "$n" "$n"; done; } > out/_redirects
+          cp config/vat_headers.txt out/_headers
           printf '<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/vat/review/"><title>부가세 돌려받기</title><p><a href="/vat/review/">지난 부가세 돌려받기로 가기</a></p></html>\n' > out/404.html
           echo "파일 $(find out -type f | wc -l)개, $(du -sh out | cut -f1)"; ls out/vat-expense
       - name: 전용 사이트 확인 시험

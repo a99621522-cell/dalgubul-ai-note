@@ -292,7 +292,9 @@ export const monthStr = (d = new Date()) => ymd(d).slice(0, 7);
 export const periodOf = (month: string) => { const m = Number(month.slice(5, 7)); return m <= 3 ? '제1기 예정' : m <= 6 ? '제1기 확정' : m <= 9 ? '제2기 예정' : '제2기 확정'; };
 
 /* ---------- 파일 ---------- */
-export function toCsv(rows: (string | number)[][]) { return '\ufeff' + rows.map(r => r.map(c => { const s = String(c ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n'); }
+/** CSV 칸이 =·+·-·@ 로 시작하면 엑셀이 수식으로 실행할 수 있어 앞에 ' 를 붙인다(숫자·음수·백분율은 그대로) — 세금계산서 상호·품목처럼 남이 쓴 글자가 들어오므로 */
+export const csvSafe = (s: string) => /^[=+\-@\t\r]/.test(s) && !/^([-+]?[\d,.]+%?|-)$/.test(s) ? "'" + s : s;
+export function toCsv(rows: (string | number)[][]) { return '\ufeff' + rows.map(r => r.map(c => { const s = csvSafe(String(c ?? '')); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n'); }
 export function downloadText(name: string, text: string, mime = 'text/plain;charset=utf-8') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0); }
 export function readJsonFile(file: File): Promise<unknown> { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { try { res(JSON.parse(String(r.result))); } catch (e) { rej(e); } }; r.onerror = rej; r.readAsText(file, 'utf-8'); }); }
 export const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);

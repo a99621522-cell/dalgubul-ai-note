@@ -2,7 +2,7 @@
  *  '설득'은 조사관이 스스로 확인하려던 것을 먼저 꺼내 놓는 것 — 쟁점을 등급으로 나눠(vat_casebook caseIssues) 1·2등급만 이번에 청구하고,
  *  3등급(매출 신고가 전제)·4등급(해석 다툼)은 먼저 밝히고 처리 방법(수정신고 비교·사전답변 질의 초안)을 붙인다.
  *  새 판정 규칙 없음 — 숫자는 신고서별 작업서(caseCorrDocs·caseBook)와 같은 계산. 사람 이름·전화·계좌 없음(빈칸). 판정은 참고이며 기관의 판단이 아니다. */
-import { fmt, penaltyCalc, inquiryText, lawText, type Data, type PersuadeQ } from './vat_rules';
+import { csvSafe, fmt, penaltyCalc, inquiryText, lawText, type Data, type PersuadeQ } from './vat_rules';
 import { caseIssues, caseCorrDocs, caseBook, gapTypes, GAP, type CbIn, type Issue, type Grade, type Conf } from './vat_casebook';
 import { claimFormPdf, reasonDocPdf } from './vat_claimform';
 import { xlsxBlob, type Sheet } from './xlsx_write';
@@ -272,7 +272,7 @@ async function summaryPdf(D: Data, o: CbIn, pl: Plan): Promise<Blob | null> {
     return await buildPdf(B, `검토 요약서 · ${o.org}`, { landscape: true, foot: '' }); } catch { return null; }
 }
 
-const csv = (R: Cell[][]) => '﻿' + R.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
+const csv = (R: Cell[][]) => '﻿' + R.map(r => r.map(v => { const s = csvSafe(String(v ?? '')); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
 
 /** 세무서 제출 묶음 — 00 ~ 12(앞 번호 = 붙임 번호). candRows: 매입 목록이 없을 때 계약 업체 목록(추가분 합계표 밑자료 대신) */
 export async function persuadeFiles(D: Data, o: CbIn, candRows: (string | number)[][] = []): Promise<PFile[]> {

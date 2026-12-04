@@ -100,7 +100,7 @@ function headLabels(g: Grid): string[] {
   const top = g.headFlat.length > 1 ? g.headFlat[0] : [];
   return head.map((h, i) => clean([top[i] && top[i] !== h ? top[i] : '', h].filter(Boolean).join(' ')));
 }
-const csv = (g: Grid) => '﻿' + [g.headFlat.length ? headLabels(g) : null, ...g.bodyFlat].filter((r): r is string[] => !!r).map(r => r.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(',')).join('\r\n');
+const csv = (g: Grid) => '﻿' + [g.headFlat.length ? headLabels(g) : null, ...g.bodyFlat].filter((r): r is string[] => !!r).map(r => r.map(v0 => { const v = /^[=+\-@\t\r]/.test(v0) && !/^([-+]?[\d,.]+%?|-)$/.test(v0) ? "'" + v0 : v0; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(',')).join('\r\n');
 
 /** 개조식 요약 문장: 행마다 '행 머리: 열1 값, 열2 값 …' — 표 값을 그대로 옮긴 사실 문장(평가·해석 없음). 처음 8행 */
 function bullets(g: Grid, title: string, source: string): string {

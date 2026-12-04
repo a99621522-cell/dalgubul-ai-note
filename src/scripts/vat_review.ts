@@ -18,10 +18,10 @@ import { applyDefaults } from './vat_ask';
 import { facLawText } from './vat_focus';
 import { startFromLink } from './vat_org';
 import { loadBig, saveBig } from './vat_store';
-import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes } from './vat_diag';
+import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes, corrReason } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
 import { applyWorks, worksAll, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
-import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, cwSel, toast, vatConfirm, readJsonFile, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
+import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, cwSel, toast, vatConfirm, readJsonFile, scrollTo, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
 
 type Src = 'inv' | 'card';
 type UseK = 'this' | 'multi' | 'admin';
@@ -144,6 +144,7 @@ function init(D: Data) {
     let worksN = 0;
     const tryWorks = (fname: string, tables: string[][][]): boolean => { let hit = false; for (const t of tables) { const lines = readWorks(t); if (!lines) continue; const f = worksTarget(org, `${fname} ${tableText(t)}`); if (!f) continue; const w = worksPut(f, fname, lines); worksN++; hit = true; fileLi(fname, '공사 내역서', worksHtml(f.name, w, esc, fmt), true); } return hit; };
     const handle = async (fs1: File[]) => { const fs = await unzipFiles(fs1); if (!fs.length) return; const filed: FiledDoc[] = [], inv: FileTable[] = [], card: FileTable[] = [], fails: string[] = []; worksN = 0;
+      jumpRes = true;
       for (const [i, f] of fs.entries()) { msg.textContent = `${i + 1}/${fs.length} ${f.name} 읽는 중…`; const ext = (f.name.split('.').pop() ?? '').toLowerCase();
         try {
           if (isDrm(new Uint8Array(await f.arrayBuffer()))) { fails.push(`${f.name}(문서보안으로 잠김)`); fileLi(f.name, '못 읽음', '문서보안(DRM)으로 잠긴 파일이라 파일로는 읽을 수 없습니다(파일 이름 끝의 .pLDH 같은 글자가 잠금 표시). 그 PC 에서 엑셀로 열어 시트 전체를 복사(Ctrl+A → Ctrl+C)한 뒤 이 화면에서 Ctrl+V 하면 같은 자료로 읽습니다 — 또는 문서보안 프로그램에서 「암호 해제(반출)」한 파일을 올리세요', false); continue; }
@@ -565,19 +566,61 @@ function init(D: Data) {
     } catch { toast('파일을 만들지 못했습니다 — 「세무서 제출 묶음 받기」로 받으세요'); } })(); });
   /* 분기(신고서)별 경정청구 서류 — 펼치면 신고서마다 한 줄, 줄마다 받기(경정청구서·고친 신고서 칸·명세서·합계표 밑자료·사유서 한 PDF + 안내·CSV·엑셀). 운영자 2026-12-03 */
   let qLast: QItem[] = [];
+  let jumpRes = false;
   const qDue = (k: string) => { const [y, h] = k.split('-').map(Number); return h === 1 ? `${y + 5}-07-25` : `${y + 6}-01-25`; };
+  /* 분기 카드(운영자 2026-12-04 '진행해' — docs/prompts/vat_suseong_result_submit.md): 금액·기한·한 줄 이유·고친 칸·근거·받기, 받음·제출함 표시(이 브라우저에만) */
+  const SENT_KEY = 'vat-qtr-sent-v1'; type Sent = Record<string, { got?: string; sent?: string }>;
+  const sentAll = (): Record<string, Sent> => { try { return JSON.parse(localStorage.getItem(SENT_KEY) ?? '{}') ?? {}; } catch { return {}; } };
+  const sentOf = (): Sent => sentAll()[org?.org ?? ''] ?? {};
+  const sentPut = (key: string, v: { got?: string; sent?: string }) => { try { const A = sentAll(); const S = A[org?.org ?? ''] ??= {}; S[key] = { ...S[key], ...v }; if (!S[key].sent) delete S[key].sent; localStorage.setItem(SENT_KEY, JSON.stringify(A)); } catch { /* */ } };
+  let qSort: 'due' | 'amt' = 'due';
+  const sn = (f: string) => f.replace(/\s*\(.*$/, '');
+  const qPlain = (it: QItem) => { const F = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((x, y) => y.claim - x.claim); const add = it.q?.split?.add ?? 0;
+    if (F.length) return `${esc(sn(F[0].fac))}${F.length > 1 ? ` 등 ${F.length}곳` : ''} — 사용료를 받는 시설에 쓴 공사·관리·운영비의 부가세를 공제받지 않았습니다${add > 0 ? '(신고에 넣지 않았던 세금계산서 포함)' : ''}.`;
+    return it.c.parts.some(p => /안분|정산/.test(p.sec)) ? '행정과 함께 쓴 비용의 부가세를 나누는 계산(안분)을 바로잡아 공제받을 몫이 늘어납니다.' : '공제받을 부가세가 신고에서 빠졌습니다.'; };
+  const qLaws = (it: QItem) => { const r = corrReason(it.c); const L: Basis[] = [{ law: 'basic', art: '제45조의2' }, { law: 'act', art: '제38조' }];
+    if (/제81조|안분|나누/.test(r) || (it.q?.facs ?? []).some(f => /면적|몫/.test(f.label))) L.push({ law: 'decree', art: '제81조' });
+    if ((it.q?.split?.add ?? 0) > 0) L.push({ law: 'decree', art: '제74조' });
+    return L.map(x => lawLink(D, x)).join(' · '); };
+  const cellLine = (it: QItem) => { const g = (n: number) => it.c.cells.find(x => x.n === n); const s = (n: number, t: string) => { const x = g(n); return x && x.before != null && x.after != null && x.before !== x.after ? `<span class="rf-qc-cell">${t} (${n}) ${fmt(x.before)} → <b>${fmt(x.after)}</b></span>` : ''; };
+    return [s(17, '공제받지 못할 매입세액'), s(18, '공제받는 매입세액')].filter(Boolean).join(' '); };
   function qtrList() { const el = $('rf-qtr-body'); if (!el) return;
     if (!(st.fdocs ?? []).length) { el.innerHTML = '<p class="note">지난 신고서를 올리면 신고서(분기)마다 서류를 만듭니다.</p>'; return; }
     qLast = quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2));
     if (!qLast.length) { el.innerHTML = '<p class="note">이번에 청구할 신고서가 없습니다 — 「세무서에 내기 전 확인」을 먼저 보세요.</p>'; return; }
-    const tot = qLast.reduce((n, x) => n + x.c.delta, 0);
-    const rows = qLast.map((it, i) => { const cd = qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5);
-      return `<tr><th scope="row">${esc(it.label)}</th><td class="num">${fmt(it.c.delta)}원</td><td>${cd}${left >= 0 ? ` <span class="muted">(D-${left})</span>` : ''}</td><td><button type="button" class="btn secondary" id="rf-dl-q-${i}" data-q="${i}">받기</button></td></tr>`; }).join('');
-    el.innerHTML = `<div class="scroll-x"><table class="data-table rf-qtr-t"><thead><tr><th>분기(신고서)</th><th>돌려받을 세액</th><th>경정청구 기한</th><th>서류</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th>합계 ${qLast.length}건</th><td class="num">${fmt(tot)}원</td><td></td><td><button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button></td></tr></tfoot></table></div>
-      <p class="note">분기마다 「받기」를 누르면 그 분기 묶음(zip)을 내려받습니다 — 세무서(홈택스 경정청구)에 그대로 냅니다.</p><ol class="meta-list rf-qtr-in"><li><b>경정청구서</b> — 국세청 서식(국세기본법 시행규칙 별지 제16호의2서식), 숫자를 다 채움</li><li><b>고친 신고서 칸</b>(별지 제21호서식 경정 전·후) · <b>공제받지 못할 매입세액 명세서</b>(제22호) · <b>매입처별 세금계산서합계표 밑자료</b>(제39호(1) — 신고에 없던 세금계산서가 있는 분기만)</li><li><b>경정청구 사유서</b> — 왜 고치는지, 고친 칸, 근거 조문</li><li><b>근거자료</b>(07_근거자료.zip) — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li><li>제출 안내(홈택스 순서·기한·붙일 것) · 세금계산서별 근거 엑셀</li></ol>
-      <p class="note muted">서식은 지금 판입니다. 한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`; }
+    const tot = qLast.reduce((n, x) => n + x.c.delta, 0); const S = sentOf();
+    const ix = qLast.map((it, i) => { const cd = it.q?.cdue || qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5); return { it, i, cd, left, sent: S[it.key]?.sent ?? '', got: S[it.key]?.got ?? '' }; });
+    const order = [...ix].sort((x, y) => (x.sent ? 1 : 0) - (y.sent ? 1 : 0) || (qSort === 'amt' ? y.it.c.delta - x.it.c.delta : x.cd.localeCompare(y.cd)));
+    const open = ix.filter(x => !x.sent); const urgent = [...open].sort((x, y) => x.cd.localeCompare(y.cd))[0];
+    const nSent = ix.length - open.length;
+    const card = (x: typeof ix[number]) => { const { it, i, cd, left } = x; const hot = !x.sent && left >= 0 && left <= 183;
+      const facs = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((a, b) => b.claim - a.claim);
+      return `<li class="rf-qc${hot ? ' rf-qc-hot' : ''}${x.sent ? ' rf-qc-sent' : ''}" data-qkey="${esc(it.key)}">
+        <div class="rf-qc-h"><h4>${esc(it.label)}</h4><span class="rf-qc-amt">${fmt(it.c.delta)}원</span></div>
+        <p class="rf-qc-due">경정청구 기한 <b>${cd}</b>${left >= 0 ? ` (D-${left})` : ' (지남)'}${hot ? ' <span class="vbadge warn">기한 임박</span>' : ''}${x.sent ? ` <span class="vbadge">제출함 ${esc(x.sent)}</span>` : x.got ? ` <span class="vbadge muted">받음 ✓ ${esc(x.got.slice(5))}</span>` : ''}</p>
+        <p class="rf-qc-why">${qPlain(it)}</p>
+        ${cellLine(it) ? `<p class="rf-qc-cells note">고친 칸: ${cellLine(it)}</p>` : ''}
+        <p class="note rf-qc-law"><span class="rf-k">근거</span> ${qLaws(it)}</p>
+        <div class="rf-qc-act"><button type="button" class="btn secondary" id="rf-dl-q-${i}" data-q="${i}">이 분기 서류 받기</button>
+          <label class="rf-qc-sentin">낸 날 <input type="date" data-qsent="${esc(it.key)}" value="${esc(x.sent)}" aria-label="${esc(it.label)} 세무서에 낸 날" /></label></div>
+        <details class="rf-qc-more"><summary>자세히 — 시설별 금액 · 청구 이유 전문</summary>
+          ${facs.length ? `<ul class="meta-list">${facs.slice(0, 12).map(f => `<li>${esc(f.fac)} — ${fmt(f.claim)}원${f.n ? ` · 세금계산서 ${fmt(f.n)}건` : ''}${f.label ? ` <span class="note">${esc(f.label)}</span>` : ''}</li>`).join('')}${facs.length > 12 ? `<li class="note">나머지 ${facs.length - 12}곳은 받은 묶음의 06 엑셀에 있습니다.</li>` : ''}</ul>` : ''}
+          <p class="note"><span class="rf-k">청구 이유(경정청구서 ⑨ 칸 그대로)</span> ${esc(corrReason(it.c))}</p></details></li>`; };
+    el.innerHTML = `${urgent ? `<p class="callout warn rf-qtr-urgent">가장 급한 분기: <b>${esc(urgent.it.label)}</b> — 경정청구 기한 ${urgent.cd}${urgent.left >= 0 ? ` (D-${urgent.left})` : ' (지남)'} · ${fmt(urgent.it.c.delta)}원</p>` : ''}
+      <div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}</p>
+        <div class="rf-qtr-sort" role="radiogroup" aria-label="분기 순서"><label><input type="radio" name="rf-qsort" value="due"${qSort === 'due' ? ' checked' : ''} /> 기한 급한 순</label> <label><input type="radio" name="rf-qsort" value="amt"${qSort === 'amt' ? ' checked' : ''} /> 금액 큰 순</label></div>
+        <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button></div>
+      <ol class="rf-qc-l">${order.map(card).join('')}</ol>
+      <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV · <b>06</b> 세금계산서별 근거 엑셀</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li></ol></details>
+      <details class="vat-more rf-qtr-how"><summary>세무서에 내는 법</summary><ul class="meta-list"><li><b>홈택스</b> — 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름은 화면에서 확인). 01 PDF 첫 쪽 경정청구서의 칸 값을 옮겨 적고, 01 PDF 를 '증빙서류'로 붙입니다(용량이 넘치면 사유서 쪽부터).</li><li><b>서면</b> — 01 PDF 를 인쇄해 경정청구서에 기관장 직인 → 관할 세무서 민원실에 01·04·06·07 과 함께 냅니다.</li><li>낸 뒤 카드의 「낸 날」을 적으면 그 분기는 '제출함'으로 아래로 내려갑니다(이 브라우저에만 저장). 돌려받은 돈은 세입으로 처리합니다(정부합동감사에서 납부잔액·환급금을 보관한 것이 지적된 사례가 있음).</li></ul></details>
+      <p class="note muted">서식은 지금 판입니다. 한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`;
+    el.querySelectorAll<HTMLInputElement>('input[name=rf-qsort]').forEach(r => r.addEventListener('change', () => { qSort = r.value as 'due' | 'amt'; qtrList(); }));
+    el.querySelectorAll<HTMLInputElement>('input[data-qsent]').forEach(inp => inp.addEventListener('change', () => { sentPut(inp.dataset.qsent!, { sent: inp.value }); qtrList(); if (inp.value) toast('제출함으로 표시했습니다(이 브라우저에만 저장)'); }));
+  }
   document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (d.id === 'rf-qtr' && d.open && built) qtrList(); }, true);
   document.addEventListener('vat-rv-built', () => { if (($('rf-qtr') as HTMLDetailsElement | null)?.open) qtrList(); });
+  /* 파일을 올리고 계산이 끝나면 결과로 내려간다(정리 중 표시가 사라진 뒤 한 번) */
+  document.addEventListener('vat-rv-built', () => { if (!jumpRes || $('rf-all-msg')?.classList.contains('rf-busy')) return; jumpRes = false; setTimeout(() => scrollTo($('rf-go3')), 60); });
   document.addEventListener('vat-qtr-mount', () => { if (built && ($('rf-qtr') as HTMLDetailsElement | null)?.open) qtrList(); });   /* 결과(vat_refund)가 분기 표 자리를 새로 그린 뒤 */
   document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('#rf-qtr-show') && built) qtrList(); });
   /* 분기별 근거자료(07)의 법령 조문 원문 — 받을 때 한 번만(/vat-laws.json, 빌드 때 data/guidelines 에서 조문 단위로 자름) */
@@ -591,7 +634,7 @@ function init(D: Data) {
         const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll() };
         for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today, ev)); }
         const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
-        downloadBlob(`${name}.zip`.replace(/\s+/g, '_'), zipStore(files)); toast(all ? `${pick.length}개 분기 서류를 내려받았습니다` : `${pick[0].label} 서류를 내려받았습니다`);
+        downloadBlob(`${name}.zip`.replace(/\s+/g, '_'), zipStore(files)); for (const it of pick) sentPut(it.key, { got: today }); setTimeout(qtrList, 0); toast(all ? `${pick.length}개 분기 서류를 내려받았습니다` : `${pick[0].label} 서류를 내려받았습니다`);
       } catch { toast('서류를 만들지 못했습니다 — 「고친 신고서 받기」로 받으세요'); } finally { b.disabled = false; b.textContent = t0; } })(); });
   document.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('#rf-dl-form-pdf')) return;
     void (async () => { try { const b = await claimFormPdf(claimMap(), org?.org ?? '', org?.reg_no ?? ''); if (!b) { toast('신고서 숫자로 고칠 값이 있을 때 경정청구서를 채웁니다'); return; }

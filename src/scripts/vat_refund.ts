@@ -115,7 +115,7 @@ function init(D: Data) {
         s = st(have.length === L.length && !uc.length, have.length > 0, have.length ? `과세기간 ${have.length}/${L.length}개${miss.length ? ` · 없는 기간: ${miss.map(pName).join(', ')}` : ''}${uc.length ? ` · 빠진 신고서: ${uc.map(x => `${pName(x.k)} ${x.kind}`).join(', ')}(그 기간 매입 ${fmt(uc.reduce((n, x) => n + x.n, 0))}건을 세지 못함)` : ''}` : ''); }
       else if (u.key === 'expense') { const n = b?.rows ?? 0; s = st(n > 0, false, n ? `매입 ${fmt(n)}건` : ''); }
       else if (u.key === 'works') { const P = u.parts ?? []; const ok = P.filter(p => W.some(w => new RegExp(p.match).test(w)));
-        s = P.length ? st(ok.length === P.length, ok.length > 0, `${P.map(p => `${ok.includes(p) ? '✓' : '☐'} ${esc(p.name)}`).join(' · ')}`) : st(W.length > 0, false, W.length ? `${W.length}곳` : ''); }
+        s = P.length ? st(ok.length === P.length, ok.length > 0, `${ok.length}/${P.length}곳 — ${P.map(p => `${ok.includes(p) ? '✓' : '<b class="rf-miss">☐</b>'} ${esc(p.name)}`).join(' · ')}`) : st(W.length > 0, false, W.length ? `${W.length}곳` : ''); }
       return `<li><b>${esc(u.what)}</b> ${s}${u.how && !got ? `<br><span class="note">${esc(u.how)}</span>` : ''}</li>`; }).join('');
     el.innerHTML = `<div class="callout info rf-need"><p><strong>${got ? '올리신 자료는 3 결과에 반영했습니다' : `${esc(who)} 담당자께서 앞서 보내 주신 아래 파일을 그대로 한꺼번에 올리세요.`}</strong>${got ? ' 빠진 것을 더 올리면 다시 계산합니다.' : ' 올리면 바로 계산해 3 결과에 반영합니다(파일은 이 브라우저 안에서만 읽음).'}</p><ol class="rf-need-l">${li}</ol>${gp?.upload_note ? `<p class="note">${esc(gp.upload_note)}</p>` : ''}</div>`;
   }
@@ -296,8 +296,8 @@ function init(D: Data) {
     done3(sure > 0 ? `${fmt(sure)}원` : upto > 0 ? `최대 ${fmt(upto)}원` : candSum > 0 ? `후보 약 ${fmt(candSum)}원` : '찾은 것 없음');
     const fire = (want: 'zip' | 'xlsx' | 'pdf') => { const id = { zip: 'rv-zip', xlsx: 'rv-xlsx', pdf: 'rv-pdf' }[want]; const z = $(id); if (z) z.click(); else document.dispatchEvent(new CustomEvent('vat-filed-bundle', { detail: { want } })); };
     $('rf-dl-submit')?.addEventListener('click', () => fire('zip')); $('rf-dl-xlsx')?.addEventListener('click', () => fire('xlsx')); $('rf-dl-pdf')?.addEventListener('click', () => fire('pdf'));
-    el.querySelectorAll<HTMLAnchorElement>('[data-open-dg]').forEach(a => a.addEventListener('click', () => { const dd = $('rf-detail') as HTMLDetailsElement | null; if (dd) dd.open = true; const d = document.getElementById(`rf-dg-${a.dataset.openDg}`) as HTMLDetailsElement | null; if (d) d.open = true; }));
-    el.querySelectorAll<HTMLAnchorElement>('[data-open-sec]').forEach(a => a.addEventListener('click', () => { const d = $(a.dataset.openSec!) as HTMLDetailsElement | null; if (d) d.open = true; }));
+    el.querySelectorAll<HTMLAnchorElement>('[data-open-dg]').forEach(a => a.addEventListener('click', () => { const rv = $('rf-reviewer') as HTMLDetailsElement | null; if (rv) rv.open = true; const dd = $('rf-detail') as HTMLDetailsElement | null; if (dd) dd.open = true; const d = document.getElementById(`rf-dg-${a.dataset.openDg}`) as HTMLDetailsElement | null; if (d) d.open = true; }));
+    el.querySelectorAll<HTMLAnchorElement>('[data-open-sec]').forEach(a => a.addEventListener('click', () => { const rv = $('rf-reviewer') as HTMLDetailsElement | null; if (rv) rv.open = true; const d = $(a.dataset.openSec!) as HTMLDetailsElement | null; if (d) d.open = true; }));
   }
   /* 담당자가 할 일(운영자 2026-12-03 '수성구 담당자가 해야할 일이 나오도록해') — 결과 바로 아래, 지금 상태에서 남은 일을 순서대로. 새 계산 없음: 이미 있는 값(세부사업 지정·확인 질문·
      세무서에 내기 전 확인·면적/과세기간 수입 칸·빠진 신고서·신청 기한)을 세어 바로가기를 단다 */
@@ -358,7 +358,7 @@ function init(D: Data) {
     el.querySelectorAll<HTMLAnchorElement>('[data-mt-go]').forEach(a => a.addEventListener('click', ev => { const id = a.dataset.mtGo!;
       if (id === 'rf-dl-get') { ev.preventDefault(); ($('rf-dl-get') as HTMLButtonElement | null)?.click(); return; }
       if (id === 'rv-biz-box') { const d = $('rf-files') as HTMLDetailsElement | null; if (d) d.open = true; }
-      const t = $(id); if (t instanceof HTMLDetailsElement) t.open = true; t?.closest('details')?.setAttribute('open', ''); }));
+      const t = $(id); if (t instanceof HTMLDetailsElement) t.open = true; let p = t?.parentElement?.closest('details') ?? null; while (p) { p.open = true; p = p.parentElement?.closest('details') ?? null; } }));
   }
   function draw() { const b = last; summary(b); band(b); calc(b); step1(); ask(b); need(b); step2(b); step3(b); diag(b); todo(b); mytodo(b); }
   document.addEventListener('vat-rv-built', e => { last = (e as CustomEvent<Built>).detail; draw(); });

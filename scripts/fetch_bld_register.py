@@ -21,6 +21,8 @@ TITLE = ["platPlc", "newPlatPlc", "bldNm", "dongNm", "mainPurpsCdNm", "etcPurps"
          "strctCdNm", "useAprDay", "pmsDay", "stcnsDay", "mainAtchGbCdNm", "regstrKindCdNm", "mgmBldrgstPk"]
 FLR = ["flrGbCdNm", "flrNo", "flrNoNm", "mainPurpsCdNm", "etcPurps", "area", "mainAtchGbCdNm", "dongNm"]
 BASE = None
+RETRY = 3
+FAILS: list = []   # 끝내 못 받은 쪽(저장 모드에서 놓친 건물이 있을 수 있음을 알림)
 PMS = "https://apis.data.go.kr/1613000/ArchPmsHubService"
 PTITLE = ["platPlc", "newPlatPlc", "bldNm", "archGbCdNm", "mainPurpsCdNm", "etcPurps", "platArea", "archArea", "totArea", "grndFlrCnt", "ugrndFlrCnt",
           "archPmsDay", "stcnsSchedDay", "realStcnsDay", "useAprDay", "mgmPmsrgstPk"]
@@ -55,11 +57,12 @@ def call(op, params, key):
     for base in ([BASE] if BASE else BASES):
         q = {"serviceKey": key, "_type": "json", "type": "json", **params}
         url = f"{base}/{op}?" + urllib.parse.urlencode(q, safe="%")
-        for i in range(3):
+        for i in range(RETRY):
             try:
                 with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
                     t = r.read().decode("utf-8", "replace")
                 if t.lstrip().startswith("<"):
+                    if "Unavailable" in t or "LIMITED" in t: raise ValueError("서비스 일시 불가")
                     print(f"[XML 응답 {base.rsplit('/',1)[-1]}]", t[:300].replace("\n", " "), flush=True); break
                 j = json.loads(t); h = j.get("response", {}).get("header", {}); b = j.get("response", {}).get("body", {})
                 if h.get("resultCode") not in (None, "00"):
@@ -70,8 +73,8 @@ def call(op, params, key):
                 BASE = base
                 return int(b.get("totalCount") or 0), it
             except Exception as e:
-                print(f"[재시도 {i+1}] {e}", flush=True); time.sleep(2 * (i + 1))
-    return None
+                print(f"[재시도 {i+1}] {e}", flush=True); time.sleep(min(30, 3 * (i + 1)))
+    FAILS.append(params.get("pageNo", "?")); return None
 
 
 def main():
@@ -83,7 +86,9 @@ def main():
     ap.add_argument("--emd", default="", help="군 지역 읍면 앞 세 자리(쉼표, 예 250,253,256) — 주면 리 코드(읍면×100+21~60)를 차례로 물어 리 이름을 찾음")
     a = ap.parse_args(); key = os.environ.get("DATA_GO_KR_KEY", "")
     if not key: print("DATA_GO_KR_KEY 없음"); sys.exit(2)
-    want = {}; saves = []   # (법정동, 도로명주소, 파일이름)
+    global RETRY
+    if a.save: RETRY = 8
+    want = {}; saves = []; saves_done = []   # (법정동, 도로명주소, 파일이름)
     for t in a.targets.split(";"):
         if "|" not in t: continue
         if a.save and t.count("|") == 2:
@@ -112,7 +117,26 @@ def main():
             if m: jobs += [(d, words) for d in m]
             else: print(f"\n## {dong}: 법정동코드를 못 찾음")
     saved = {}
+    # 지번('238-3번지'·'산7-25번지')으로 준 대상은 쪽을 넘기지 않고 그 번지를 바로 묻는다 — 503 으로 쪽을 놓쳐도 빠지지 않게
+    import re as _re
+    for d, w, nm in list(saves):
+        m = _re.search(r"(산)?(\d+)(?:-(\d+))?번지$", w)
+        if not m: continue
+        ds = [x for x in codes if x == d or x.endswith(d) or x.startswith(d) or x.endswith(w.split()[0])]
+        for dong in ds:
+            bj = codes[dong][0]; q = {"sigunguCd": a.sgg, "bjdongCd": bj, "platGbCd": "1" if m.group(1) else "0", "bun": f"{int(m.group(2)):04d}", "ji": f"{int(m.group(3) or 0):04d}", "numOfRows": "100", "pageNo": "1"}
+            r = call("getBrTitleInfo", q, key)
+            if not r: continue
+            for it in r[1]:
+                if not str(it.get("platPlc") or "").endswith(" " + w): continue
+                fr = call("getBrFlrOulnInfo", q, key); fl = [f for f in (fr[1] if fr else []) if not (it.get("dongNm") and f.get("dongNm") and f.get("dongNm") != it.get("dongNm"))]
+                saved.setdefault(nm, []).append((it, fl)); print(f"[지번으로 찾음] {nm}: {it.get('platPlc')} {it.get('bldNm') or ''} {it.get('dongNm') or ''}", flush=True)
+        if nm in saved:
+            saves.remove((d, w, nm)); saves_done.append((d, w, nm))
+            for ws in want.values():
+                while w in ws: ws.remove(w)
     for dong, words in jobs:
+        if not words and not a.permit: continue
         bj, n = codes[dong]; print(f"\n## {dong}({bj}) 표제부 {n}건에서 {words}", flush=True)
         hits = []
         for p in range(1, n // 100 + 2):
@@ -158,7 +182,9 @@ def main():
                     if it.get("mgmPmsrgstPk") and f.get("mgmPmsrgstPk") and f.get("mgmPmsrgstPk") != it.get("mgmPmsrgstPk"): continue
                     print("   ", " | ".join(f"{k}={f.get(k)}" for k in ("dongNm", "flrGbCdNm", "flrNoNm", "mainPurpsCdNm", "etcPurps", "area", "archArea", "totArea") if f.get(k) not in (None, "")))
         if not phits: print("  건축인허가에도 찾는 낱말이 든 건물 없음")
-    if a.save: write_saves(a, saves, saved)
+    if a.save:
+        write_saves(a, saves + saves_done, saved)
+        if FAILS: print(f"[주의] 끝내 받지 못한 요청 {len(FAILS)}개 — 놓친 건물이 있을 수 있음(다시 실행)")
 
 
 LAB = {"platPlc": "대지위치(지번)", "newPlatPlc": "도로명주소", "bldNm": "건물명", "dongNm": "동 이름", "mainPurpsCdNm": "주용도", "etcPurps": "기타용도", "platArea": "대지면적(㎡)",

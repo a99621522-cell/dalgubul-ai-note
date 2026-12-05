@@ -258,8 +258,10 @@ async function legalPdf(D: Data, o: CbIn, pl: Plan): Promise<Blob | null> {
       p('h3', ['1. 경정청구', 'h3']), p('body', ['국세기본법 제45조의2 제1항 — 과세표준신고서를 법정신고기한까지 제출한 자는 신고한 세액이 세법에 따라 신고하여야 할 세액을 초과하거나 환급세액이 미치지 못할 때 법정신고기한이 지난 후 5년 이내에 경정을 청구할 수 있다.', 'body']),
       p('h3', ['2. 공제하는 매입세액', 'h3']), p('body', ['부가가치세법 제38조 제1항 — 사업자가 자기의 사업을 위하여 사용하였거나 사용할 목적으로 공급받은 재화·용역의 부가가치세액은 매출세액에서 공제한다.', 'body'])];
     if (types.length) { B.push(p('h3', ['3. 지방자치단체가 공급해도 과세되는 사업', 'h3']), p('body', ['부가가치세법 제26조 제1항 제19호 — 국가·지방자치단체가 공급하는 재화·용역은 면세하되, 대통령령으로 정하는 것은 제외한다. 같은 법 시행령 제46조 제3호 — 부동산임대업, 도매 및 소매업, 음식점업·숙박업, 골프장 및 스키장 운영업, 기타 스포츠시설 운영업은 과세한다(제3호 내용은 2021년 이후 판에서 같음).', 'body']));
+      const splitSeats = [...new Set(first.filter(i => o.conf?.fac?.[i.fac]?.seats === 'split').map(i => i.fac))];
+      if (splitSeats.length) B.push(p('body', [`${splitSeats.join(', ')} — 관람석을 갖춘 실내체육관 사용료는 경기장 운영업(면세)으로 보아 그 몫 매입세액을 청구하지 않고, 관람용 경기장과 별도 시설인 헬스장 등 과세 사용료의 과세기간별 공급가액 비율만큼만 공제합니다(부가가치세법 시행령 제81조 제1항). 아래 재정경제부 부가가치세제과-306 답변3·국세청 법규과-209 가 그 근거입니다.`, 'body']));
       for (const tp of types) { const fr = D.facilities.find(x => x.key === tp); if (!fr) continue; B.push(p('body', [`${fr.name} — ${fr.cond ?? fr.note}`, 'body']));
-        for (const id of fr.rulings ?? []) { const r = (D.rulings ?? []).find(x => x.id === id); if (!r || r.verify) continue; if (/1330|209|306/.test(r.no)) continue;   /* 면세 쪽 예외(관람석 경기장·체육공원)는 제출 발췌에서 뺌 — 청구 시설이 해당하지 않음을 청구인이 확인(내부 08·13) */
+        for (const id of fr.rulings ?? []) { const r = (D.rulings ?? []).find(x => x.id === id); if (!r || r.verify) continue; if (/1330|209|306/.test(r.no) && !splitSeats.length) continue;   /* 면세 쪽 예외(관람석 경기장·체육공원)는 제출 발췌에서 뺌 — 청구 시설이 해당하지 않음을 청구인이 확인(내부 08·13). 관람석 몫을 면세로 나눈 시설(seats 'split')이 있으면 그 근거라 넣는다 */
           B.push(p('note', [`${r.kind} ${r.no} ${r.title}: ${r.gist}`, 'note'])); } } }
     if (g1) B.push(p('h3', [`${types.length ? 4 : 3}. 공통매입세액 안분`, 'h3']), p('body', ['부가가치세법 제40조 — 과세사업과 면세사업등에 공통으로 사용된 매입세액은 실지귀속에 따라 계산하되, 실지귀속을 구분할 수 없으면 총공급가액에 대한 면세공급가액의 비율 등으로 안분한다. 같은 법 시행령 제81조 제1항 — 공통매입세액 × (면세공급가액 ÷ 총공급가액). 제82조 — 예정신고 때 안분한 것은 확정신고 때 과세기간 전체로 정산한다.', 'body']));
     return await buildPdf(B, `근거 발췌 · ${o.org}`, { foot: '' }); } catch { return null; }

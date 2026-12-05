@@ -117,7 +117,9 @@ function init(D: Data) {
       else if (u.key === 'works') { const P = u.parts ?? []; const ok = P.filter(p => W.some(w => new RegExp(p.match).test(w)));
         s = P.length ? st(ok.length === P.length, ok.length > 0, `${ok.length}/${P.length}곳 — ${P.map(p => `${ok.includes(p) ? '✓' : '<b class="rf-miss">☐</b>'} ${esc(p.name)}`).join(' · ')}`) : st(W.length > 0, false, W.length ? `${W.length}곳` : ''); }
       return `<li><b>${esc(u.what)}</b> ${s}${u.how && !got ? `<br><span class="note">${esc(u.how)}</span>` : ''}</li>`; }).join('');
-    el.innerHTML = `<div class="callout info rf-need"><p><strong>${got ? '올리신 자료는 3 결과에 반영했습니다' : (gp?.upload_sent ? `${esc(who)} 담당자께서 앞서 보내 주신 아래 파일을 그대로 한꺼번에 올리세요.` : `${esc(who)} 담당자께서 가지고 계신 아래 파일을 한꺼번에 올리세요.`)}</strong>${got ? ' 빠진 것을 더 올리면 다시 계산합니다.' : ' 올리면 바로 계산해 3 결과에 반영합니다(파일은 이 브라우저 안에서만 읽음).'}</p><ol class="rf-need-l">${li}</ol>${gp?.upload_note ? `<p class="note">${esc(gp.upload_note)}</p>` : ''}</div>`;
+    /* 받아 둘 자료(govs.yml docs) — 올리기 전에도 할 일로 보이게(운영자 2026-12-05 '달성군 사이트에 할 일로 넣어'). 올린 뒤에는 「담당자가 할 일」이 같은 목록을 보인다 */
+    const D2 = gp?.docs ?? []; const docsHtml = D2.length && !got ? `<p class="rf-need-docs"><strong>함께 받으면 금액이 늘어나는 자료 ${D2.length}가지</strong> <span class="note">— 없어도 위 자료만으로 계산됩니다</span></p><ul class="rf-need-l">${D2.map(x => `<li><b>${esc(x.what)}</b><br><span class="note">받을 곳: ${esc(x.dept)} · 쓰는 곳: ${esc(x.use)}</span></li>`).join('')}</ul>` : '';
+    el.innerHTML = `<div class="callout info rf-need"><p><strong>${got ? '올리신 자료는 3 결과에 반영했습니다' : (gp?.upload_sent ? `${esc(who)} 담당자께서 앞서 보내 주신 아래 파일을 그대로 한꺼번에 올리세요.` : `${esc(who)} 담당자께서 가지고 계신 아래 파일을 한꺼번에 올리세요.`)}</strong>${got ? ' 빠진 것을 더 올리면 다시 계산합니다.' : ' 올리면 바로 계산해 3 결과에 반영합니다(파일은 이 브라우저 안에서만 읽음).'}</p><ol class="rf-need-l">${li}</ol>${gp?.upload_note ? `<p class="note">${esc(gp.upload_note)}</p>` : ''}${docsHtml}</div>`;
   }
   function step2(b: Built | null) {
     const box = $('rf-s2-cmp'); if (!box) return;

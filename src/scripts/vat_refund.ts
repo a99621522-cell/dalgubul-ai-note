@@ -344,7 +344,7 @@ function init(D: Data) {
     const warn: string[] = []; const risk = b.claim?.risk ?? [];
     if (b.claim?.g3) warn.push(`청구하지 않는 몫 ${fmt(b.claim.g3)}원 — 그 과세기간 사용료를 과세 매출로 신고하지 않은 시설의 매입세액은 이번 청구에서 뺐습니다(매출을 함께 고쳐 더 내는 길은 이 사이트에서 권하지 않음)`);
     for (const r of risk) warn.push(`${esc(r.fac)} ${pName(r.first)}${r.first !== r.last ? ` ~ ${pName(r.last)}` : ''} 사용료 매출 미신고 — 세무서가 경정청구를 검토하며 함께 볼 수 있습니다: 매출세액 약 ${fmt(r.sales)}원 + 과소신고·납부지연 가산세 약 ${fmt(r.pen)}원(연 수입 ${fmt(r.rev)}원 기준 어림)${b.claim?.now ? ` — 이번 청구 ${fmt(b.claim.now)}원보다 ${r.sales + r.pen < b.claim.now ? '작아 전체로는 돌려받는 쪽' : '클 수 있어 내기 전에 세입 결산과 맞춰 보기'}` : ''}`);
-    const lawF = org.facilities.filter(f => facLaw(D, org, f)); if (lawF.length) warn.push(`법 설명을 붙인 시설: ${lawF.map(f => esc(sn(f.name))).join(' · ')} — 세무서가 과세·면세를 다르게 볼 수 있는 곳이라 「먼저 볼 곳」의 「법 규정·국세청 회신」을 읽고 사전 상담 때 묻습니다(어느 쪽이든 더 내지 않음)`);
+    const lawF = org.facilities.filter(f => facLaw(D, org, f)); if (lawF.length) warn.push(`법 설명을 붙인 시설: ${lawF.map(f => esc(sn(f.name))).join(' · ')} — 세무서가 과세·면세를 다르게 볼 수 있는 곳이라 「먼저 볼 곳」의 「법 규정·국세청 회신」을 읽고 사전 상담 때 묻습니다(경정청구 심사에서 거부되면 그 몫만 빠지지만, 환급을 받은 뒤 조사에서 뒤집히면 받은 세액에 납부지연가산세가 붙습니다 — 국세기본법 제47조의4)`);
     /* 다음 신고부터 — 지난 신고서가 매입세액을 모두 ② 업무무관으로 불공제했으면(실제 신고서 2026-12-03 수성구) */
     const allu = b.filed.some(x => (x.nd2 ?? 0) > 0 && (x.total ?? 0) > 0 && (x.nd2 ?? 0) >= 0.9 * (x.total ?? 0)); const next: string[] = [];
     if (allu) { next.push('과세로 신고하는 시설(체육시설·임대 등)의 공사·관리·운영비 매입세액은 \'② 사업과 직접 관련 없는 지출\'이 아니라 공제받는 매입세액 (18)로 신고합니다(부가가치세법 제38조)', '고유사무 지출의 불공제 사유는 \'⑤ 면세사업등 관련\'입니다(부가가치세법 제39조 제1항 제7호)'); }

@@ -9,12 +9,12 @@
   "202301",
   "202612"
  ],
- "rows_total": 1581,
- "rows_kept": 93,
- "latest": "202611",
+ "rows_total": 1615,
+ "rows_kept": 95,
+ "latest": "202612",
  "unit": "BSI",
  "areas": [],
- "fetched": "2026-11-09",
+ "fetched": "2026-12-05",
  "source_url": "https://kosis.kr/statHtml/statHtml.do?orgId=142&tblId=DT_S0001N_005",
  "note": ""
 }

@@ -78,7 +78,8 @@ export function vatGovs(): GovProfile[] {
  *  지자체의 2026 세출 세부사업·세입 사업·나라장터 계약(경정청구 기간) 이름만 맞춘다 — 금액은 싣지 않음. 있다는 것은 점검할 곳이라는 뜻이지 잘못이 있다는 뜻이 아님 */
 export type AuditRows = { text: string; sup?: string; no?: string; taxzero?: boolean; taxpos?: boolean; lease?: boolean; mok?: string; ctrsup?: string; parts?: { name: string; re: string; sure: boolean | 'tax' }[]; mode: 'tax' | 'upper' | 'unclaimed' | 'check'; route: string; note: string };
 export type AuditCtrPart = { name: string; sure: boolean | 'tax'; n: number; amt: number; bid: number; top: { date: string; nm: string; amt: number; corp: string; mth: string }[] };
-export type AuditCheck = { ctrp?: AuditCtrPart[]; ctrFrom?: string; rows?: AuditRows; id: string; title: string; what: string; basis: string; cases: { id: string; org: string; date: string; title: string; url?: string }[]; hits: { src: string; name: string }[]; n: number; all?: boolean };
+export type AuditCtrRow = { date: string; nm: string; amt: number; corp: string; reg: string; part: string; sure: boolean };
+export type AuditCheck = { ctrl?: AuditCtrRow[]; ctrp?: AuditCtrPart[]; ctrFrom?: string; rows?: AuditRows; id: string; title: string; what: string; basis: string; cases: { id: string; org: string; date: string; title: string; url?: string }[]; hits: { src: string; name: string }[]; n: number; all?: boolean };
 export function vatAuditChecks(key: string): AuditCheck[] {
   const p = 'data/vat/audit_checks.yml'; if (!fs.existsSync(p)) return [];
   const defs = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { checks?: { id: string; title: string; what: string; basis: string; cases: string[]; all?: boolean; exp?: string; rev?: string; ctr?: string; no?: string; rows?: AuditRows }[] }).checks ?? []);
@@ -100,13 +101,14 @@ export function vatAuditChecks(key: string): AuditCheck[] {
     scan(d.exp, exp, '세출예산'); scan(d.rev, rev, '세입예산'); scan(d.ctr, ctr, '나라장터 계약');
     if (!hits.length && !d.all && !d.rows) continue;   /* rows 가 있는 점검은 올린 e호조 지출로 찾으므로 예산 이름이 없어도 둔다(화면은 찾은 것이 있을 때만) */
     /* 공급자 이름으로 나라장터 계약을 갈래(parts)마다 — 지출 자료를 올리기 전에도 지자체마다 어디에 얼마가 걸렸는지(2026-12-06 운영자 '다른 지자체도 반영해') */
-    let ctrp: AuditCtrPart[] | undefined;
+    let ctrp: AuditCtrPart[] | undefined; const ctrl: AuditCtrRow[] = [];
     if (d.rows?.ctrsup && d.rows.parts?.length) { const sp = new RegExp(d.rows.ctrsup); const m = new Map<string, AuditCtrPart>(); const rno = d.rows.no ? new RegExp(d.rows.no) : null; const other = { name: '그 밖(확인 필요)', re: '', sure: false as const };
       for (const r of crows) { const nm = (r.nm ?? '').trim(); if (!nm || (r.date ?? '') < openFrom || !(r.corps ?? []).some(c => sp.test(c.nm ?? '')) || (rno && rno.test(nm))) continue;
         const pt0 = d.rows.parts.find(q => new RegExp(q.re).test(nm)); const pt = pt0?.sure === 'tax' && d.rows.parts.some(z => z.sure === true && new RegExp(z.re).test(nm)) ? { name: '과세·면세 갈래 겹침(확인 필요)', re: '', sure: false as const } : pt0 ?? other; const x = m.get(pt.name) ?? { name: pt.name, sure: pt.sure, n: 0, amt: 0, bid: 0, top: [] }; const a = r.amt || r.tot || 0;
-        x.n++; x.amt += a; if (/경쟁/.test(r.mth ?? '')) x.bid++; x.top.push({ date: r.date ?? '', nm, amt: a, corp: (r.corps ?? []).map(c => c.nm ?? '').find(n => sp.test(n)) ?? '', mth: r.mth ?? '' }); m.set(pt.name, x); }
+        x.n++; x.amt += a; if (/경쟁/.test(r.mth ?? '')) x.bid++; const co = (r.corps ?? []).find(c => sp.test(c.nm ?? '')); x.top.push({ date: r.date ?? '', nm, amt: a, corp: co?.nm ?? '', mth: r.mth ?? '' }); m.set(pt.name, x);
+        if (pt.sure !== 'tax' && a > 0 && ctrl.length < 400) ctrl.push({ date: r.date ?? '', nm, amt: a, corp: co?.nm ?? '', reg: String((co as { no?: string } | undefined)?.no ?? ''), part: pt.name, sure: pt.sure === true }); }
       ctrp = [...m.values()].map(x => ({ ...x, top: x.top.sort((a, b) => b.amt - a.amt).slice(0, 6) })).sort((a, b) => (a.sure === true ? 0 : a.sure === false ? 1 : 2) - (b.sure === true ? 0 : b.sure === false ? 1 : 2) || b.amt - a.amt); if (!ctrp.length) ctrp = undefined; }
-    out.push({ ...(ctrp ? { ctrp, ctrFrom: openFrom } : {}), ...(d.rows ? { rows: d.rows } : {}), id: d.id, title: d.title, what: d.what, basis: d.basis, cases: cs, hits: hits.slice(0, 8), n: hits.length, ...(d.all ? { all: true } : {}) });
+    out.push({ ...(ctrp ? { ctrp, ctrFrom: openFrom, ...(ctrl.length ? { ctrl } : {}) } : {}), ...(d.rows ? { rows: d.rows } : {}), id: d.id, title: d.title, what: d.what, basis: d.basis, cases: cs, hits: hits.slice(0, 8), n: hits.length, ...(d.all ? { all: true } : {}) });
   }
   return out;
 }

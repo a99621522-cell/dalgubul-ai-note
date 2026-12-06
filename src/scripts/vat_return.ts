@@ -9,7 +9,8 @@ import { p, type Block } from './pdf';
 import { headTitle } from './vat_claimform';
 
 export type RetRow = { d: string; apno?: string; sup: string; sreg: string; biz: string; desc: string; amt: number; tax: number; ev: string; part?: string; sure?: boolean | 'tax' };
-export type RetCheck = { id: string; title: string; basis: string; route?: string; note?: string; cases: { org: string; date: string; title: string }[] };
+export type RetCheck = { id: string; title: string; basis: string; route?: string; note?: string; cases: { org: string; date: string; title: string }[]; est?: boolean };
+/* est: e호조 지출을 올리기 전 — 나라장터 계약을 건으로, 반환 요청액은 계약금액 ÷ 11 어림(실제 받은 세금계산서 부가세로 고쳐 발송) */
 
 /* 조문 발췌 — 저장소 data/guidelines 원문(조세특례제한법·시행령 2026-09-18 시행, 시행규칙 별표 10 2025-03-21 개정, 부가가치세법 시행령, 국세기본법 2026-10-02 시행)과 산림조합법(2026-09-18 시행, law.go.kr 2026-12-06 읽음)에서 옮김 */
 const L_TSP = ['조세특례제한법 제106조 제1항 제6호', '대통령령으로 정하는 정부업무를 대행하는 단체가 공급하는 재화 또는 용역으로서 대통령령으로 정하는 것(부가가치세 면제)'];
@@ -39,6 +40,7 @@ function groups(rows: RetRow[]): Grp[] {
   for (const r of rows) { const k = r.sreg || r.sup; const g = m.get(k) ?? { name: r.sup.trim() || '(상호 확인)', reg: r.sreg, rows: [], tax: 0, amt: 0, first: '', firstDays: 1e9 }; g.rows.push(r); g.tax += r.tax; g.amt += r.amt; const P = claimPeriod(issueDate(r)); if (P && P.days < g.firstDays) { g.firstDays = P.days; g.first = P.claim; } m.set(k, g); }
   return [...m.values()].sort((a, b) => b.tax - a.tax);
 }
+const HEAD_E = ['순번', '계약일', '승인번호(세금계산서에서 적기)', '계약일', '계약명', '내용', '계약금액에서 뺀 공급가액 어림(원)', '부가가치세 어림 = 계약금액 ÷ 11(원)', '면세 근거 갈래', '귀 기관 경정청구 기한(계약일 기준 어림)', '남은 날'];
 const HEAD = ['순번', '세금계산서 작성일', '승인번호(e호조 전자세금계산서 일련번호)', '지출결의일', '세부사업', '적요(계약·지출 내용)', '공급가액(원)', '부가가치세 = 반환 요청액(원)', '면세 근거 갈래', '귀 기관 경정청구 기한(과세기간 확정신고기한 + 5년)', '남은 날'];
 const rowOf = (r: RetRow, i: number) => { const P = claimPeriod(issueDate(r)); return [i + 1, issueDate(r), r.apno ?? '', r.d, r.biz, r.desc, r.amt, r.tax, r.part ?? '', P?.claim ?? '', P ? `D-${P.days}` : '']; };
 
@@ -52,7 +54,8 @@ function letter(org: string, ck: RetCheck, g: Grp, today: string, due: string): 
     B(`수신  ${g.name}${ck.id === 'exempt_forest' ? ' 조합장' : ' 대표'}`, 'body'), B('(경유)', 'body'),
     B(`제목  면세 ${kind} 대가에 포함하여 지급한 부가가치세 반환 요청`, 'h3'),
     B(`1. 관련: ${L.map(x => x[0]).join(', ')}`),
-    B(`2. 우리 ${org}${iGa(org)} 귀 ${ck.id === 'exempt_forest' ? '조합' : '기관'}과 계약하여 시행한 붙임 명세의 ${kind}(${g.rows.length}건, 공급가액 ${won(g.amt)})은 ${reason}, 대가를 지급하면서 부가가치세 ${won(g.tax)}이 적힌 세금계산서를 받고 그 부가가치세를 함께 지급하였습니다.`),
+    B(ck.est ? `2. 우리 ${org}${iGa(org)} 귀 ${ck.id === 'exempt_forest' ? '조합' : '기관'}과 계약하여 시행한 붙임 명세의 ${kind}(${g.rows.length}건, 계약금액 ${won(g.amt + g.tax)})은 ${reason}, 대가를 지급하면서 부가가치세 [  ]원(받은 세금계산서 합계 — 계약금액 기준 어림 ${won(g.tax)})이 적힌 세금계산서를 받고 그 부가가치세를 함께 지급하였습니다.`
+      : `2. 우리 ${org}${iGa(org)} 귀 ${ck.id === 'exempt_forest' ? '조합' : '기관'}과 계약하여 시행한 붙임 명세의 ${kind}(${g.rows.length}건, 공급가액 ${won(g.amt)})은 ${reason}, 대가를 지급하면서 부가가치세 ${won(g.tax)}이 적힌 세금계산서를 받고 그 부가가치세를 함께 지급하였습니다.`),
     B('3. 이에 다음 사항을 요청하오니 처리 후 그 결과를 회신하여 주시기 바랍니다.'),
     B(`  가. 붙임 명세의 세금계산서에 대하여 부가가치세법 시행령 제70조 제1항 제8호에 따라 처음 발급한 세금계산서의 내용대로 음(-)의 표시를 한 수정(전자)세금계산서를 발급하고, 같은 공급가액으로 계산서를 발급`),
     B(`  나. 귀 ${ck.id === 'exempt_forest' ? '조합' : '기관'}이 신고·납부한 해당 부가가치세에 대하여 관할 세무서에 경정청구(국세기본법 제45조의2)를 하고, 반환 요청액 ${won(g.tax)}을 우리 ${org}에 반환(입금 계좌는 별도 안내)`),
@@ -63,10 +66,10 @@ function letter(org: string, ck: RetCheck, g: Grp, today: string, due: string): 
     B('      3. 처리 절차 안내 1부.  끝.'),
     B(''),
     B(head, 'h3'),
-    B(`(${today} 작성 초안 — 기관 공문 서식(문서번호·시행일·담당·전화)으로 옮겨 발송. 금액은 e호조 지출 내역 그대로이며 판정은 참고입니다.)`, 'note'),
+    B(ck.est ? `(${today} 작성 초안 — 나라장터 계약 기준이라 금액은 계약금액 ÷ 11 어림입니다. 보내기 전에 e호조 지출(부가세 칸)·홈택스 매입 목록으로 실제로 부가세를 붙여 받은 건과 세액을 확인해 [  ]와 명세를 고치고, 계산서(면세)로 바르게 받은 계약은 빼십시오. 판정은 참고입니다.)` : `(${today} 작성 초안 — 기관 공문 서식(문서번호·시행일·담당·전화)으로 옮겨 발송. 금액은 e호조 지출 내역 그대로이며 판정은 참고입니다.)`, 'note'),
     p('pagebreak', ['', 'body']),
     B('붙임 1. 반환 요청 명세', 'h3'),
-    { table: [['순번', '세금계산서 작성일', '사업·내용', '공급가액(원)', '부가세 = 반환 요청액(원)', '경정청구 기한'], ...g.rows.map((r, i) => { const P = claimPeriod(issueDate(r)); return [String(i + 1), issueDate(r), `${r.biz}${r.desc && r.desc !== r.biz ? ` — ${r.desc}` : ''}`, r.amt.toLocaleString('ko-KR'), r.tax.toLocaleString('ko-KR'), P?.claim ?? '']; }), ['합계', '', `${g.rows.length}건`, g.amt.toLocaleString('ko-KR'), g.tax.toLocaleString('ko-KR'), '']], widths: [5, 12, 38, 14, 15, 12] },
+    { table: [['순번', ck.est ? '계약일' : '세금계산서 작성일', '사업·내용', '공급가액(원)', '부가세 = 반환 요청액(원)', '경정청구 기한'], ...g.rows.map((r, i) => { const P = claimPeriod(issueDate(r)); return [String(i + 1), issueDate(r), `${r.biz}${r.desc && r.desc !== r.biz ? ` — ${r.desc}` : ''}`, r.amt.toLocaleString('ko-KR'), ck.est ? `${r.tax.toLocaleString('ko-KR')}(어림)` : r.tax.toLocaleString('ko-KR'), P?.claim ?? '']; }), ['합계', '', `${g.rows.length}건`, g.amt.toLocaleString('ko-KR'), g.tax.toLocaleString('ko-KR'), '']], widths: [5, 12, 38, 14, 15, 12] },
     B('※ 세금계산서 승인번호·면세 근거 갈래는 함께 보낸 명세 엑셀에 있습니다.', 'note'),
     p('pagebreak', ['', 'body']),
     B('붙임 2. 근거 법령 발췌', 'h3'),
@@ -90,7 +93,10 @@ function procedure(ck: RetCheck, org: string): string[] {
 function readme(org: string, ck: RetCheck, G: Grp[], hold: RetRow[], today: string): string {
   const tot = G.reduce((n, g) => n + g.tax, 0);
   return [`${ck.title} — 반환 요청 서류 (${today}, 참고용 초안 · 판정은 참고이며 기관의 판단이 아닙니다)`, '',
-    `반환 요청 합계: ${won(tot)} · 공급자 ${G.length}곳 · ${G.reduce((n, g) => n + g.rows.length, 0)}건 (올린 e호조 지출 가운데 부가세를 낸 건, 돌려받는 기한이 남은 것)`, '',
+    ck.est ? `반환 요청 어림: ${won(tot)} · 공급자 ${G.length}곳 · 계약 ${G.reduce((n, g) => n + g.rows.length, 0)}건 (나라장터 계약 가운데 면세 범위 사업, 돌려받는 기한이 남은 기간 — 계약금액 ÷ 11)` : `반환 요청 합계: ${won(tot)} · 공급자 ${G.length}곳 · ${G.reduce((n, g) => n + g.rows.length, 0)}건 (올린 e호조 지출 가운데 부가세를 낸 건, 돌려받는 기한이 남은 것)`, '',
+    ...(ck.est ? ['※ 이 묶음은 e호조 지출을 올리기 전에 만든 계약 기준 초안입니다. 산림조합이 계산서(면세)로 바르게 발급했다면 돌려받을 돈이 없습니다.',
+      '   보내기 전에: ① e호조 채권자별 지출 내역(부가세 칸 포함)이나 홈택스 매입 목록에서 공급자 번호로 세금계산서를 찾아 실제 부가세를 확인 ② 공문 2항의 [  ]와 명세 금액을 고침 ③ 계산서로 받은 계약은 뺌.',
+      '   e호조 지출 내역을 이 사이트 2에 올리면 실제 부가세 기준으로 같은 서류를 다시 만들 수 있습니다.', ''] : []),
     '1. 공급자별 폴더', ...G.map(g => `- ${g.name}${g.reg ? ` (${g.reg})` : ''}: ${g.rows.length}건 · 반환 요청 ${won(g.tax)} · 가장 이른 기한 ${g.first}`), '',
     '2. 폴더마다 들어 있는 것',
     '- 01_반환요청_공문(초안).docx — 수신·제목·관련·요청사항·붙임(명세·근거 법령·처리 절차)까지 한 파일. 한글(HWP)에서 열려 기관 공문 서식으로 옮겨 발송합니다(문서번호·시행일·담당·전화는 기관이 적음).',
@@ -115,8 +121,9 @@ export async function returnZip(org: string, ck: RetCheck, rows: RetRow[], today
     const dir = `${String(i + 1).padStart(2, '0')}_${fname(g.name)}`;
     files.push({ name: `${dir}/01_반환요청_공문(초안).docx`, data: await bin(await buildDocx(letter(org, ck, g, today, due), `${g.name} 부가가치세 반환 요청`)) });
     const hg = hold.filter(r => (r.sreg || r.sup) === (g.reg || g.name));
-    files.push({ name: `${dir}/02_반환요청_명세.xlsx`, data: await bin(xlsxBlob([{ name: '반환 요청 명세', rows: [HEAD, ...g.rows.map(rowOf), ['합계', '', '', '', '', '', g.amt, g.tax]] }, ...(hg.length ? [{ name: '확인 후 요청', rows: [HEAD, ...hg.map(rowOf)] }] : []), { name: '근거 법령', rows: [['조문', '내용'], ...lawsOf(ck.id)] }])) });
+    const H = ck.est ? HEAD_E : HEAD;
+    files.push({ name: `${dir}/02_반환요청_명세.xlsx`, data: await bin(xlsxBlob([{ name: ck.est ? '반환 요청 명세(계약 기준 어림)' : '반환 요청 명세', rows: [H, ...g.rows.map(rowOf), ['합계', '', '', '', '', '', g.amt, g.tax]] }, ...(hg.length ? [{ name: '확인 후 요청', rows: [H, ...hg.map(rowOf)] }] : []), { name: '근거 법령', rows: [['조문', '내용'], ...lawsOf(ck.id)] }])) });
   }
-  if (hold.length && !G.length) files.push({ name: '확인_후_요청_명세.xlsx', data: await bin(xlsxBlob([{ name: '확인 후 요청', rows: [HEAD, ...hold.map(rowOf)] }])) });
-  return { blob: new Blob([zipStore(files)], { type: 'application/zip' }), name: `${fname(ck.title)}_반환요청_${fname(org)}_${today}.zip`, total: G.reduce((n, g) => n + g.tax, 0), n: G.reduce((n, g) => n + g.rows.length, 0) };
+  if (hold.length && !G.length) files.push({ name: '확인_후_요청_명세.xlsx', data: await bin(xlsxBlob([{ name: '확인 후 요청', rows: [ck.est ? HEAD_E : HEAD, ...hold.map(rowOf)] }])) });
+  return { blob: new Blob([zipStore(files)], { type: 'application/zip' }), name: `${fname(ck.title)}_반환요청${ck.est ? '(계약기준_어림)' : ''}_${fname(org)}_${today}.zip`, total: G.reduce((n, g) => n + g.tax, 0), n: G.reduce((n, g) => n + g.rows.length, 0) };
 }

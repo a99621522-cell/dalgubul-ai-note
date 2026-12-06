@@ -131,6 +131,13 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
     const s2 = await pg.evaluate(k => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')[k]?.sums ?? null, goTo);
     ok('G22 시트가 여러 개인 준공내역서 — 공종별 합계(요약 줄·관급 빼고)', !!s2 && s2.tax === 70000000 && s2.common === 145000000 && s2.land === 100000000 && s2.wall === 20000000, JSON.stringify(s2));
     await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); } }
+/* G30 지출을 올리기 전 — 나라장터 계약 기준 반환 요청 서류(계약금액 ÷ 11 어림)를 바로 받는다(2026-12-06 운영자 '사이트에서 담당공무원이 다운 받을 수 있게') */
+if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? []).some(r => r.sure))) {
+  await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(3000); await pg.evaluate(() => { const d = document.querySelector('#rf-audit'); if (d) { d.open = true; d.querySelectorAll('details').forEach(x => x.open = true); } let p = d?.parentElement; while (p) { if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } });
+  const b = pg.locator('#rf-audit [data-ret="exempt_forest"]').first(); const has = await b.count();
+  const [dl] = has ? await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), b.click({ timeout: 10000 }).catch(() => {})]) : [null];
+  const zp = dl ? await dl.path().catch(() => null) : null; const zb = zp ? fs.readFileSync(zp) : null;
+  ok('G30 지출 올리기 전 — 나라장터 계약 기준 반환 요청 서류 zip', !!zb && /계약기준/.test(dl.suggestedFilename()) && zb.includes(Buffer.from('01_반환요청_공문')) && zb.includes(Buffer.from('02_반환요청_명세.xlsx')), `단추 ${has} · ${dl ? dl.suggestedFilename() : '받기 없음'}`); }
 /* G28 e호조 지출의 증빙구분·부가세 칸으로 감사 지적(산림조합 대행 산림사업) 가르기 — 세금계산서(부가세 냄)·계산서(면세)·증빙 확인 필요(2026-12-06) */
 if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');
   await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_audit.csv', mimeType: 'text/csv', buffer: fs.readFileSync(AF) }]); await pg.waitForTimeout(6000);

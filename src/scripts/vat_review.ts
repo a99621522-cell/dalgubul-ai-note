@@ -687,7 +687,10 @@ function init(D: Data) {
         const adm = L0.filter(r => !noLease(r) && admOf(r)); const L = L0.filter(r => !noLease(r) && !admOf(r));
         const unk = R.taxpos ? base.filter(r => !isInv(r) && !vatOk(r)) : []; const inv = R.taxpos ? base.filter(isInv) : [];
         /* 갈래(parts)가 있으면 — 면세가 확실한 갈래만 '돌려받을 돈', 확인 필요 갈래는 따로, 과세 갈래(임도·휴양림 등)는 뺌(2026-12-06 운영자 '수성구는 산림조합만 … 다른 지자체도 반영해') */
-        const partOf = (r: RvRow) => R.parts?.find(q => new RegExp(q.re).test(`${r.biz} ${r.desc}`)) ?? (R.parts?.length ? { name: '그 밖(확인 필요)', re: '', sure: false as const } : null);
+        const partOf = (r: RvRow): { name: string; re: string; sure: boolean | 'tax' } | null => { const t = `${r.biz} ${r.desc}`, q = R.parts?.find(q => new RegExp(q.re).test(t));
+          /* 과세 갈래(휴양림·임도)와 면세 갈래(숲길·사방)가 함께 맞으면(예: 세부사업 '산림욕장 보완' · 적요 '둘레길 보수') 확인 후 요청 — 2026-12-06 */
+          if (q?.sure === 'tax' && R.parts!.some(z => z.sure === true && new RegExp(z.re).test(t))) return { name: '과세·면세 갈래 겹침(확인 필요)', re: '', sure: false };
+          return q ?? (R.parts?.length ? { name: '그 밖(확인 필요)', re: '', sure: false } : null); };
         const parts: { name: string; sure: boolean | 'tax'; n: number; amt: number; tax: number }[] = [];
         if (R.parts?.length) for (const r of L) { const q = partOf(r)!; const x = parts.find(z => z.name === q.name) ?? (parts.push({ name: q.name, sure: q.sure, n: 0, amt: 0, tax: 0 }), parts[parts.length - 1]); x.n++; x.amt += r.amt; x.tax += r.tax || 0; }
         if (!L.length && !unk.length && !inv.length && !nol.length && !adm.length) continue;

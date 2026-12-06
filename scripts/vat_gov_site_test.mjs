@@ -131,6 +131,11 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
     const s2 = await pg.evaluate(k => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')[k]?.sums ?? null, goTo);
     ok('G22 시트가 여러 개인 준공내역서 — 공종별 합계(요약 줄·관급 빼고)', !!s2 && s2.tax === 70000000 && s2.common === 145000000 && s2.land === 100000000 && s2.wall === 20000000, JSON.stringify(s2));
     await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); } }
+/* G28 e호조 지출의 증빙구분·부가세 칸으로 감사 지적(산림조합 대행 산림사업) 가르기 — 세금계산서(부가세 냄)·계산서(면세)·증빙 확인 필요(2026-12-06) */
+if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');
+  await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_audit.csv', mimeType: 'text/csv', buffer: fs.readFileSync(AF) }]); await pg.waitForTimeout(6000);
+  const t = await pg.evaluate(() => { const d = document.querySelector('#rf-audit'); if (d) d.open = true; return (d?.textContent ?? '').replace(/\s+/g, ' '); });
+  ok('G28 e호조 증빙구분으로 산림조합 부가세 가르기(냄·면세·확인)', /부가세를 낸 근거.{0,40}1건/.test(t) && /부가세 1,000,000원/.test(t) && /계산서\(면세\)로 받은 지급 — 1건/.test(t) && /증빙을 확인할 지급 — 1건/.test(t), t.slice(t.indexOf('산림조합'), t.indexOf('산림조합') + 400)); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();
 console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

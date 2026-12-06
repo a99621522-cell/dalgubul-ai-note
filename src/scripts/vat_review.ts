@@ -7,7 +7,7 @@ import { mountQuickStart } from './vat_org';
 import { claimFormHtml, claimFormPdf, reasonDocPdf, reasonDocText } from './vat_claimform';
 import { mountDrop, readTableFile, readTableFiles, readHwpx, tableText, looksFiled, isDrm } from './vat_files';
 import { mountPublic } from './vat_review_pub';
-import { contractsCtx, supplierFits, bizStatusOf, type CtrCtx } from './vat_contracts';
+import { contractsCtx, supplierFits, bizStatusOf, ctrMoney, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, caseQuarters, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
 import { quarterItems, quarterFiles, quarterIndex, addChecks, type QItem } from './vat_quarter';
@@ -688,9 +688,17 @@ function init(D: Data) {
         const adm = L0.filter(r => !noLease(r) && admOf(r)); const L = L0.filter(r => !noLease(r) && !admOf(r));
         const unk = R.taxpos ? base.filter(r => !isInv(r) && !vatOk(r)) : []; const inv = R.taxpos ? base.filter(isInv) : [];
         /* 갈래(parts)가 있으면 — 면세가 확실한 갈래만 '돌려받을 돈', 확인 필요 갈래는 따로, 과세 갈래(임도·휴양림 등)는 뺌(2026-12-06 운영자 '수성구는 산림조합만 … 다른 지자체도 반영해') */
+        const ctrOfRow = (r: RvRow) => { const rows = ctx?.cg.rows; if (!rows || !/^\d{10}$/.test(r.sreg)) return undefined; const own = rows.filter(c => c.corps.some(p => p.no === r.sreg) && c.date <= r.d);
+          const nd = (x: string) => x.replace(/\s|준공금|기성금|선금|선급금|완납금|잔금|지출|\(?\d+차\)?/g, ''); const k = nd(r.desc);
+          return own.find(c => Math.abs(ctrMoney(c) - (r.amt + (r.tax || 0))) <= 10) ?? (k.length >= 6 ? own.find(c => { const n = nd(c.nm); return n.length >= 6 && (k.includes(n) || n.includes(k)); }) : undefined); };
         const partOf = (r: RvRow): { name: string; re: string; sure: boolean | 'tax' } | null => { const t = `${r.biz} ${r.desc}`, q = R.parts?.find(q => new RegExp(q.re).test(t));
           /* 과세 갈래(휴양림·임도)와 면세 갈래(숲길·사방)가 함께 맞으면(예: 세부사업 '산림욕장 보완' · 적요 '둘레길 보수') 확인 후 요청 — 2026-12-06 */
-          if (q?.sure === 'tax' && R.parts!.some(z => z.sure === true && new RegExp(z.re).test(t))) return { name: '과세·면세 갈래 겹침(확인 필요)', re: '', sure: false };
+          if (q?.sure === 'tax' && R.parts!.some(z => z.sure === true && new RegExp(z.re).test(t))) {
+            /* 나라장터 계약으로 가름(2026-12-06 운영자 '산림조합은 조달청 자료나 입찰 자료 등으로 해결해봐'): 같은 업체 번호에 계약금액 = 공급가액 + 부가세(또는 적요와 같은 계약 이름)인 계약을 찾아,
+               계약 이름이 면세 갈래에만 맞으면 면세로 본다 — 예산 세부사업 이름(예: 산림욕장 사업)은 재원일 뿐 실제 공사는 계약 이름(예: ○○ 둘레길 보수 공사)이다 */
+            const c = ctrOfRow(r); if (c) { const yes = R.parts!.find(z => z.sure === true && new RegExp(z.re).test(c.nm)), nob = R.parts!.some(z => z.sure === 'tax' && new RegExp(z.re).test(c.nm));
+              if (yes && !nob) return { name: `${yes.name} — 나라장터 계약 「${c.nm}」(${c.date})로 확인`, re: '', sure: true }; }
+            return { name: '과세·면세 갈래 겹침(확인 필요)', re: '', sure: false }; }
           return q ?? (R.parts?.length ? { name: '그 밖(확인 필요)', re: '', sure: false } : null); };
         const parts: { name: string; sure: boolean | 'tax'; n: number; amt: number; tax: number }[] = [];
         if (R.parts?.length) for (const r of L) { const q = partOf(r)!; const x = parts.find(z => z.name === q.name) ?? (parts.push({ name: q.name, sure: q.sure, n: 0, amt: 0, tax: 0 }), parts[parts.length - 1]); x.n++; x.amt += r.amt; x.tax += r.tax || 0; }

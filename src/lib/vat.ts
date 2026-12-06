@@ -83,7 +83,8 @@ export type AuditCheck = { ctrl?: AuditCtrRow[]; ctrp?: AuditCtrPart[]; ctrFrom?
 export function vatAuditChecks(key: string): AuditCheck[] {
   const p = 'data/vat/audit_checks.yml'; if (!fs.existsSync(p)) return [];
   const defs = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { checks?: { id: string; title: string; what: string; basis: string; cases: string[]; all?: boolean; exp?: string; rev?: string; ctr?: string; no?: string; rows?: AuditRows }[] }).checks ?? []);
-  const cases = new Map(vatCases().map(c => [c.id, c]));
+  /* 감사 지적 점검의 사례는 공단·공사 구조 사례만 뺀다 — '대행' 낱말만으로 빼면 산림조합(정부 대행 산림사업)·보조사업 점검이 공단 없는 지자체 사이트에서 통째로 빠졌다(2026-12-06) */
+  const cases = new Map(vatCasesAll().filter(c => !noCorpLock() || !/공단|지방공사|도시공사|도시관리공사/.test(`${c.org} ${c.title} ${c.facts}`)).map(c => [c.id, c]));
   const names = (rel: string, col: string) => readCsv(rel).map(r => (r[col] ?? '').trim()).filter(Boolean);
   const exp = names(`data/vat/revenue/${key}_2026_exp.csv`, 'detail'); const rev = names(`data/vat/revenue/${key}_2026.csv`, 'item');
   type CRow = { nm?: string; date?: string; amt?: number; tot?: number; mth?: string; corps?: { nm?: string }[] };
@@ -117,7 +118,8 @@ export type AuditCase = { id: string; kind: string; org: string; date: string; t
 /** 공단이 없는 지자체 전용 사이트(VAT_GOV 빌드)에서는 공단·대행 사례를 빼 헷갈리지 않게(운영자 2026-11-08 '공단대행 등은 수성구 공무원이 헷갈릴 수 있잖아') */
 const noCorpLock = () => { if (!VAT_GOV) return false; const g = ((fs.existsSync('data/vat/govs.yml') ? (yaml.load(fs.readFileSync('data/vat/govs.yml', 'utf-8')) as { govs?: { key: string; corp?: unknown[] }[] }).govs : []) ?? []).find(x => x.key === VAT_GOV); return !!g && !(g.corp ?? []).length; };
 const CORP_RX = /공단|대행|지방공사|도시공사|도시관리공사/;
-export function vatCases(): AuditCase[] { const p = 'data/vat/cases.yml'; if (!fs.existsSync(p)) return []; const L = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { cases?: AuditCase[] }).cases ?? []); return noCorpLock() ? L.filter(c => !CORP_RX.test(`${c.org} ${c.title} ${c.facts}`) && !(c.keys ?? []).includes('agency')) : L; }
+export function vatCasesAll(): AuditCase[] { const p = 'data/vat/cases.yml'; if (!fs.existsSync(p)) return []; return ((yaml.load(fs.readFileSync(p, 'utf-8')) as { cases?: AuditCase[] }).cases ?? []); }
+export function vatCases(): AuditCase[] { const L = vatCasesAll(); return noCorpLock() ? L.filter(c => !CORP_RX.test(`${c.org} ${c.title} ${c.facts}`) && !(c.keys ?? []).includes('agency')) : L; }
 export type OrgNo = { key?: string; name: string; aliases?: string[]; bizno: string; src: string; verify?: boolean; code?: string };
 export const STATUS_LABEL: Record<Facility['status'], string> = { taxable: '과세', exempt: '면세', check: '확인 필요' };
 

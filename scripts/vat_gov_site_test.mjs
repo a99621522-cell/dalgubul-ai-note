@@ -77,6 +77,9 @@ if (UP.length) { const h2 = await pg.textContent('#rf-go2-h'); const li = await 
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 if (UP.length) { const t = await pg.textContent('#rf-need'); ok('G24b 올린 뒤 반영 표시', /반영/.test(t ?? '') && /결과에 반영했습니다/.test(t ?? ''), (t ?? '').replace(/\s+/g, ' ').slice(0, 80)); }
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);
+/* G27 신고서를 올리면 감사 지적 점검마다 '올린 신고서 대조' 줄(세입 처리 점검은 모든 지자체) — 2026-12-06 */
+{ const au = await pg.evaluate(() => ({ n: document.querySelectorAll('#rf-audit .rf-audit-l > li').length, f: [...document.querySelectorAll('#rf-audit .rf-audit-f')].map(x => x.textContent.slice(0, 60)) }));
+  ok('G27 신고서 올린 뒤 감사 지적 대조 줄', au.n >= 1 && au.f.length >= 1 && au.f.some(t => /환급|세입 처리/.test(t)), JSON.stringify(au).slice(0, 300)); }
 { const t = await pg.textContent('#rf-mytodo').catch(() => ''); const n = await pg.locator('#rf-mytodo .rf-mytodo-l > li').count(); ok('G19 결과 아래 \'○○ 담당자가 할 일\' 목록(남은 일·바로 가기)', /담당자가 할 일/.test(t ?? '') && n >= 3 && /돌려받는 신청 내기/.test(t ?? ''), `${n}개`); }
 { const g = await pg.evaluate(() => ({ files: document.getElementById('rf-files')?.checkVisibility() ?? false, ref: document.getElementById('rf-ref')?.checkVisibility() ?? false, open: !!document.getElementById('rf-qtr')?.open, first: (() => { const q = document.getElementById('rf-qtr'), b = document.getElementById('rf-dl-get'); return !!q && !!b && !!(q.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })() }));
   ok('G25 결과 = 분기별 금액·서류가 맨 앞에 펼쳐짐, 파일별로 보기·참고는 「검토·고치기」 접힘 안(2026-12-04)', !g.files && !g.ref && g.open && g.first, JSON.stringify(g)); }

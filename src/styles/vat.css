@@ -380,6 +380,8 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-need-l li { margin: .45rem 0; }
 .rf-audit-l { margin: .4rem 0 0; padding-left: 1.4rem; }
 .rf-audit-l > li { margin: .6rem 0; }
+.rf-audit-f { margin: .3rem 0 0; font-size: .92em; }
+.rf-audit-f.hit { border-left: 3px solid var(--accent, #b45309); padding-left: .5rem; }
 /* 분기 카드(2026-12-04 docs/prompts/vat_suseong_result_submit.md) — 표 대신 카드라 휴대폰에서 가로 스크롤 없음 */
 .rf-qtr > summary { font-size: 1.05em; }
 .rf-qtr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }

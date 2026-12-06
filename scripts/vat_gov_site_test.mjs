@@ -74,9 +74,13 @@ if ((D.govs[0].news ?? []).length) { const o1 = await pg.evaluate(() => document
 /* G24 기관에서 받아 올릴 자료(govs.yml upload, 2026-12-04): ② 맨 위 목록·제목, 올리면 '반영' 표시 */
 const UP = D.govs[0].upload ?? [];
 if (UP.length) { const h2 = await pg.textContent('#rf-go2-h'); const li = await pg.$$eval('#rf-need ol.rf-need-l > li', ls => ls.length); const s1 = await pg.evaluate(() => !!document.querySelector('#rf-s1-body .rf-s1-info'));
-  ok('G24 담당자 자료 목록 — 제목·항목 수·기관 정보 접힘', /보내 주신 자료 그대로 올리기|가지고 계신 자료 올리기/.test(h2 ?? '') && li === UP.length && s1, `${h2} · ${li}/${UP.length} · 접힘 ${s1}`); }
+  ok('G24 담당자 자료 목록 — 제목·항목 수·기관 정보 접힘', /보내 주신 자료 그대로 올리기|가지고 계신 자료 올리기/.test(h2 ?? '') && li >= UP.length + 2 && /업체별 합계/.test(await pg.textContent('#rf-need') ?? '') && /6월·12월/.test(await pg.textContent('#rf-need') ?? '') && s1, `${h2} · ${li}/${UP.length}+공통 · 접힘 ${s1}`); }
 await pg.setInputFiles('#rf-all-file', files); await pg.waitForTimeout(3500);
 if (UP.length) { const t = await pg.textContent('#rf-need'); ok('G24b 올린 뒤 반영 표시', /반영/.test(t ?? '') && /결과에 반영했습니다/.test(t ?? ''), (t ?? '').replace(/\s+/g, ' ').slice(0, 80)); }
+/* G32 업체별 합계(홈택스 매입처별 세금계산서합계표, 2026-12-06 운영자 '다른 지자체에 요구할 자료'): 놓으면 업체별 합계로 읽고 ② 목록에 과세기간·업체 수 */
+if (UP.length) { await pg.setInputFiles('#rf-all-file', [path.join(path.dirname(FX), 'sumlist_2023_1.csv')]); await pg.waitForTimeout(3000);
+  const t = (await pg.textContent('#rf-need') ?? '').replace(/\s+/g, ' '); const fl = (await pg.textContent('#rf-all-list').catch(() => '')) ?? '';
+  ok('G32 업체별 합계 읽기 — 2023년 제1기·업체 2곳', /업체 2곳/.test(t) && /업체별 합계/.test(fl + t), t.slice(t.indexOf('업체별 합계'), t.indexOf('업체별 합계') + 120)); }
 const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = await pg.textContent('#rf-sum').catch(() => ''); ok('G9 신고서를 놓으면 결과 문장', /\d원/.test(amt ?? '') && (sum ?? '').includes(name.replace(/^대구광역시 /, '')), `${amt} · ${(sum ?? '').replace(/\s+/g, ' ').slice(0, 60)}`);
 /* G27 신고서를 올리면 감사 지적 점검마다 '올린 신고서 대조' 줄(세입 처리 점검은 모든 지자체) — 2026-12-06 */
 { const au = await pg.evaluate(() => ({ n: document.querySelectorAll('#rf-audit .rf-audit-l > li').length, f: [...document.querySelectorAll('#rf-audit .rf-audit-f')].map(x => x.textContent.slice(0, 60)) }));

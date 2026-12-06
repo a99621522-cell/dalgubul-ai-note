@@ -76,7 +76,7 @@ export function vatGovs(): GovProfile[] {
 }
 /** 다른 지자체 감사 지적과 같은 종류의 사업(data/vat/audit_checks.yml — 운영자 2026-12-06 '조세와 관련해 감사지적 받은 사업이 타 지자체에도 있으면 반영될 수 있도록 해').
  *  지자체의 2026 세출 세부사업·세입 사업·나라장터 계약(경정청구 기간) 이름만 맞춘다 — 금액은 싣지 않음. 있다는 것은 점검할 곳이라는 뜻이지 잘못이 있다는 뜻이 아님 */
-export type AuditRows = { text: string; sup?: string; no?: string; taxzero?: boolean; mode: 'tax' | 'upper'; route: string; note: string };
+export type AuditRows = { text: string; sup?: string; no?: string; taxzero?: boolean; mode: 'tax' | 'upper' | 'unclaimed'; route: string; note: string };
 export type AuditCheck = { rows?: AuditRows; id: string; title: string; what: string; basis: string; cases: { id: string; org: string; date: string; title: string; url?: string }[]; hits: { src: string; name: string }[]; n: number; all?: boolean };
 export function vatAuditChecks(key: string): AuditCheck[] {
   const p = 'data/vat/audit_checks.yml'; if (!fs.existsSync(p)) return [];

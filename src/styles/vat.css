@@ -401,3 +401,4 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-qc-more > summary { cursor: pointer; font-size: .9em; margin-top: 6px; }
 @media print { .rf-qc-act, .rf-qtr-sort { display: none; } .rf-qc { break-inside: avoid; } }
 .rf-aud-cell { border-style: dashed !important; }
+.rf-audit-parts { font-size: .9em; margin: .4rem 0; }

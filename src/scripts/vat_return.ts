@@ -9,7 +9,7 @@ import { p, type Block } from './pdf';
 import { headTitle } from './vat_claimform';
 
 export type RetRow = { d: string; apno?: string; sup: string; sreg: string; biz: string; desc: string; amt: number; tax: number; ev: string; part?: string; sure?: boolean | 'tax' };
-export type RetCheck = { id: string; title: string; basis: string; route?: string; note?: string; cases: { org: string; date: string; title: string }[]; est?: boolean };
+export type RetCheck = { id: string; title: string; basis: string; route?: string; note?: string; cases: { org: string; date: string; title: string }[]; est?: boolean; mode?: string };
 /* est: e호조 지출을 올리기 전 — 나라장터 계약을 건으로, 반환 요청액은 계약금액 ÷ 11 어림(실제 받은 세금계산서 부가세로 고쳐 발송) */
 
 /* 조문 발췌 — 저장소 data/guidelines 원문(조세특례제한법·시행령 2026-09-18 시행, 시행규칙 별표 10 2025-03-21 개정, 부가가치세법 시행령, 국세기본법 2026-10-02 시행)과 산림조합법(2026-09-18 시행, law.go.kr 2026-12-06 읽음)에서 옮김 */
@@ -111,8 +111,59 @@ function readme(org: string, ck: RetCheck, G: Grp[], hold: RetRow[], today: stri
     '6. 근거', ...lawsOf(ck.id).map(x => `- ${x[0]}: ${x[1]}`)].join('\n');
 }
 
+/* 보조사업·위탁사업 — 보조사업자(수탁기관)가 공제·환급받은 매입세액 정산 요청(2026-12-06 운영자 '감사원 지적 사안도 이들 자료 안에서 처리하게 해').
+   e호조 지급 건을 받은 곳별로 묶어 공문·명세를 만든다. 사업자등록번호가 없는 개인(대부분 면세 농업인)은 서류를 만들지 않고 건수만 적는다(개인정보). */
+const L_SUB = ['국고보조금 통합관리지침 제26조 제2항', '보조사업 시행으로 발생한 부가가치세 환급금 등은 세외수입으로 계상하는 것을 원칙으로 한다. 다만 부가가치세 환급금을 동일한 사업에 재투자 하고자 할 경우에는 그 내역을 명확히 하여 사업계획에 미리 반영하거나 사업계획을 변경하여 사용할 수 있다.'];
+const L_LSUB = ['지방보조금 관리기준 제19조 제2항', '지방보조사업 시행으로 발생한 부가가치세 환급금 등은 세외수입으로 계상하는 것을 원칙으로 한다. 다만 부가가치세 환급금을 동일한 사업에 재투자 하고자 할 경우에는 그 내역을 명확히 하여 사업계획에 미리 반영하거나 사업계획을 변경하여 사용할 수 있다.'];
+const L_V38 = ['부가가치세법 제38조 제1항', '매출세액에서 공제하는 매입세액은 사업자가 자기의 사업을 위하여 사용하였거나 사용할 목적으로 공급받은 재화 또는 용역에 대한 부가가치세액으로 한다.'];
+const isBiz = (r: RetRow) => /^\d{10}$/.test((r.sreg ?? '').replace(/\D/g, ''));
+const HEAD_S = ['순번', '지출일', '세부사업', '적요(지출 내용)', '지급액(원)', '부가세 상한 = 지급액 ÷ 11(원)', '통계목·증빙'];
+function letterSettle(org: string, ck: RetCheck, g: Grp, today: string, due: string): Block[] {
+  const head = headTitle(org) || org; const sub = ck.mode === 'upper'; const what = sub ? '보조금' : '위탁(대행)사업비';
+  const L = [L_SUB, L_LSUB, L_V38];
+  return [
+    B(`수신  ${g.name} 대표`, 'body'), B('(경유)', 'body'),
+    B(`제목  ${sub ? '보조사업' : '위탁사업'} 부가가치세 매입세액 공제·환급 여부 확인 및 정산 요청`, 'h3'),
+    B(`1. 관련: ${L.map(x => x[0]).join(', ')}`),
+    B(`2. 우리 ${org}${iGa(org)} 귀 기관에 지급한 붙임 명세의 ${what}(${g.rows.length}건, ${won(g.amt)})으로 산 재화·용역의 부가가치세를 귀 기관이 부가가치세 신고에서 매입세액으로 공제받았거나 환급받았다면, 그 금액은 ${sub ? '보조사업 시행으로 발생한 부가가치세 환급금으로서 세외수입으로 반납' : '사업비 정산에서 빼고 반납'}하여야 합니다.`),
+    B('3. 이에 다음 사항을 회신하여 주시기 바랍니다.'),
+    B(`  가. 붙임 명세 지급분으로 산 재화·용역의 매입세액을 공제·환급받았는지와 그 금액(과세기간별) — 매입처별 세금계산서 합계표 또는 부가가치세 신고서 사본 첨부`),
+    B(`  나. 공제·환급받은 금액이 있으면 그 금액의 반납(반납 계좌는 별도 안내)`),
+    B(`  다. 면세사업자·간이과세자이거나 고유번호(비영리)로 받아 공제받지 않았다면 그 사실`),
+    B(`  라. 회신 기한: ${due}`),
+    B('붙임  1. 지급 명세 1부.'), B('      2. 근거 법령 발췌 1부.  끝.'), B(''),
+    B(head, 'h3'),
+    B(`(${today} 작성 초안 — 기관 공문 서식으로 옮겨 발송. 금액은 e호조 지출 내역 그대로이며, 부가세 상한(지급액 ÷ 11)은 지급액 전부가 부가세 붙은 매입일 때의 최대값입니다. 판정은 참고입니다.)`, 'note'),
+    p('pagebreak', ['', 'body']), B('붙임 1. 지급 명세', 'h3'),
+    { table: [['순번', '지출일', '사업·내용', '지급액(원)', '부가세 상한(원)'], ...g.rows.map((r, i) => [String(i + 1), r.d, `${r.biz}${r.desc && r.desc !== r.biz ? ` — ${r.desc}` : ''}`, r.amt.toLocaleString('ko-KR'), Math.floor(r.amt / 11).toLocaleString('ko-KR')]), ['합계', '', '', g.amt.toLocaleString('ko-KR'), Math.floor(g.amt / 11).toLocaleString('ko-KR')]], widths: [8, 14, 48, 15, 15] } as unknown as Block,
+    p('pagebreak', ['', 'body']), B('붙임 2. 근거 법령 발췌', 'h3'), ...L.flatMap(x => [B(`○ ${x[0]}`), B(`  ${x[1]}`, 'note')]),
+  ];
+}
+async function settleZip(org: string, ck: RetCheck, rows: RetRow[], today: string) {
+  const biz = rows.filter(r => r.amt > 0 && isBiz(r)), ind = rows.filter(r => r.amt > 0 && !isBiz(r));
+  const G = groups(biz.map(r => ({ ...r, tax: ck.mode === 'upper' ? Math.floor(r.amt / 11) : 0 }))).sort((a, b) => b.amt - a.amt);
+  const due = (() => { const d = new Date(today); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); })();
+  const bin = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
+  const tot = G.reduce((n, g) => n + g.amt, 0);
+  const files: { name: string; data: string | Uint8Array }[] = [{ name: '00_먼저_읽기.txt', data: [
+    `${ck.title} — 정산 요청 서류 (${today}, 참고용 초안 · 판정은 참고이며 기관의 판단이 아닙니다)`, '',
+    `받은 곳 ${G.length}곳 · ${biz.length}건 · 지급액 ${won(tot)}${ck.mode === 'upper' ? ` · 부가세 상한(지급액 ÷ 11) ${won(Math.floor(tot / 11))}` : ''} — 올린 e호조 지출 가운데 사업자등록번호가 있는 받은 곳`,
+    ...(ind.length ? [`사업자등록번호가 없는 개인 ${ind.length}건(지급액 ${won(ind.reduce((n, r) => n + r.amt, 0))})은 서류를 만들지 않았습니다 — 대부분 면세 농업인이라 매입세액 공제가 없습니다. 일반과세자인 사람이 있으면 같은 서식으로 보냅니다.`] : []), '',
+    '1. 받은 곳별 폴더', ...G.map(g => `- ${g.name}${g.reg ? ` (${g.reg})` : ''}: ${g.rows.length}건 · 지급액 ${won(g.amt)}`), '',
+    '2. 폴더마다: 01_정산요청_공문(초안).docx — 공제·환급 여부 회신과 반납 요청, 붙임(지급 명세·근거 법령) / 02_지급_명세.xlsx', '',
+    '3. 회신을 받으면: 공제·환급받은 금액은 세외수입으로 받고(국고보조금 통합관리지침 제26조 제2항, 지방보조금 관리기준 제19조 제2항), 국비 보조분은 보조금 정산에 반영합니다. 이것은 경정청구가 아니라 보조금 정산입니다.', '',
+    '4. 같은 일로 지적받은 곳', ...ck.cases.map(c => `- ${c.org} ${c.date} — ${c.title}`)].join('\n') }];
+  for (const [i, g] of G.entries()) {
+    const dir = `${String(i + 1).padStart(2, '0')}_${fname(g.name)}`;
+    files.push({ name: `${dir}/01_정산요청_공문(초안).docx`, data: await bin(await buildDocx(letterSettle(org, ck, g, today, due), `${g.name} 부가가치세 정산 요청`)) });
+    files.push({ name: `${dir}/02_지급_명세.xlsx`, data: await bin(xlsxBlob([{ name: '지급 명세', rows: [HEAD_S, ...g.rows.map((r, j) => [j + 1, r.d, r.biz, r.desc, r.amt, Math.floor(r.amt / 11), r.ev]), ['합계', '', '', '', g.amt, Math.floor(g.amt / 11)]] }, { name: '근거 법령', rows: [['조문', '내용'], L_SUB, L_LSUB, L_V38] }])) });
+  }
+  return { blob: new Blob([zipStore(files)], { type: 'application/zip' }), name: `${fname(ck.title)}_정산요청_${fname(org)}_${today}.zip`, total: ck.mode === 'upper' ? Math.floor(tot / 11) : 0, n: biz.length };
+}
+
 /** 반환 요청 묶음 zip — sure===true(또는 갈래 없음)만 요청, sure===false 는 '확인 후 요청', 'tax' 는 넣지 않음 */
 export async function returnZip(org: string, ck: RetCheck, rows: RetRow[], today: string): Promise<{ blob: Blob; name: string; total: number; n: number }> {
+  if (ck.mode === 'upper' || ck.mode === 'check') return settleZip(org, ck, rows, today);
   const ok = rows.filter(r => r.tax > 0 && (r.sure === undefined || r.sure === true)), hold = rows.filter(r => r.tax > 0 && r.sure === false);
   const G = groups(ok); const due = (() => { const d = new Date(today); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); })();
   const files: { name: string; data: string | Uint8Array }[] = [{ name: '00_먼저_읽기.txt', data: readme(org, ck, G, hold, today) }];

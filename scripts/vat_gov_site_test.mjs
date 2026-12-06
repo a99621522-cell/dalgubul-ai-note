@@ -147,6 +147,11 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) { const AF =
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), pg.locator('[data-ret="exempt_forest"]').first().click({ timeout: 10000 }).catch(() => {})]);
   const zp = dl ? await dl.path().catch(() => null) : null; const zb = zp ? fs.readFileSync(zp) : null;
   ok('G29 산림조합 반환 요청 서류 zip(공문 docx·명세 xlsx·먼저 읽기)', !!zb && zb.includes(Buffer.from('01_반환요청_공문')) && zb.includes(Buffer.from('02_반환요청_명세.xlsx')) && zb.includes(Buffer.from('00_먼저_읽기.txt')), dl ? dl.suggestedFilename() : '내려받기 없음'); }
+/* G31 보조사업 부가세 정산 요청 서류 — e호조 지급 건(사업자등록번호 있는 받은 곳)으로 공문·명세(2026-12-06 운영자 '감사원 지적 사안도 이들 자료 안에서') */
+if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'subsidy_refund')) { await pg.evaluate(() => { const d = document.querySelector('#rf-audit'); if (d) { d.open = true; d.querySelectorAll('details').forEach(x => x.open = true); } let p = d?.parentElement; while (p) { if (p.tagName === 'DETAILS') p.open = true; p = p.parentElement; } }); const b2 = pg.locator('[data-ret="subsidy_refund"]').first(); const n2 = await b2.count();
+  const [d2] = n2 ? await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), b2.click({ timeout: 10000 }).catch(() => {})]) : [null];
+  const p2 = d2 ? await d2.path().catch(() => null) : null; const z2 = p2 ? fs.readFileSync(p2) : null;
+  ok('G31 보조사업 부가세 정산 요청 서류 zip(공문·지급 명세)', !!z2 && /정산요청/.test(d2.suggestedFilename()) && z2.includes(Buffer.from('01_정산요청_공문')) && z2.includes(Buffer.from('02_지급_명세.xlsx')), `단추 ${n2} · ${d2 ? d2.suggestedFilename() : '받기 없음'}`); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();
 console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

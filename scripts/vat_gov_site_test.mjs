@@ -135,7 +135,11 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
 if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');
   await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_audit.csv', mimeType: 'text/csv', buffer: fs.readFileSync(AF) }]); await pg.waitForTimeout(6000);
   const t = await pg.evaluate(() => { const d = document.querySelector('#rf-audit'); if (d) d.open = true; return (d?.textContent ?? '').replace(/\s+/g, ' '); });
-  ok('G28 e호조 증빙구분으로 산림조합 부가세 가르기(냄·면세·확인)', /부가세를 낸 근거.{0,40}1건/.test(t) && /부가세 1,000,000원/.test(t) && /계산서\(면세\)로 받은 지급 — 1건/.test(t) && /증빙을 확인할 지급 — 1건/.test(t) && /받은 곳에서 돌려받을 부가세 1,000,000원/.test(await pg.locator('#rf-sum-aud').textContent().catch(() => '') ?? ''), t.slice(t.indexOf('산림조합'), t.indexOf('산림조합') + 400)); }
+  ok('G28 e호조 증빙구분으로 산림조합 부가세 가르기(냄·면세·확인)', /부가세를 낸 근거.{0,40}1건/.test(t) && /부가세 1,000,000원/.test(t) && /계산서\(면세\)로 받은 지급 — 1건/.test(t) && /증빙을 확인할 지급 — 1건/.test(t) && /받은 곳에서 돌려받을 부가세 1,000,000원/.test(await pg.locator('#rf-sum-aud').textContent().catch(() => '') ?? ''), t.slice(t.indexOf('산림조합'), t.indexOf('산림조합') + 400));
+  /* G29 공급자에게 반환 요청 서류(공문 Word·명세 엑셀·근거) zip — 2026-12-06 */
+  const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), pg.locator('[data-ret="exempt_forest"]').first().click({ timeout: 10000 }).catch(() => {})]);
+  const zp = dl ? await dl.path().catch(() => null) : null; const zb = zp ? fs.readFileSync(zp) : null;
+  ok('G29 산림조합 반환 요청 서류 zip(공문 docx·명세 xlsx·먼저 읽기)', !!zb && zb.includes(Buffer.from('01_반환요청_공문')) && zb.includes(Buffer.from('02_반환요청_명세.xlsx')) && zb.includes(Buffer.from('00_먼저_읽기.txt')), dl ? dl.suggestedFilename() : '내려받기 없음'); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();
 console.log(fail ? `실패 ${fail}` : '모두 통과'); process.exit(fail ? 1 : 0);

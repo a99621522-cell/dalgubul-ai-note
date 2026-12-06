@@ -225,7 +225,7 @@ function init(D: Data) {
     /* 비용 성격별 기준(운영자 2026-12-02): 과세기간별 공급가액 비율 시설(pmode)이라도 ① 그 기간 공급가액이 없으면(개관 전 건립 등) 예정사용면적(시행령 제81조 제4항 단서),
        ② 면적으로 가를 수 있는 건물 관리비(청소·경비·시설관리·승강기 등 — 조심2014서3012)는 면적 비율 — 둘 다 시설에 면적(share)을 넣었을 때만. 전기·가스 같은 계량기 없는 공용 비용·그 밖 운영비는 공급가액 */
     let fsh = f ? periodShare(f, r.pkey) : undefined; let pBasis: '' | 'area-new' | 'area-mgmt' = '';
-    if (f?.pmode && typeof f.share === 'number' && f.answers?.area) { if (fsh === null) { fsh = f.share; pBasis = 'area-new'; } else if (AREA_COST.test(`${r.desc} ${r.biz}`) && !/전기|가스|수도|난방비/.test(r.desc)) { fsh = f.share; pBasis = 'area-mgmt'; } }
+    if (f?.pmode && typeof f.share === 'number' && (f.answers?.area || f.confirmed?.area)) { if (fsh === null) { fsh = f.share; pBasis = 'area-new'; } else if (AREA_COST.test(`${r.desc} ${r.biz}`) && !/전기|가스|수도|난방비/.test(r.desc)) { fsh = f.share; pBasis = 'area-mgmt'; } }
     const own = a?.use === 'this' && (o.v === 'ok' || (use === 'exempt' && o.v === 'no'));
     /* 시설이 따로 등록된 사업장이면 그 번호로 받은 것만 그 시설 공제(법 제39조 제1항 제2호 — 공급받는 자) — 본청 번호로 받은 시설 지출은 확인 뒤 */
     const fReg = (f?.reg_no ?? '').replace(/\D/g, ''); if (f && own && org?.unit !== 'entity' && fReg && r.preg && r.preg !== fReg && fReg !== (org?.reg_no ?? '').replace(/\D/g, '')) return { v: 'check', rate: null, label: `받는 쪽 번호(${r.preg})가 「${f.name}」 사업장 번호(${fReg})와 다름`, f, claim: 0, cat: 'check', basis: [{ law: 'act', art: '제39조' }, { law: 'decree', art: '제70조' }], why: [`「${f.name}」은 따로 사업자등록한 사업장(${fReg})인데 이 세금계산서는 ${r.preg} 앞으로 받았습니다. 공급받는 자가 사실과 다르면 공제되지 않으므로(법 제39조 제1항 제2호) 그 사업장 번호로 받은 것인지, 수정세금계산서(시행령 제70조) 기한 안인지 확인한 뒤 청구합니다.`] };

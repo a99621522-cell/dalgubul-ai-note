@@ -2,6 +2,7 @@ import { VAT_GOV } from './vatLock';
 import { lockGov } from './vatLock';
 import fs from 'node:fs';
 import yaml from 'js-yaml';
+import { readCsv } from './csv';
 /** 지자체 부가가치세 매입세액 점검기 규칙(data/vat/rules.yml, 운영자 지시 2026-10-27). 조문 번호·뜻만, 평가 없음. 브라우저 판정은 src/scripts/vat_check.ts */
 export type Basis = { law: 'act' | 'decree' | 'rule' | 'basic' | 'special' | 'special_decree' | 'waste'; art: string };
 export type Facility = { key: string; name: string; status: 'taxable' | 'exempt' | 'check'; group: string; note: string; verify?: boolean; interp?: boolean; cond?: string; rulings?: string[]; basis: Basis[] };
@@ -63,14 +64,39 @@ export function vatOrgNumbers(): OrgNo[] {
 /** 지자체별 특성(data/vat/govs.yml) + 자료 범위(예시 설정 시설 수·세입예산서 줄 수·나라장터 계약 기간과 건수) */
 /** 지자체 맞춤 '먼저 볼 곳'(govs.yml focus — 2026-11-08 수성구 전용 사이트) */
 export type GovFocus = { key: string; title: string; match: string; why: string; todo?: string; area?: boolean };
-export type GovProfile = { upload_sent?: boolean; sreg_checked?: Record<string, string>; upload_note?: string; upload?: { key: string; what: string; how?: string; parts?: { name: string; match: string }[] }[]; docs?: { dept: string; what: string; use: string }[]; news?: { date: string; title: string; items: string[]; todo?: string[] }[]; key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: GovFocus[]; exclude_note?: string; aliases?: Record<string, string[]>; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } };
+export type GovProfile = { audit?: AuditCheck[]; upload_sent?: boolean; sreg_checked?: Record<string, string>; upload_note?: string; upload?: { key: string; what: string; how?: string; parts?: { name: string; match: string }[] }[]; docs?: { dept: string; what: string; use: string }[]; news?: { date: string; title: string; items: string[]; todo?: string[] }[]; key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: GovFocus[]; exclude_note?: string; aliases?: Record<string, string[]>; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } };
 export function vatGovs(): GovProfile[] {
   const p = 'data/vat/govs.yml'; if (!fs.existsSync(p)) return []; const L = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { govs?: GovProfile[] }).govs ?? []);
   const presets = vatPresets();
   return lockGov(L).map(g => { const out: GovProfile = { ...g, corp: g.corp ?? [], traits: g.traits ?? [] }; const pr = presets.find(x => x.key === g.key); if (pr) out.preset = pr.facilities.length;
     const rv = `data/vat/revenue/${g.key}_2026.csv`; if (fs.existsSync(rv)) out.revenue = fs.readFileSync(rv, 'utf-8').split('\n').filter(Boolean).length - 1;
     const ct = `data/vat/contracts/${g.key}.json`; if (fs.existsSync(ct)) { try { const j = JSON.parse(fs.readFileSync(ct, 'utf-8')) as { from?: string; to?: string; rows?: unknown[] }; out.contracts = { from: j.from ?? '', to: j.to ?? '', n: j.rows?.length ?? 0 }; } catch { /* */ } }
+    const au = vatAuditChecks(g.key); if (au.length) out.audit = au;
     return out; });
+}
+/** 다른 지자체 감사 지적과 같은 종류의 사업(data/vat/audit_checks.yml — 운영자 2026-12-06 '조세와 관련해 감사지적 받은 사업이 타 지자체에도 있으면 반영될 수 있도록 해').
+ *  지자체의 2026 세출 세부사업·세입 사업·나라장터 계약(경정청구 기간) 이름만 맞춘다 — 금액은 싣지 않음. 있다는 것은 점검할 곳이라는 뜻이지 잘못이 있다는 뜻이 아님 */
+export type AuditCheck = { id: string; title: string; what: string; basis: string; cases: { id: string; org: string; date: string; title: string; url?: string }[]; hits: { src: string; name: string }[]; n: number; all?: boolean };
+export function vatAuditChecks(key: string): AuditCheck[] {
+  const p = 'data/vat/audit_checks.yml'; if (!fs.existsSync(p)) return [];
+  const defs = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { checks?: { id: string; title: string; what: string; basis: string; cases: string[]; all?: boolean; exp?: string; rev?: string; ctr?: string; no?: string }[] }).checks ?? []);
+  const cases = new Map(vatCases().map(c => [c.id, c]));
+  const names = (rel: string, col: string) => readCsv(rel).map(r => (r[col] ?? '').trim()).filter(Boolean);
+  const exp = names(`data/vat/revenue/${key}_2026_exp.csv`, 'detail'); const rev = names(`data/vat/revenue/${key}_2026.csv`, 'item');
+  let ctr: string[] = []; const cp = `data/vat/contracts/${key}.json`;
+  if (fs.existsSync(cp)) { try { const j = JSON.parse(fs.readFileSync(cp, 'utf-8')) as { rows?: { nm?: string; date?: string }[] }; ctr = (j.rows ?? []).filter(r => (r.date ?? '') >= '2021-07-01').map(r => (r.nm ?? '').trim()).filter(Boolean); } catch { /* */ } }
+  const out: AuditCheck[] = [];
+  for (const d of defs) {
+    const cs = d.cases.map(id => cases.get(id)).filter((c): c is AuditCase => !!c).map(c => ({ id: c.id, org: c.org, date: c.date, title: c.title, ...(c.url ? { url: c.url } : {}) }));
+    if (!cs.length) continue;
+    const hits: { src: string; name: string }[] = []; const seen = new Set<string>();
+    const no = d.no ? new RegExp(d.no) : null;
+    const scan = (rx: string | undefined, L: string[], src: string) => { if (!rx) return; const r = new RegExp(rx); for (const n of L) if (r.test(n) && !(no && no.test(n)) && !seen.has(n)) { seen.add(n); hits.push({ src, name: n }); } };
+    scan(d.exp, exp, '세출예산'); scan(d.rev, rev, '세입예산'); scan(d.ctr, ctr, '나라장터 계약');
+    if (!hits.length && !d.all) continue;
+    out.push({ id: d.id, title: d.title, what: d.what, basis: d.basis, cases: cs, hits: hits.slice(0, 8), n: hits.length, ...(d.all ? { all: true } : {}) });
+  }
+  return out;
 }
 /** 감사·권익위·경정청구 공표 사례(data/vat/cases.yml) */
 export type AuditCase = { id: string; kind: string; org: string; date: string; title: string; facts: string; amount?: string; keys: string[]; mistakes?: string[]; src: string; url?: string; verify?: boolean };

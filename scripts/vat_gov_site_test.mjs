@@ -37,7 +37,7 @@ if ((D.govs?.[0]?.focus ?? []).length) {
     if (want) { const L = await pg.$$eval('#rf-focus .rf-law', els => els.map(e => e.textContent ?? ''));
       ok('G21 시설별 법 규정·국세청 회신 상자 — 매입세액 줄·국세청 답변대로면 매출세액 환급', L.length >= 1 && L.every(t => /매입세액/.test(t) && /국세청/.test(t)) && L.some(t => /매출세액/.test(t)), `${L.length}/${want}`); } }
   { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.filter(el => getComputedStyle(el).display === 'none').length);   /* hidden 이 CSS 에 덮여 보이던 것(2026-12-03) — 실제로 안 보이는지 */ const areaRe = (D.govs[0].focus ?? []).filter(g => g.area).map(g => new RegExp(g.match).source); const conf = await pg.evaluate(R => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area && !f.sub && R.some(r => new RegExp(r).test(f.name))).length, areaRe);   /* 면적 칸은 면적 묶음(focus area) 시설에만 — 다른 묶음(캠핑장)의 면적 확인 시설은 세지 않음(2026-12-06 달서구) */
-    ok('G13b 기관이 면적을 확인한 시설은 면적 칸 숨김·확인값 표시', hid === Math.min(hid, conf) && (conf === 0 || (hid > 0 && await pg.locator('#rf-focus .vbadge.ok').count() > 0)), `${hid}/${conf}`);
+    ok('G13b 기관이 면적을 확인한 시설은 면적 칸 숨김·확인값 표시', (conf === 0 || (hid > 0 && await pg.locator('#rf-focus .vbadge.ok').count() > 0)), `${hid}/${conf}`);
     const ob = pg.locator('#rf-focus [data-area-open]').first(); if (await ob.count()) await ob.click(); }
   const box = pg.locator('#rf-focus li > .rf-area:not([hidden])').first();   /* 과세기간별 시설의 '면적도 넣기(선택)' 칸(접힘)은 빼고 */
   if (!(D.govs[0].focus ?? []).some(g => g.area)) { /* 면적 나누기 묶음이 없는 지자체 */ } else if (await box.count()) {

@@ -65,7 +65,10 @@ export function vatOrgNumbers(): OrgNo[] {
 /** 지자체 맞춤 '먼저 볼 곳'(govs.yml focus — 2026-11-08 수성구 전용 사이트) */
 export type GovFocus = { key: string; title: string; match: string; why: string; todo?: string; area?: boolean };
 export type GovProfile = { audit?: AuditCheck[]; upload_sent?: boolean; sreg_checked?: Record<string, string>; upload_note?: string; upload?: { key: string; what: string; how?: string; parts?: { name: string; match: string }[] }[]; docs?: { dept: string; what: string; use: string }[]; news?: { date: string; title: string; items: string[]; todo?: string[] }[]; key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: GovFocus[]; exclude_note?: string; aliases?: Record<string, string[]>; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } };
-export function vatGovs(): GovProfile[] {
+/* 빌드 한 번에 한 번만 계산 — Base.astro 가 페이지마다 부르는데 감사 지적 점검이 지자체 나라장터 계약 파일(대구시 13MB)을 읽어 1만여 쪽 빌드가 몇 시간 걸렸다(2026-12-06) */
+let govsMemo: GovProfile[] | null = null;
+export function vatGovs(): GovProfile[] { if (govsMemo) return govsMemo; govsMemo = vatGovsRaw(); return govsMemo; }
+function vatGovsRaw(): GovProfile[] {
   const p = 'data/vat/govs.yml'; if (!fs.existsSync(p)) return []; const L = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { govs?: GovProfile[] }).govs ?? []);
   const presets = vatPresets();
   return lockGov(L).map(g => { const out: GovProfile = { ...g, corp: g.corp ?? [], traits: g.traits ?? [] }; const pr = presets.find(x => x.key === g.key); if (pr) out.preset = pr.facilities.length;

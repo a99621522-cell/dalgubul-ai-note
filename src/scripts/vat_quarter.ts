@@ -312,6 +312,11 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
         [], ['출처: 조달청 나라장터 계약정보서비스(공공데이터포털 15129427). 이 시설에 붙은 계약만 — 계약서·준공(기성)검사조서 원본은 계약 부서 보관']])); }
   }
   if (!(it.q?.facs ?? []).length) L.push('', '● 시설별 내역 없음 — 신고서 숫자만으로 고친 분기(안분·정산 재계산 등). 이유는 같은 폴더 05 사유서');
+  /* 사유서(청구 이유)가 드는 조문은 모두 02_법령_조문에 — 신고서 숫자만으로 고친 분기(안분·정산 재계산)는 시설 내역이 없어 시행령 제81·82조가 빠졌다(2026-12-06) */
+  { const KEY: Record<string, string> = { '국세기본법': 'basic', '부가가치세법': 'act', '부가가치세법 시행령': 'decree', '부가가치세법 시행규칙': 'rule', '조세특례제한법': 'special', '조세특례제한법 시행령': 'special_decree' };
+    const txt = (it.c.reason ?? '').replace(/같은 법 시행령/g, '부가가치세법 시행령');
+    for (const m of txt.matchAll(/(국세기본법|부가가치세법|조세특례제한법)(\s*시행령|\s*시행규칙)?\s*((?:제\d+조(?:의\d+)?(?:\s*제\d+항)?(?:\s*제\d+호)?\s*[·,및]?\s*)+)/g)) { const law = KEY[`${m[1]}${m[2] ? ' ' + m[2].trim() : ''}`]; if (!law) continue; for (const x of m[3].matchAll(/제\d+조(?:의\d+)?/g)) addArt({ law, art: x[0] }); }
+    if (/시행령 제8[12]조|안분|정산/.test(txt)) { shared = true; } }
   if (shared) { addArt({ law: 'act', art: '제40조' }); addArt({ law: 'decree', art: '제81조' }); for (const r of SHARED_RULINGS) if (!rul.includes(r)) rul.push(r); }
   if (works) { addArt({ law: 'decree', art: '제80조' }); addArt({ law: 'decree', art: '제82조' }); }
   if (added) addArt({ law: 'decree', art: '제74조' });

@@ -36,7 +36,7 @@ if ((D.govs?.[0]?.focus ?? []).length) {
   { const want = (D.presets ?? []).flatMap(p => p.facilities.filter(f => f.law)).length;   /* 예시 설정 law(법 규정·국세청 회신) → 시설 줄 아래 상자, 매입세액 줄 포함(2026-12-03) */
     if (want) { const L = await pg.$$eval('#rf-focus .rf-law', els => els.map(e => e.textContent ?? ''));
       ok('G21 시설별 법 규정·국세청 회신 상자 — 매입세액 줄·국세청 답변대로면 매출세액 환급', L.length >= 1 && L.every(t => /매입세액/.test(t) && /국세청/.test(t)) && L.some(t => /매출세액/.test(t)), `${L.length}/${want}`); } }
-  { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.filter(el => getComputedStyle(el).display === 'none').length);   /* hidden 이 CSS 에 덮여 보이던 것(2026-12-03) — 실제로 안 보이는지 */ const conf = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area).length);
+  { const hid = await pg.$$eval('#rf-focus .rf-area[hidden]', els => els.filter(el => getComputedStyle(el).display === 'none').length);   /* hidden 이 CSS 에 덮여 보이던 것(2026-12-03) — 실제로 안 보이는지 */ const areaRe = (D.govs[0].focus ?? []).filter(g => g.area).map(g => new RegExp(g.match).source); const conf = await pg.evaluate(R => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.filter(f => f.confirmed?.area && !f.sub && R.some(r => new RegExp(r).test(f.name))).length, areaRe);   /* 면적 칸은 면적 묶음(focus area) 시설에만 — 다른 묶음(캠핑장)의 면적 확인 시설은 세지 않음(2026-12-06 달서구) */
     ok('G13b 기관이 면적을 확인한 시설은 면적 칸 숨김·확인값 표시', hid === Math.min(hid, conf) && (conf === 0 || (hid > 0 && await pg.locator('#rf-focus .vbadge.ok').count() > 0)), `${hid}/${conf}`);
     const ob = pg.locator('#rf-focus [data-area-open]').first(); if (await ob.count()) await ob.click(); }
   const box = pg.locator('#rf-focus li > .rf-area:not([hidden])').first();   /* 과세기간별 시설의 '면적도 넣기(선택)' 칸(접힘)은 빼고 */
@@ -56,7 +56,8 @@ if ((D.govs?.[0]?.focus ?? []).length) {
       await Promise.all([pg.waitForLoadState('load'), pb.locator('[data-ps-go]').click()]); await pg.waitForTimeout(2500);
       const ps = await pg.evaluate(id => JSON.parse(localStorage.getItem('vat-org-v1') || '{}').facilities.find(f => f.id === id)?.psplit, fid);
       const lab = await pg.locator(`#rf-focus .rf-period[data-fid="${fid}"]`).evaluate(el => el.parentElement.textContent);
-      ok('G17 과세기간별 공급가액 칸 → 그 기간 값 저장·「1개 기간 입력」 표시', ps?.[k]?.tax === 900 && ps?.[k]?.ex === 100 && /1개 기간 입력/.test(lab), JSON.stringify(ps));
+      const nps = Object.keys(ps ?? {}).length;   /* 예시 설정에 결산서 값(period_values)이 이미 있으면 그만큼 더 — 넣은 기간 수 그대로(2026-12-06 달서구·남구) */
+      ok('G17 과세기간별 공급가액 칸 → 그 기간 값 저장·「N개 기간 입력」 표시', ps?.[k]?.tax === 900 && ps?.[k]?.ex === 100 && new RegExp(`${nps}개 기간 입력`).test(lab), JSON.stringify(ps));
     } }
   /* G18 근거 없는 비율 정리(2026-12-02): 과세기간별 시설은 예시 설정의 수입 이름을 칸 머리에, 면적을 모르는 시설은 '면적 넣기 전 — 청구하지 않음', 위탁 예정 시설은 표시 */
   { const o = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}')); const ft = await pg.evaluate(() => { const d = document.getElementById('rf-focus'); return d ? d.textContent.replace(/\s+/g, ' ') : ''; });

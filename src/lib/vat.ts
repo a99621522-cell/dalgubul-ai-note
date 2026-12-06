@@ -76,10 +76,11 @@ export function vatGovs(): GovProfile[] {
 }
 /** 다른 지자체 감사 지적과 같은 종류의 사업(data/vat/audit_checks.yml — 운영자 2026-12-06 '조세와 관련해 감사지적 받은 사업이 타 지자체에도 있으면 반영될 수 있도록 해').
  *  지자체의 2026 세출 세부사업·세입 사업·나라장터 계약(경정청구 기간) 이름만 맞춘다 — 금액은 싣지 않음. 있다는 것은 점검할 곳이라는 뜻이지 잘못이 있다는 뜻이 아님 */
-export type AuditCheck = { id: string; title: string; what: string; basis: string; cases: { id: string; org: string; date: string; title: string; url?: string }[]; hits: { src: string; name: string }[]; n: number; all?: boolean };
+export type AuditRows = { text: string; sup?: string; no?: string; taxzero?: boolean; mode: 'tax' | 'upper'; route: string; note: string };
+export type AuditCheck = { rows?: AuditRows; id: string; title: string; what: string; basis: string; cases: { id: string; org: string; date: string; title: string; url?: string }[]; hits: { src: string; name: string }[]; n: number; all?: boolean };
 export function vatAuditChecks(key: string): AuditCheck[] {
   const p = 'data/vat/audit_checks.yml'; if (!fs.existsSync(p)) return [];
-  const defs = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { checks?: { id: string; title: string; what: string; basis: string; cases: string[]; all?: boolean; exp?: string; rev?: string; ctr?: string; no?: string }[] }).checks ?? []);
+  const defs = ((yaml.load(fs.readFileSync(p, 'utf-8')) as { checks?: { id: string; title: string; what: string; basis: string; cases: string[]; all?: boolean; exp?: string; rev?: string; ctr?: string; no?: string; rows?: AuditRows }[] }).checks ?? []);
   const cases = new Map(vatCases().map(c => [c.id, c]));
   const names = (rel: string, col: string) => readCsv(rel).map(r => (r[col] ?? '').trim()).filter(Boolean);
   const exp = names(`data/vat/revenue/${key}_2026_exp.csv`, 'detail'); const rev = names(`data/vat/revenue/${key}_2026.csv`, 'item');
@@ -93,8 +94,8 @@ export function vatAuditChecks(key: string): AuditCheck[] {
     const no = d.no ? new RegExp(d.no) : null;
     const scan = (rx: string | undefined, L: string[], src: string) => { if (!rx) return; const r = new RegExp(rx); for (const n of L) if (r.test(n) && !(no && no.test(n)) && !seen.has(n)) { seen.add(n); hits.push({ src, name: n }); } };
     scan(d.exp, exp, '세출예산'); scan(d.rev, rev, '세입예산'); scan(d.ctr, ctr, '나라장터 계약');
-    if (!hits.length && !d.all) continue;
-    out.push({ id: d.id, title: d.title, what: d.what, basis: d.basis, cases: cs, hits: hits.slice(0, 8), n: hits.length, ...(d.all ? { all: true } : {}) });
+    if (!hits.length && !d.all && !d.rows) continue;   /* rows 가 있는 점검은 올린 e호조 지출로 찾으므로 예산 이름이 없어도 둔다(화면은 찾은 것이 있을 때만) */
+    out.push({ ...(d.rows ? { rows: d.rows } : {}), id: d.id, title: d.title, what: d.what, basis: d.basis, cases: cs, hits: hits.slice(0, 8), n: hits.length, ...(d.all ? { all: true } : {}) });
   }
   return out;
 }

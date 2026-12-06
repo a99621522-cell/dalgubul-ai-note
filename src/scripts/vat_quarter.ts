@@ -347,3 +347,36 @@ export function quarterIndex(items: QItem[], org: string, today: string): string
     ...L.map(it => { const [y, h] = it.c.k.split('-').map(Number); const cd = claimDue(y, h); const left = days(cd, today); return `- ${it.label}: 돌려받을 세액 ${fmt(it.c.delta)}원 · 기한 ${cd}${left >= 0 ? ` (D-${left})` : ' (지남)'} → 폴더 ${it.folder}`; }), '',
     `합계 ${fmt(items.reduce((s, x) => s + x.c.delta, 0))}원 · ${items.length}건`, '', '판정은 참고이며 기관의 판단이 아닙니다.'].join('\r\n');
 }
+
+/* ── 반기(과세기간)별 제출 묶음 — 운영자 지시 2026-12-06 '반기별 묶음 추가해'.
+   경정청구서는 신고서(분기)마다 한 장이지만, 예정신고분 경정청구 기한도 확정신고기한부터 5년이라(서면법규과-385)
+   같은 과세기간의 예정·확정 두 장을 한 번에 같이 내도록 폴더로 묶는다. 계산·금액은 분기 묶음과 같다. ── */
+export type HalfGroup = { k: string; label: string; folder: string; items: QItem[]; total: number; cdue: string };
+export function halfGroups(items: QItem[]): HalfGroup[] {
+  const m = new Map<string, QItem[]>(); for (const it of items) { const L = m.get(it.c.k) ?? []; L.push(it); m.set(it.c.k, L); }
+  return [...m].sort((a, b) => a[0].localeCompare(b[0])).map(([k, L]) => { const [y, h] = k.split('-').map(Number);
+    L.sort((a, b) => (/예정/.test(a.c.kind) ? 0 : 1) - (/예정/.test(b.c.kind) ? 0 : 1));
+    return { k, label: `${y}년 제${h}기(${h === 1 ? '1~6월' : '7~12월'})`, folder: `${y}년_제${h}기(${h === 1 ? '1-6월' : '7-12월'})`, items: L, total: L.reduce((s, x) => s + x.c.delta, 0), cdue: claimDue(y, h) }; });
+}
+/** 반기 폴더 맨 위 안내 */
+export function halfReadme(g: HalfGroup, org: string, today: string): string {
+  const left = days(g.cdue, today); const kinds = g.items.map(it => it.c.kind);
+  return [`${g.label} 부가가치세 경정청구 — ${org}`, '',
+    `돌려받을 세액 합계 ${fmt(g.total)}원 · 경정청구 기한 ${g.cdue}${left >= 0 ? ` (D-${left})` : ' (지남)'}`, '',
+    `이 과세기간의 신고서 ${g.items.length}장(${kinds.join('·')})을 고칩니다. 경정청구서는 신고서마다 한 장이므로 아래 폴더마다 경정청구서가 하나씩 들어 있습니다.`,
+    ...g.items.map((it, i) => `  ${i + 1}. ${it.label} — ${fmt(it.c.delta)}원 → 폴더 ${it.folder}`), '',
+    '내는 법',
+    g.items.length > 1 ? '- 두 장을 같은 날 함께 냅니다(홈택스로 한 장씩 차례로, 서면이면 한 봉투에). 예정신고분 경정청구 기한도 확정신고기한부터 5년이라(국세청 서면법규과-385) 기한이 같습니다.' : `- 이 과세기간은 ${kinds[0]}신고분만 고칩니다.`,
+    '- 폴더마다 00 먼저 읽기의 순서대로 냅니다(01 PDF 첫 쪽이 경정청구서).',
+    g.items.length > 1 ? '- 같은 과세기간 안에서 세금계산서가 예정·확정 어느 쪽 신고서에 들어갔는지 어긋나더라도(예: 3월 작성·4월 지급), 두 장을 함께 내면 세무서가 함께 보고 맞출 수 있습니다.' : '',
+    '- 다만 과세기간을 넘는 건(1월·7월 지급인데 작성일자가 앞 과세기간인 세금계산서)은 이 묶음으로 해결되지 않습니다 — 매입세액은 작성일자가 속한 과세기간에만 공제됩니다(부가가치세법 제38조).', '',
+    '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.'].filter(s => s !== '').join('\r\n');
+}
+/** 반기 목록(묶음 맨 위) */
+export function halfIndex(groups: HalfGroup[], org: string, today: string): string {
+  const L = [...groups].sort((a, b) => a.cdue.localeCompare(b.cdue));
+  return [`반기(과세기간)별 경정청구 제출 묶음 — ${org} (${today})`, '',
+    '과세기간(반기)마다 폴더 하나, 그 안에 신고서(분기)마다 폴더가 있습니다. 같은 과세기간의 예정·확정 경정청구서는 같은 날 함께 내세요. 기한이 가까운 과세기간부터 냅니다.', '',
+    ...L.map(g => { const left = days(g.cdue, today); return `- ${g.label}: ${fmt(g.total)}원 · 신고서 ${g.items.length}장(${g.items.map(x => x.c.kind).join('·')}) · 기한 ${g.cdue}${left >= 0 ? ` (D-${left})` : ' (지남)'} → 폴더 ${g.folder}`; }), '',
+    `합계 ${fmt(groups.reduce((s, x) => s + x.total, 0))}원 · 과세기간 ${groups.length}개 · 신고서 ${groups.reduce((s, x) => s + x.items.length, 0)}장`, '', '판정은 참고이며 기관의 판단이 아닙니다.'].join('\r\n');
+}

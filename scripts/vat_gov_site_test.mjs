@@ -93,6 +93,11 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
   const n = await pg.locator('.rf-qc').count();
   ok('G23 분기별 경정청구 서류 — 신고서마다 받기(안내·제출서류 PDF)', has && n >= 1 && names.split(',').length === 2, `${n}줄 · ${names}`);
   ok('G23b 분기마다 경정 내용·근거 법령·판례·국세청 회신 엑셀 한 파일(2026-12-04)', xl.file && xl.sheets === 4 && xl.law, JSON.stringify(xl)); }
+/* G23c 반기(과세기간)별 제출 묶음(2026-12-06): 같은 과세기간의 예정·확정 분기 폴더를 과세기간 폴더로 묶음 */
+{ const has = await pg.locator('#rf-dl-h-all').count() > 0; let r = {};
+  if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 300000 }), pg.click('#rf-dl-h-all')]); const buf = fs.readFileSync(await dl.path()); const s = buf.toString('latin1'); const u = Buffer.from(s, 'latin1').toString('utf8');
+    r = { idx: u.includes('00_반기별_목록.txt'), half: (u.match(/\d{4}년_제[12]기\((?:1-6|7-12)월\)\/00_반기_먼저_읽기\.txt/g) ?? []).length, nest: /\d{4}년_제[12]기\((?:1-6|7-12)월\)\/\d{4}년_[^/]+\/01_경정청구서와_첨부서류/.test(u) }; }
+  ok('G23c 반기별 제출 묶음 — 과세기간 폴더 안에 분기 폴더·반기 안내(2026-12-06)', has && r.idx && r.half >= 1 && r.nest, JSON.stringify(r)); }
 /* G26 분기 카드(docs/prompts/vat_suseong_result_submit.md) — 카드마다 금액·기한·이유·근거·받기, 카드 합 = 합계, 받은 분기는 '받음', 「세무서에 냈음」 → '제출함', 휴대폰 폭 가로 스크롤 없음 */
 { const c = await pg.evaluate(() => { const L = [...document.querySelectorAll('.rf-qc')]; const amt = t => Number((t ?? '').replace(/[^\d]/g, '')) || 0;
     return { n: L.length, full: L.filter(x => x.querySelector('.rf-qc-amt') && x.querySelector('.rf-qc-due') && x.querySelector('.rf-qc-why')?.textContent.trim() && x.querySelector('.rf-qc-law a') && x.querySelector('[id^="rf-dl-q-"]')).length,

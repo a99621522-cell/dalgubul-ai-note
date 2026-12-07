@@ -378,6 +378,9 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 /* 기관에서 받아 올릴 자료 목록(2026-12-04) */
 .rf-need-l { margin: .4rem 0 0; padding-left: 1.4rem; }
 .rf-need-l li { margin: .45rem 0; }
+.rf-aud-top { margin: .4rem 0 .8rem; }
+.rf-aud-top p { margin: 0; }
+.rf-aud-top .link-btn { margin-left: .3rem; white-space: nowrap; }
 .rf-audit-l { margin: .4rem 0 0; padding-left: 1.4rem; }
 .rf-audit-l > li { margin: .6rem 0; }
 .rf-audit-f { margin: .3rem 0 0; font-size: .92em; }

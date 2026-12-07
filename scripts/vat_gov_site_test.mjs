@@ -27,6 +27,9 @@ const rev = await pg.evaluate(async () => (await (await fetch('/vat-revenue.json
 ok('G8 세입예산서가 그 지자체만', rev.every(k => k === gov), rev.join(','));
 /* 지자체 맞춤 '먼저 볼 곳'(govs.yml focus) — 묶음이 있는 지자체만 */
 if ((D.govs?.[0]?.focus ?? []).length) {
+  /* G33 자료 올리기 전에도 감사 지적 점검이 첫 화면에(운영자 2026-12-07 '달성군은 산림조합 자료 잘 보이게 바꿔') — 나라장터 계약 면세 범위 부가세 상한 1천만 원 넘는 지자체만 */
+  { const big = (D.govs?.[0]?.audit ?? []).some(c => (c.ctrp ?? []).filter(q => q.sure === true).reduce((n, q) => n + Math.floor(q.amt / 11), 0) >= 10000000);
+    const t = (await pg.textContent('#rf-aud-top').catch(() => '')) ?? ''; if (big) { await pg.click('#rf-aud-top [data-aud-go]'); await pg.waitForTimeout(400); const opened = await pg.evaluate(() => !!document.getElementById('rf-audit')?.open && [...document.querySelectorAll('.rf-s1-info')].every(d => d.open)); ok('G33 감사 지적 점검 한 줄이 접힌 기관 정보 밖에 — 누르면 펼침', /돌려받을 돈/.test(t) && /최대/.test(t) && /원/.test(t) && opened, `${t.replace(/\s+/g, ' ').slice(0, 90)} · 펼침 ${opened}`); await pg.evaluate(() => document.querySelectorAll('.rf-s1-info, #rf-audit').forEach(d => { d.open = false; })); } else ok('G33 감사 지적 한 줄 없음(계약 면세 범위 작음)', !t, t.slice(0, 60)); }
   ok('G11b 먼저 볼 곳은 처음에 접힘(3차 UX)', await pg.evaluate(() => !document.getElementById('rf-focus')?.open), ''); await pg.evaluate(() => { document.querySelectorAll('.rf-s1-info').forEach(x => { x.open = true; }); const d = document.getElementById('rf-focus'); if (d) d.open = true; });   /* 자료를 올리기 전에는 기관 정보(먼저 볼 곳 포함)가 한 줄로 접혀 있음(2026-12-04) */
   const g = await pg.$$eval('#rf-focus .rf-focus-g', els => els.length);
   ok('G11 먼저 볼 곳 묶음', g >= 2 && await pg.locator('#rf-focus').isVisible(), `${g}묶음`);

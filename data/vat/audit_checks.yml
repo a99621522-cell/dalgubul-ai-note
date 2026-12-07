@@ -4,6 +4,7 @@
 # 읽는 곳: src/lib/vat.ts vatAuditChecks() — 지자체마다 2026 세출예산 세부사업(data/vat/revenue/<키>_2026_exp.csv),
 #   2026 세입예산 사업(data/vat/revenue/<키>_2026.csv), 나라장터 계약(data/vat/contracts/<키>.json, 경정청구 기간)의 이름을
 #   아래 정규식으로 맞춰 같은 종류의 사업 이름만 보인다(금액은 싣지 않음). all: true 는 모든 지자체에 해당하는 점검.
+# 기관이 확인해 준 점검은 govs.yml 그 지자체의 audit_off: { 점검 id: 까닭 } 으로 뺀다(2026-12-07 수성구 산림조합).
 # no: 맞더라도 빼는 이름(정규식). 사례(cases)는 data/vat/cases.yml 의 id — 사실만, 평가 없음. 같은 종류의 사업이 있다는 것은 점검할 곳이라는 뜻이지 잘못이 있다는 뜻이 아니다.
 checks:
   - id: relocation_vat

@@ -64,7 +64,7 @@ export function vatOrgNumbers(): OrgNo[] {
 /** 지자체별 특성(data/vat/govs.yml) + 자료 범위(예시 설정 시설 수·세입예산서 줄 수·나라장터 계약 기간과 건수) */
 /** 지자체 맞춤 '먼저 볼 곳'(govs.yml focus — 2026-11-08 수성구 전용 사이트) */
 export type GovFocus = { key: string; title: string; match: string; why: string; todo?: string; area?: boolean };
-export type GovProfile = { audit?: AuditCheck[]; upload_sent?: boolean; attach_works?: boolean; sreg_checked?: Record<string, string>; upload_note?: string; upload?: { key: string; what: string; how?: string; parts?: { name: string; match: string }[] }[]; docs?: { dept: string; what: string; use: string }[]; news?: { date: string; title: string; items: string[]; todo?: string[] }[]; key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: GovFocus[]; exclude_note?: string; aliases?: Record<string, string[]>; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } };
+export type GovProfile = { audit?: AuditCheck[]; audit_off?: Record<string, string>; upload_sent?: boolean; attach_works?: boolean; sreg_checked?: Record<string, string>; upload_note?: string; upload?: { key: string; what: string; how?: string; parts?: { name: string; match: string }[] }[]; docs?: { dept: string; what: string; use: string }[]; news?: { date: string; title: string; items: string[]; todo?: string[] }[]; key: string; name: string; level: string; status: string; corp: { name: string; bizno?: string; src?: string; note?: string }[]; traits: string[]; focus?: GovFocus[]; exclude_note?: string; aliases?: Record<string, string[]>; preset?: number; revenue?: number; contracts?: { from: string; to: string; n: number } };
 /* 빌드 한 번에 한 번만 계산 — Base.astro 가 페이지마다 부르는데 감사 지적 점검이 지자체 나라장터 계약 파일(대구시 13MB)을 읽어 1만여 쪽 빌드가 몇 시간 걸렸다(2026-12-06) */
 let govsMemo: GovProfile[] | null = null;
 export function vatGovs(): GovProfile[] { if (govsMemo) return govsMemo; govsMemo = vatGovsRaw(); return govsMemo; }
@@ -74,7 +74,7 @@ function vatGovsRaw(): GovProfile[] {
   return lockGov(L).map(g => { const out: GovProfile = { ...g, corp: g.corp ?? [], traits: g.traits ?? [] }; const pr = presets.find(x => x.key === g.key); if (pr) out.preset = pr.facilities.length;
     const rv = `data/vat/revenue/${g.key}_2026.csv`; if (fs.existsSync(rv)) out.revenue = fs.readFileSync(rv, 'utf-8').split('\n').filter(Boolean).length - 1;
     const ct = `data/vat/contracts/${g.key}.json`; if (fs.existsSync(ct)) { try { const j = JSON.parse(fs.readFileSync(ct, 'utf-8')) as { from?: string; to?: string; rows?: unknown[] }; out.contracts = { from: j.from ?? '', to: j.to ?? '', n: j.rows?.length ?? 0 }; } catch { /* */ } }
-    const au = vatAuditChecks(g.key); if (au.length) out.audit = au;
+    const au = vatAuditChecks(g.key).filter(c => !(g.audit_off ?? {})[c.id]); if (au.length) out.audit = au;   /* govs.yml audit_off: { 점검 id: 지운 까닭 } — 기관이 확인해 준 점검은 그 지자체 화면에서 뺀다(2026-12-07 수성구 산림조합) */
     return out; });
 }
 /** 다른 지자체 감사 지적과 같은 종류의 사업(data/vat/audit_checks.yml — 운영자 2026-12-06 '조세와 관련해 감사지적 받은 사업이 타 지자체에도 있으면 반영될 수 있도록 해').

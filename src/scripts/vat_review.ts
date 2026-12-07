@@ -76,6 +76,24 @@ function init(D: Data) {
     const d = iss || d0; const dpay = iss && d0 && d0 !== iss ? d0 : undefined; const p = claimPeriod(d)?.key ?? ''; const kind = g('kind'); const ded = g('deduct');
     return { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}${i}`, src, d, pkey: p, ...(apno ? { apno } : {}), ...(dpay ? { dpay } : {}), sup: g('supplier'), sreg: g('supplier_reg').replace(/\D/g, ''), desc: g('desc') || (kind ? `(${kind})` : ''), amt, tax: /계산서/.test(kind) && !/세금/.test(kind) ? 0 : tax, tsrc: (est ? 'est' : 'col') as 'est' | 'col', ...(kind ? { evk: kind } : {}), ...(g('mok') ? { mok: g('mok') } : {}), preg: g('payee_reg').replace(/\D/g, ''), biz: g('biz'), dept: g('dept'), vat_sep: src === 'card' ? !(/불공제|간이|면세/.test(ded) || !tax) : undefined }; }).filter(r => r.pkey && (r.amt || r.tax || r.sup));
   const supKey = (r: RvRow) => r.sreg || ('n:' + r.sup.replace(/\s|\(주\)|주식회사|㈜/g, ''));
+  /* 홈택스 「전자세금계산서 목록」 줄(세부사업·부서가 없는 '맨 줄')과 e호조 지출 줄이 같은 세금계산서면 홈택스 줄을 뺀다 — 승인번호가 같으면, 아니면 같은 공급자·같은 세액이 작성일자 ±240일 안의 지출(한 장을 2~3번에 나눠 지급한 것은 합으로)과 맞으면.
+     지출 줄은 세부사업으로 시설이 정해지므로 남긴다. 2026-12-07 수성구 실자료: 6월·12월 목록을 올리자 같은 세금계산서가 두 번 들어가(날짜·적요가 달라 rowKey 로는 못 걸러) 청구가 부풀던 것. 올리는 순서와 무관하게 더한 뒤마다 한 번 */
+  const isBare = (r: RvRow) => r.src === 'inv' && !r.biz && !r.dept && !r.manual;
+  function dedupeBare(): number {
+    const full = st.rows.filter(r => !isBare(r)), bare = st.rows.filter(isBare); if (!bare.length || !full.length) return 0;
+    const byA = new Map<string, RvRow>(); const byS = new Map<string, RvRow[]>(); for (const r of full) { if (r.apno) byA.set(r.apno, r); const k = supKey(r); const L = byS.get(k); if (L) L.push(r); else byS.set(k, [r]); }
+    const used = new Set<string>(), drop = new Set<string>(); const day = (d: string) => Date.parse(d) || 0; const W = 240 * 864e5; const t = (r: RvRow) => Math.round(r.tax);
+    const near = (r: RvRow, b: RvRow) => Math.abs(day(r.d) - day(b.d)) <= W || (!!r.dpay && Math.abs(day(r.dpay) - day(b.d)) <= W);
+    for (const b of [...bare].sort((x, y) => y.tax - x.tax)) { if (t(b) <= 0) continue;
+      if (b.apno && byA.has(b.apno)) { drop.add(b.id); continue; }
+      const cand = (byS.get(supKey(b)) ?? []).filter(r => !used.has(r.id) && t(r) > 0 && t(r) <= t(b) && near(r, b)).sort((x, y) => y.tax - x.tax);
+      const one = cand.find(r => t(r) === t(b)); if (one) { used.add(one.id); drop.add(b.id); continue; }
+      if (cand.length > 40) continue; let found: RvRow[] | null = null;
+      outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) { const s2 = t(cand[i]) + t(cand[j]); if (s2 === t(b)) { found = [cand[i], cand[j]]; break outer; } if (s2 < t(b)) for (let k = j + 1; k < cand.length; k++) if (s2 + t(cand[k]) === t(b)) { found = [cand[i], cand[j], cand[k]]; break outer; } }
+      if (found) { for (const r of found) used.add(r.id); drop.add(b.id); } }
+    if (drop.size) st.rows = st.rows.filter(r => !drop.has(r.id)); return drop.size; }
+  /* 지출 자료에는 없고 홈택스 목록에만 있는 세금계산서 가운데 청구에 들어간 것 — 담당자 할 일(vat_refund.ts) */
+  const bareSum = (outs: Map<string, RowOut>) => { let n = 0, tax = 0, claim = 0; for (const r of st.rows) if (isBare(r)) { const o = outs.get(r.id); if (o?.claim) { n++; tax += r.tax; claim += o.claim; } } return n ? { n, tax, claim } : null; };
   const pName = (k: string) => { const [y, h] = k.split('-'); return `${y}년 제${h}기(${h === '1' ? '1~6' : '7~12'}월)`; };
   const pInfo = (k: string) => claimPeriod(`${k.split('-')[0]}-${k.split('-')[1] === '1' ? '03' : '09'}-01`)!;
   const periods = () => [...new Set(st.rows.map(r => r.pkey))].sort();
@@ -118,7 +136,7 @@ function init(D: Data) {
     if (gridA.length < 2) { $('rv-cols')!.innerHTML = '<p class="callout info">받은 매입 목록을 머리글 줄부터(또는 시트 전체를) 붙여넣거나 파일로 놓으세요.</p>'; return; }
     const mapA = guessColumns(gridA[0]); const rows = toRows(gridA, mapA, srcOf());
     $('rv-cols')!.innerHTML = colBox(gridA, mapA) + `<div class="actions"><button type="button" class="btn" id="rv-build">목록에 더하기(${rows.length}행)</button><span class="note">같은 날짜·공급자·금액·품목이 이미 있으면 한 번만 둡니다.</span></div>`;
-    $('rv-build')!.addEventListener('click', () => { const mapA2 = readMap($('rv-colA')!); const add = toRows(gridA, mapA2, srcOf()); const have = new Set(st.rows.map(rowKey)); let n = 0; for (const r of add) { const k = rowKey(r); if (have.has(k)) continue; have.add(k); st.rows.push(r); n++; } save(); $('rv-cols')!.innerHTML = ''; $<HTMLTextAreaElement>('rv-a')!.value = ''; toast(`${n}행을 더했습니다(겹침 ${add.length - n}행 제외)`); build(); });
+    $('rv-build')!.addEventListener('click', () => { const mapA2 = readMap($('rv-colA')!); const add = toRows(gridA, mapA2, srcOf()); const have = new Set(st.rows.map(rowKey)); let n = 0; for (const r of add) { const k = rowKey(r); if (have.has(k)) continue; have.add(k); st.rows.push(r); n++; } dedupeBare(); save(); $('rv-cols')!.innerHTML = ''; $<HTMLTextAreaElement>('rv-a')!.value = ''; toast(`${n}행을 더했습니다(겹침 ${add.length - n}행 제외)`); build(); });
   };
   /** 파일 여러 개를 한꺼번에(세 걸음 ③): 머리글에서 날짜·세액(또는 합계)·공급자 열이 다 잡히면 바로 더하고, 아니면 그 파일만 열 맞추기로 */
   const addFiles = (ts: FileTable[], fails: string[]) => {
@@ -128,6 +146,7 @@ function init(D: Data) {
       if (!ok) { unsure.push(t); lines.push(`<li>${esc(t.name)} — 열을 다 못 찾아 아래에서 맞춥니다</li>`); continue; }
       let n = 0, dup = 0; for (const r of toRows(g, m, card ? 'card' : 'inv')) { const k = rowKey(r); if (have.has(k)) { dup++; continue; } have.add(k); st.rows.push(r); added.push(r.id); n++; }
       lines.push(`<li>${esc(t.name)} — ${n}건 더함${dup ? ` · 겹침 ${dup}건 뺌` : ''}</li>`); }
+    const dd = dedupeBare(); if (dd) lines.push(`<li>홈택스 전자세금계산서 목록 줄 가운데 지출 자료와 같은 세금계산서 ${fmt(dd)}건을 뺐습니다(승인번호, 또는 같은 공급자·세액이 ±8개월 안 — 한 장을 나눠 지급한 것도)</li>`);
     for (const f of fails) lines.push(`<li>${esc(f)} — 읽지 못함</li>`);
     if (added.length) { save(); const ids = new Set(added); toast(`파일 ${ts.length - unsure.length}개에서 ${added.length.toLocaleString('ko-KR')}건을 더했습니다`, { label: '되돌리기', fn: () => { st.rows = st.rows.filter(r => !ids.has(r.id)); save(); build(); } }); build(); }
     $('rv-cols')!.innerHTML = lines.length > 1 || fails.length || unsure.length ? `<ul class="meta-list" id="rv-files">${lines.join('')}</ul>` : '';
@@ -389,7 +408,7 @@ function init(D: Data) {
     $<HTMLInputElement>('rv-bsel-all')?.addEventListener('change', e => document.querySelectorAll<HTMLInputElement>('[data-bsel]').forEach(c => { c.checked = (e.target as HTMLInputElement).checked; }));
     $('rv-bb-apply')?.addEventListener('click', () => { const fid = $<HTMLSelectElement>('rv-bb-fid')!.value; const use = $<HTMLSelectElement>('rv-bb-use')!.value as UseK; const keys = [...document.querySelectorAll<HTMLInputElement>('[data-bsel]:checked')].map(c => c.dataset.bsel!); if (!keys.length) { toast('세부사업을 먼저 선택하세요'); return; } if (!fid) { toast('적용할 시설을 고르세요'); return; } const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); for (const k of keys) m[k] = { fid, use }; save(); build(); toast(`세부사업 ${keys.length}개에 적용했습니다`, { label: '세부사업 일괄 지정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
     $('rv-bb-rest')?.addEventListener('click', () => { const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); const g = new Map<string, RvRow[]>(); for (const r of st.rows) if (r.biz && r.tax > 0) { const a = g.get(r.biz) ?? []; a.push(r); g.set(r.biz, a); } let n = 0; for (const [k, rs] of g) { if (m[k] || (org && (matchMap(org, k, rs[0].dept) || matchFacilityName(org, '', k, k)))) continue; m[k] = { fid: 'exempt', use: 'this' }; n++; } if (!n) { toast('남은 세부사업이 없습니다'); return; } save(); build(); toast(`남은 세부사업 ${n}개를 면세·행정으로 두었습니다`, { label: '남은 사업 면세·행정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
-    emit({ U, total, capTotal, undAll, needDed, per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
+    emit({ U, total, capTotal, undAll, needDed, bare: bareSum(outs), per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
     $('rv-stat')!.textContent = `${st.rows.length}건 · ${ps.length}개 과세기간 · 공급자 ${supList.length}곳 · 저장됨(이 브라우저)`;
     wireInquiry(res);
     document.querySelectorAll<HTMLInputElement>('[data-sales]').forEach(i => { const v = st.sales?.[i.dataset.sales!]; i.value = v ? fmt(v) : ''; i.addEventListener('change', () => { (st.sales ??= {})[i.dataset.sales!] = i.value.trim() === '' ? null : num(i.value); save(); build(); }); });
@@ -752,6 +771,7 @@ function init(D: Data) {
   async function ensureBuilt(): Promise<void> { if (built) return; const el = $('rf-sum'); const msg = document.createElement('p'); msg.className = 'rf-empty rf-busy'; msg.id = 'rf-calc-busy'; msg.textContent = `매입 ${fmt(st.rows.length)}건으로 고친 신고서를 계산하는 중… 잠시만 기다리세요.`; el?.prepend(msg); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); build(); }
   function load(): State | null { try { const s = stored; if (!s) return null; const j = JSON.parse(s) as State; return j && j.v === 1 && Array.isArray(j.rows) ? j : null; } catch { return null; } }
   /* 다시 열 때 — 저장된 결과 화면이 지금 자료와 같으면 계산하지 않고 그것을 보여 준다 */
+  if (dedupeBare()) save();   /* 전에 올려 둔 홈택스 목록과 지출 자료의 겹침 — 새 규칙으로 한 번 */
   void (async () => { let snap: { sig: string; html: string; go2: string; go3: string; stat: string } | null = null;
     /* 옛 규칙으로 나뉜 공사 내역서 저장분은 브라우저에 남긴 원본으로 먼저 다시 나눈다(vat_works.ts worksRefresh) — 지문(worksAll)이 바뀌어 아래에서 다시 계산 */
     try { const rf = await worksRefresh(org, f => readTableFiles(f, WORKS_SHEET, 40)); if (rf.length) { applyWorks(org); toast(`저장돼 있던 공사 내역서 ${rf.length}개(${rf.map(x => x.replace(/\(.*?\)/g, '').trim()).join(' · ')})를 국세청 회신·집행기준 39-80-1 기준으로 공종별로 다시 나눠 계산합니다 — 다시 올리지 않아도 됩니다`); } } catch { /* */ }

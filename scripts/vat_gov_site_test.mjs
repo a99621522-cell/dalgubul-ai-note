@@ -173,6 +173,16 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? 
   const zp = dl ? await dl.path().catch(() => null) : null; const zb = zp ? fs.readFileSync(zp) : null;
   ok('G30 지출 올리기 전 — 나라장터 계약 기준 반환 요청 서류 zip', !!zb && /계약기준/.test(dl.suggestedFilename()) && zb.includes(Buffer.from('01_반환요청_공문')) && zb.includes(Buffer.from('02_반환요청_명세.xlsx')), `단추 ${has} · ${dl ? dl.suggestedFilename() : '받기 없음'}`); }
 /* G28 e호조 지출의 증빙구분·부가세 칸으로 감사 지적(산림조합 대행 산림사업) 가르기 — 세금계산서(부가세 냄)·계산서(면세)·증빙 확인 필요(2026-12-06) */
+/* G34 홈택스 6월·12월 「전자세금계산서 목록」과 e호조 지출의 같은 세금계산서는 한 번만(2026-12-07 수성구 실자료 — 날짜·적요가 달라 겹침으로 안 걸려 청구가 부풀던 것): 승인번호가 같거나, 같은 공급자·세액이 ±240일 안(한 장을 나눠 지급한 2~3건 합도). 올리는 순서가 바뀌어도 같고, 지출 자료에 없는 줄만 남는다 */
+{ const ehC = '순번,상호,사업자번호,지출액,공급가액,부가세,지출결의일자,회계구분,세부사업,통계목,부서명,적요,증빙구분,전자세금계산서일련번호\n1,시험건설,1234567890,55000000,50000000,5000000,2024-07-15,일반회계,시험사업,401-01 시설비,체육진흥과,기성금,전자세금계산서,\n2,시험건설,1234567890,33000000,30000000,3000000,2024-07-20,일반회계,시험사업,401-01 시설비,체육진흥과,기성금 2차,전자세금계산서,\n3,시험통신,2223334444,110000,100000,10000,2024-06-28,일반회계,시험사업,201-01 사무관리비,체육진흥과,전화료,전자세금계산서,20240620-41000000-00000001\n';
+  const hxC = '작성일자,승인번호,발급일자,전송일자,공급자사업자등록번호,상호,공급가액,세액,합계금액\n2024-06-30,20240630-41000000-11111111,2024-07-05,2024-07-06,123-45-67890,시험건설,80000000,8000000,88000000\n2024-06-20,20240620-41000000-00000001,2024-06-21,2024-06-22,222-33-34444,시험통신,100000,10000,110000\n2024-06-10,20240610-41000000-22222222,2024-06-11,2024-06-12,555-66-67777,시험설비,2000000,200000,2200000\n';
+  const run = async (order) => { await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500);
+    const F = { eh: { name: 'ehojo_g34.csv', mimeType: 'text/csv', buffer: Buffer.from(ehC) }, hx: { name: '2024년 6월 매입전자세금계산서목록_g34.csv', mimeType: 'text/csv', buffer: Buffer.from(hxC) } };
+    for (const k of order) { await pg.setInputFiles('#rf-all-file', [F[k]]); await pg.waitForTimeout(4000); }
+    return pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('vat-review-v1') || '{}'); const R = s.rows || []; return { n: R.length, bare: R.filter(r => !r.biz).map(r => r.sup) }; }); };
+  const a = await run(['eh', 'hx']), b = await run(['hx', 'eh']);
+  ok('G34 홈택스 목록 ↔ e호조 같은 세금계산서 한 번만(승인번호·공급자+세액 ±240일·나눠 지급 합) — 순서 무관, 지출 자료에 없는 줄만 남음', a.n === 4 && b.n === 4 && a.bare.join() === '시험설비' && b.bare.join() === '시험설비', JSON.stringify({ a, b }));
+  await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');
   await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_audit.csv', mimeType: 'text/csv', buffer: fs.readFileSync(AF) }]); await pg.waitForTimeout(6000);
   const t = await pg.evaluate(() => { const d = document.querySelector('#rf-audit'); if (d) d.open = true; return (d?.textContent ?? '').replace(/\s+/g, ' '); });

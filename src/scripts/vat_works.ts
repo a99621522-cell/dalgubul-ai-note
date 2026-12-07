@@ -27,11 +27,11 @@ export async function worksFilesAll(): Promise<Record<string, { name: string; da
 export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'civil' | 'ovh' | 'skip';
 /** disc — 공사 종류(건축·토목·기계·조경·전기·통신·소방): 시트 이름이나 위 묶음 줄('02. 토목공사')에서 */
 export type WLine = { label: string; cls: WCls; amt: number; disc?: string };
-/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
+/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
 export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[] };
-export const WORKS_V = 3;
+export const WORKS_V = 4;
 /** 건물 건립공사인데 옛 규칙(토목 줄 전부 제외 또는 소제목 없이 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(저장분에는 토공사 소제목이 없어 다시 못 가름) */
-export const worksStale = (f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && isBuilding(f) && (w.v ?? 1) < WORKS_V;
+export const worksStale = (_f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && (w.v ?? 1) < WORKS_V;   /* v 4 부터 조성공사(건물 아님)도 — 조경석쌓기·설비 이설 기준이 바뀜(2026-12-07) */
 export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료 구역·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '불공제로 둠(옹벽·석축 — 부지를 조성·보전하는 것은 토지 관련(심사부가2013-0213), 성토·절토면을 지키는 철근콘크리트 옹벽을 구축물로 보아 공제한 심사례(심사부가2010-0206)도 있어 판단)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
 const KEY = 'vat-works-v1';
 
@@ -41,18 +41,22 @@ export const worksDel = (fac: string) => { const m = worksAll(); delete m[fac]; 
 
 /* 공사 종류 이름(·분류 칸 글자)으로 나누기 — 「보내 주실 자료」 기입표는 분류 칸을 먼저 본다 */
 /** 이름만으로는 무엇의 것인지 모르는 줄 — readWorks 가 바로 위 묶음 이름을 앞에 붙임 */
+/** '정압기 설치 및 철거'·'배관 설치및철거'처럼 설치와 철거가 한 줄 = 설비 이설·교체(건물·구조물 철거가 아님) */
+const EQUIP_MOVE = /^(?!.*(건물|건축물|구조물|시설물|포장|기존)).*설치(및|,|·|와|과)?철거/;
 const GENERIC = /^(운반|운반비|기타|기타공사|부대공|부대공사|자재대|도급자재대|사급자재|자재|하차비|상차비|골재|레미콘|이형철근|철근|잡자재|잡비|공통|소운반|기타자재|자재운반|운반및하차)$/;
-export function wcls(label: string, hint = ''): WCls {
+export function wcls(label: string, hint = '', disc = ''): WCls {
   const h = hint.replace(/\s+/g, ''), l = label.replace(/\s+/g, '');
   if (/부가가치세|^합계|합계\(|총계|소계|^계$|도급액|총공사비|관급|차대비/.test(l)) return 'skip';   /* 관급자재(도급자·관급자 관급)는 구가 따로 산 자재라 본공사 세금계산서에 없다 — 그 자재 세금계산서는 품목 이름으로 따로 판정 */
   if (h) { if (/^공제/.test(h)) return 'tax'; if (/불공제\(토지/.test(h)) return 'land'; if (/^불공제/.test(h)) return 'free'; if (/판단|옹벽/.test(h)) return 'wall'; if (/직접공사비비율|간접/.test(h)) return 'ovh'; if (/면적비율|건물용도/.test(h)) return 'common'; if (/^—|^-$/.test(h)) return 'skip'; }
   if (/간접|일반관리비|이윤|보험료|안전관리비|산업안전|환경보전|환경관리비|환경개선|품질시험|품질관리|재해예방|스마트안전|안전시설|안전점검|하도급|보증수수료|퇴직공제|건강|연금|노인장기|공사손해/.test(l)) return 'ovh';
   if (/축중계|세륜|세차|가설울타리|가설휀스|가설방음|현장사무/.test(l)) return 'common';   /* 공사용 가설 — '해체'·'철거' 낱말이 있어도 철거 공종이 아님 */
+  if (EQUIP_MOVE.test(l)) return 'common';   /* 설비(정압기·배관·장비) 설치 및 철거 = 설비 이설·교체 — 건물 설비 원가, 토지 철거 아님(2026-12-07 행복드림 기계 시트 '정압기설치및철거공사') */
+  if (disc && disc !== '토목' && /폐기물|상차|부산물/.test(l) && !/철거|해체|깨기|임목|벌목/.test(l)) return 'common';   /* 건축·기계·조경 시트의 공사 부산물 처리 — 건물 공사에서 나온 것(철거 폐기물이 아님) */
   if (/토공|흙깎|흙깍|흙쌓|절토|성토|부지정지|부지조성|벌목|벌개|임목|표토|사토|순성토|형질|정지공/.test(l) && !/옹벽|흙막이/.test(l)) return 'land';
   /* 조성공사의 기존 구조물·포장 철거(깨기·폐기물 상차·처리) = 토지 자본적 지출(시행령 제80조 제2호, 재소비-208) — 2026-12-07 두산·진밭골 실물 대조 */
   if (/철거|깨기|헐기|폐기물|상차|부산물|(건물|건축물|구조물|시설물)해체|해체공사/.test(l)) return 'land';
   /* 옹벽·석축과 그 자재(PC패널식 옹벽·구조물(옹벽)자재), 건물 없는 조성공사의 흙막이 가시설(절토부·성토부를 지키는 가시설) = 부지 조성 판단(wall) */
-  if (/옹벽|보강토|성곽|석축|사면|법면|PC패널|패널식|흙막이|가시설/i.test(l)) return 'wall';
+  if (/옹벽|보강토|성곽|석축|사면|법면|PC패널|패널식|흙막이|가시설|조경석쌓|돌쌓기|자연석쌓/i.test(l)) return 'wall';   /* 조경석·자연석 쌓기는 경사지 흙을 받치는 석축 성격(판단) — 2026-12-07 진밭골 */
   if (/진입도로|도로|주차|아스콘|아스팔트|잔디블|점토블|보도|도막|탄성|우레탄|마사토|투수|농구|족구|놀이|경계석|차선|카스토퍼/.test(l)) return 'free';   /* 식재·조경은 부지 전체 공용이라 면적 비율(토지 가치를 높이지 않는 조경 공제 — 심사부가99-0991) */
   if (/인조잔디|클레이|휀스|펜스|울타리|골대|네트|운동시설|스포츠조명|팀벤치|선수/.test(l)) return 'tax';
   return 'common';
@@ -67,7 +71,8 @@ export function wclsCivil(label: string): WCls {
   /* ① 건물 공사 — 지하층 터파기·흙막이·영구배수·계측·잔토 운반(사실판단: 터파기에서 나온 흙) */
   if (/터파기|굴착|지하|흙막이|버팀|띠장|엄지|H-?PILE|PILE|말뚝|C\.?I\.?P|S\.?G\.?R|ANCHOR|앵커|그라우팅|가시설|영구배수|차수|계측|사토운반|흙운반|잔토|되메우기|되메움|기초/i.test(l)) return 'common';
   /* ④ 기존 건축물·구조물 철거 — 토지의 자본적 지출(시행령 제80조 제2호, 재소비-208) */
-  if (/축중계|세륜|세차|가설울타리|가설방음|현장사무|가설/.test(l)) return 'common';   /* 공사용 가설(사토 반출 축중계·세륜) — 철거·해체 낱말이 있어도 건물 공사 */
+  if (/축중계|세륜|세차|가설울타리|가설방음|현장사무|가설/.test(l)) return 'common';
+  if (EQUIP_MOVE.test(l)) return 'common';   /* 설비 설치 및 철거(이설) — 건물 설비 */   /* 공사용 가설(사토 반출 축중계·세륜) — 철거·해체 낱말이 있어도 건물 공사 */
   if (/철거|깨기|헐기|폐기물|상차|부산물|(건물|건축물|구조물|시설물)해체|해체공사/.test(l)) return 'land';
   /* ③ 토지 조성 — 시행령 제80조 제1·3호(부가-437) */
   if (/흙깎|흙깍|흙쌓|절토|성토|순성토|부지정지|부지조성|정지공|대지조성|단지조성|택지|형질|벌개|벌목|임목|표토|측량|지적|시추|지반조사|^토공사?$|^토공$/.test(l)) return 'land';
@@ -106,7 +111,7 @@ export function readWorks(rows: string[][], min = 3): WLine[] | null {
   /* 관급자재 묶음(도급자관급자재대·관급자관급자재대) 아래 줄은 모두 뺀다 — 같은 내역서가 요약과 세부를 두 번 싣는 것(행복드림센터)은 같은 줄을 한 번만 */
   const out: WLine[] = []; const seen = new Set<string>(); let kanLvl = -1;
   for (let i = 0; i < cand.length; i++) { const c = cand[i]; if (kanLvl >= 0 && c.lvl > kanLvl) continue; kanLvl = /관급/.test(c.label) ? c.lvl : -1; if (kanLvl >= 0) continue;
-    const sk = `${key(c)}|${c.amt}`; if (seen.has(sk)) continue; seen.add(sk); if (isLeaf(i) && c.amt > 0 && !parents.has(key(c))) out.push({ label: c.label, cls: wcls(c.label), amt: c.amt, disc: c.disc }); }
+    const sk = `${key(c)}|${c.amt}`; if (seen.has(sk)) continue; seen.add(sk); if (isLeaf(i) && c.amt > 0 && !parents.has(key(c))) out.push({ label: c.label, cls: wcls(c.label, '', c.disc), amt: c.amt, disc: c.disc }); }
   return out.filter(l => l.cls !== 'skip').length >= min ? out : null;
 }
 

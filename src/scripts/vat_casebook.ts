@@ -158,7 +158,7 @@ export type QCase = { d: FiledDoc; k: string; pre: boolean; name: string; rows: 
 export function caseQuarters(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Map<string, QCase> {
   const out = new Map<string, QCase>(); const { cases, facsOf } = buildCases(D, o, pick);
   for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue;
-    out.set(`${c.k}|${c.pre ? 0 : 1}`, { d: c.d, k: c.k, pre: c.pre, name: c.name, rows: c.rows.filter(r => r.claim > 0), facs: facsOf(c).map(f => ({ fac: f.fac, type: f.type, share: f.share, n: f.n, tax: f.tax, claim: f.claim, label: f.label })), due: c.due, cdue: c.cdue, left: c.left, mode: c.mode, listTax: c.listTax, split: splitGain(c.d, c.gain, c.gainAmt, c) }); }
+    out.set(`${c.k}|${c.pre ? 0 : 1}`, { d: c.d, k: c.k, pre: c.pre, name: c.name, rows: c.rows.filter(r => r.claim !== 0) /* 음수 줄(수정세금계산서)도 — gain 은 음수를 뺀 값이라 04 밑자료·06 근거 합이 청구 금액과 같아야 함(2026-12-07 실자료 대조에서 한 분기의 04 밑자료가 청구 금액보다 컸던 까닭) */, facs: facsOf(c).map(f => ({ fac: f.fac, type: f.type, share: f.share, n: f.n, tax: f.tax, claim: f.claim, label: f.label })), due: c.due, cdue: c.cdue, left: c.left, mode: c.mode, listTax: c.listTax, split: splitGain(c.d, c.gain, c.gainAmt, c) }); }
   return out;
 }
 

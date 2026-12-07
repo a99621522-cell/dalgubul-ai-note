@@ -183,6 +183,12 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? 
   const a = await run(['eh', 'hx']), b = await run(['hx', 'eh']);
   ok('G34 홈택스 목록 ↔ e호조 같은 세금계산서 한 번만(승인번호·공급자+세액 ±240일·나눠 지급 합) — 순서 무관, 지출 자료에 없는 줄만 남음', a.n === 4 && b.n === 4 && a.bare.join() === '시험설비' && b.bare.join() === '시험설비', JSON.stringify({ a, b }));
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
+/* G35 e호조 전체 지출 텍스트에 섞인 구매카드 줄(증빙구분 '지방자치단체구매카드')은 줄마다 카드 매입(src card, 부가세 따로 적힘)으로 — 세금계산서 (10)칸이 아니라 신용카드 (14)칸(2026-12-07 수성구 전체기간 텍스트) */
+{ const C = '순번,상호,사업자번호,지출액,공급가액,부가세,지출결의일자,회계구분,세부사업,통계목,부서명,적요,증빙구분,전자세금계산서일련번호\n1,시험마트,3334445555,110000,100000,10000,2024-05-10,일반회계,시험사업,201-01 사무관리비,체육진흥과,소모품,지방자치단체구매카드,\n2,시험건설,1234567890,55000000,50000000,5000000,2024-07-15,일반회계,시험사업,401-01 시설비,체육진흥과,기성금,전자세금계산서,\n';
+  await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_g35.csv', mimeType: 'text/csv', buffer: Buffer.from(C) }]); await pg.waitForTimeout(4000);
+  const g = await pg.evaluate(() => { const R = (JSON.parse(localStorage.getItem('vat-review-v1') || '{}').rows || []); return R.map(r => `${r.sup}:${r.src}:${r.vat_sep}`).sort(); });
+  ok('G35 e호조 텍스트의 구매카드 줄은 줄마다 카드 매입(src card·vat_sep), 세금계산서 줄은 inv', g.join('|') === '시험건설:inv:undefined|시험마트:card:true', JSON.stringify(g));
+  await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');
   await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_audit.csv', mimeType: 'text/csv', buffer: fs.readFileSync(AF) }]); await pg.waitForTimeout(6000);
   const t = await pg.evaluate(() => { const d = document.querySelector('#rf-audit'); if (d) d.open = true; return (d?.textContent ?? '').replace(/\s+/g, ' '); });

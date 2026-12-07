@@ -242,7 +242,7 @@ export function periodShare(f: OrgFacility, pkey: string): number | null | undef
   const v = f.psplit?.[pkey]; if (!v || !(v.tax + v.ex > 0)) return null;
   return Math.round(v.tax / (v.tax + v.ex) * 10000) / 10000;
 }
-export function claimPeriod(d: string, today = new Date()) { const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)); if (!y || !m) return null; const half = m <= 6 ? 1 : 2; const due = half === 1 ? new Date(y, 6, 25) : new Date(y + 1, 0, 25); const claim = new Date(due.getFullYear() + 5, due.getMonth(), due.getDate()); const t = new Date(today.getFullYear(), today.getMonth(), today.getDate()); return { key: `${y}-${half}`, name: `${y}년 제${half}기(${half === 1 ? '1~6' : '7~12'}월)`, due: ymd(due), claim: ymd(claim), days: Math.round((claim.getTime() - t.getTime()) / 86400000) }; }
+export function claimPeriod(d: string, today = new Date()) { const y = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)); if (!y || !m || y < 1990 || y > 2099 || m > 12) return null; const half = m <= 6 ? 1 : 2; const due = half === 1 ? new Date(y, 6, 25) : new Date(y + 1, 0, 25); const claim = new Date(due.getFullYear() + 5, due.getMonth(), due.getDate()); const t = new Date(today.getFullYear(), today.getMonth(), today.getDate()); return { key: `${y}-${half}`, name: `${y}년 제${half}기(${half === 1 ? '1~6' : '7~12'}월)`, due: ymd(due), claim: ymd(claim), days: Math.round((claim.getTime() - t.getTime()) / 86400000) }; }
 export const STATUS_WORD: Record<string, string> = { agency: '군 대행 — 군 명의 사업(지출은 군 등록번호 세금계산서, 공단 수입은 대행수수료)', taxable: '과세 — 부가세를 신고하는 시설', exempt: '면세 — 매출세액도 매입세액 공제도 없음', check: '확인 필요 — 시설의 운영 방식(계속·반복 대관인지 등)에 따라 과세·면세가 갈림', own: '수탁기관 자기 사업 — 우리 신고 아님' };
 
 /** 시설 담당의 현장 질문 답 → 판정 입력. 조문은 judge 가 붙인다. */
@@ -352,7 +352,7 @@ export function parseTable(text: string): string[][] {
   return rows;
 }
 /** 날짜 칸 → 'YYYY-MM-DD'. 2026-10-01·2026.10.01·20261001·'20261001.0' 과 엑셀 날짜 일련번호(46023 = 2026-01-02, xls 원값)도 읽는다. 못 읽으면 '' */
-export function parseDateCell(v: string): string { const s = (v ?? '').trim(); const m = s.match(/(\d{4})[.\-/]?(\d{2})[.\-/]?(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`; const n = s.match(/^(\d{5})(?:\.0+)?$/); if (n) { const d = new Date(Date.UTC(1899, 11, 30) + Number(n[1]) * 86400000); return d.toISOString().slice(0, 10); } return ''; }
+export function parseDateCell(v: string): string { const s = (v ?? '').trim(); const m = s.match(/(\d{4})[.\-/]?(\d{2})[.\-/]?(\d{2})/); if (m) return +m[1] >= 1990 && +m[1] <= 2099 && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 ? `${m[1]}-${m[2]}-${m[3]}` : '';   /* '00015433'(지급명령번호 같은 번호)이 0001-54-33 으로 읽혀 과세기간 '1-2'가 생기고 화면이 멈추던 것(2026-12-07 수성구 e호조 텍스트 — 칸이 하나 밀린 줄) */ const n = s.match(/^(\d{5})(?:\.0+)?$/); if (n) { const d = new Date(Date.UTC(1899, 11, 30) + Number(n[1]) * 86400000); return d.toISOString().slice(0, 10); } return ''; }
 /** 머리글 낱말로 열 짐작(홈택스 전자세금계산서 목록·카드사 이용내역·엑셀 장부 공통) */
 /** 머리글 낱말로 열 짐작(홈택스 전자세금계산서 목록·사업용신용카드 매입내역·카드사 이용내역·엑셀 장부 공통). `pri` 가 있으면 그 낱말이 든 열을 먼저 찾고, 없을 때 `re` 로 찾는다 — 홈택스 매입 목록은 '비고'(19열)가 '품목명'(22열)보다 앞이라 품목이 비고로 잡히던 것(2026-11-03 실제 홈택스 엑셀 배치로 시험) */
 export const COL_GUESS: { key: string; name: string; re: RegExp; pri?: RegExp }[] = [

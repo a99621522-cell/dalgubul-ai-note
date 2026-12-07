@@ -189,8 +189,17 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? 
   const g = await pg.evaluate(() => { const R = (JSON.parse(localStorage.getItem('vat-review-v1') || '{}').rows || []); return R.map(r => `${r.sup}:${r.src}:${r.vat_sep}`).sort(); });
   ok('G35 e호조 텍스트의 구매카드 줄은 줄마다 카드 매입(src card·vat_sep), 세금계산서 줄은 inv', g.join('|') === '시험건설:inv:undefined|시험마트:card:true', JSON.stringify(g));
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
-if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');
-  await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_audit.csv', mimeType: 'text/csv', buffer: fs.readFileSync(AF) }]); await pg.waitForTimeout(6000);
+/* G36 e호조 텍스트의 밀린 줄('10:법인 사업자' 칸이 끼어 사업자번호부터 오른쪽으로 하나 밀림 — 날짜 칸에 번호)과 날짜 아닌 날짜 칸 — 칸을 빼고 읽고, 날짜를 못 읽은 줄은 빼며 화면이 멈추지 않는다(2026-12-07 수성구 전체기간 텍스트 — 과세기간 '1-2'로 .due 오류) */
+{ const C = '순번\t상호\t대표자명\t사업자번호\t지출액\t공급가액\t부가세\t공제금액\t원인행위번호\t등록일자\t지출결의일자\t지급명령일자\t지급명령번호\t지급명령승인\t회계구분\t세부사업\t부서명\t적요\t증빙구분\t전자세금계산서일련번호\n1\t시험상품권\t홍길동\t10:법인 사업자\t5028107740\t"290,000"\t"290,000"\t\t\t00014180\t2021-10-27\t2021-10-27\t2021-10-27\t00013471\t지급명령-이체결재\t일반회계\t시험사업\t총무과\t상품권 구입\t일반\n2\t시험건설\t김공사\t1234567890\t55000000\t50000000\t5000000\t\t00000001\t2024-07-15\t2024-07-15\t2024-07-15\t00000002\t지급명령-이체결재\t일반회계\t시험사업\t체육진흥과\t기성금\t전자세금계산서\t\n3\t시험통신\t이통신\t2223334444\t110000\t100000\t10000\t\t00000003\t00015433\t00015433\t00015433\t00000004\t지급명령-이체결재\t일반회계\t시험사업\t체육진흥과\t전화료\t전자세금계산서\t\n';
+  await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); const e36 = []; const h36 = e => e36.push(String(e).slice(0, 120)); pg.on('pageerror', h36);
+  await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_g36.txt', mimeType: 'text/plain', buffer: Buffer.from(C) }]); await pg.waitForTimeout(5000); pg.off('pageerror', h36);
+  const g = await pg.evaluate(() => (JSON.parse(localStorage.getItem('vat-review-v1') || '{}').rows || []).map(r => `${r.sup}:${r.sreg}:${r.d}:${r.tax}`).sort());
+  ok('G36 e호조 텍스트의 밀린 줄 바로 읽기(사업자번호·날짜·세액)·날짜 아닌 줄 빼기·오류 없음', g.join('|') === '시험건설:1234567890:2024-07-15:5000000|시험상품권:5028107740:2021-10-27:0' && e36.length === 0, JSON.stringify({ g, e36 }));
+  await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
+/* e호조 감사 지적 시험 자료는 산림조합·보조사업 점검 어느 쪽이 있어도 올린다(2026-12-07 수성구 산림조합 점검을 audit_off 로 끈 뒤 G31 이 자료 없이 돌아 실패하던 것) */
+if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' || c.id === 'subsidy_refund')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');
+  await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_audit.csv', mimeType: 'text/csv', buffer: fs.readFileSync(AF) }]); await pg.waitForTimeout(6000); }
+if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest')) {
   const t = await pg.evaluate(() => { const d = document.querySelector('#rf-audit'); if (d) d.open = true; return (d?.textContent ?? '').replace(/\s+/g, ' '); });
   ok('G28 e호조 증빙구분으로 산림조합 부가세 가르기(냄·면세·확인)', /부가세를 낸 근거.{0,40}1건/.test(t) && /부가세 1,000,000원/.test(t) && /계산서\(면세\)로 받은 지급 — 1건/.test(t) && /증빙을 확인할 지급 — 1건/.test(t) && /받은 곳에서 돌려받을 부가세 1,000,000원/.test(await pg.locator('#rf-sum-aud').textContent().catch(() => '') ?? ''), t.slice(t.indexOf('산림조합'), t.indexOf('산림조합') + 400));
   /* G29 공급자에게 반환 요청 서류(공문 Word·명세 엑셀·근거) zip — 2026-12-06 */

@@ -262,7 +262,7 @@ function qAttach(it: QItem, has: { nd: boolean; list: boolean; added: boolean; x
     ...(/시설/.test(corrReason(it.c)) ? ['그 시설의 과세 근거(조례 요금표·사용료 세입 내역·과세 매출 신고 내역)'] : []), '그 시설 공사·용역의 계약서·준공(기성)검사조서(세무서가 시설 귀속을 물을 때)',
     /* 이 분기에 합계표 보완 줄(원도급사 세금계산서 가운데 올린 지출에 없는 몫 — 하도급 직불)이 있으면 그 까닭을 댈 서류(운영자 2026-12-07 '증빙은 어떻게 해?' → '그렇게 해') */
     ...((it.q?.rows ?? []).some(r => r.claim > 0 && /^매입처별 세금계산서합계표/.test(r.desc ?? '')) ? ['하도급 직불 서류 — 원도급 계약서, 하도급대금 직접지급 합의서·통보서, 기성·준공검사조서, 하수급인 지급 내역의 합이 원도급 기성과 맞는 대조표(원도급사 세금계산서 금액이 그 업체에 지급한 돈보다 큰 까닭을 물을 때 — 계약 부서 보관)'] : [])];
-  return { list, later, form: `결정(경정)청구 사유 증명자료 — ${list.map(x => x.replace(/\(이 파일 (\d\d)[^)]*\)/, '($1)').replace(/ — 공종별 집계·분류표와 원본 엑셀 \d+개\(이 폴더 [^)]*\)/, '(공종 분류표·원본)')).join(', ')}` };
+  return { list, later, form: `결정(경정)청구 사유 증명자료 — ${list.map(x => x.replace(/\(이 파일 (\d\d[a-z]?)[^)]*\)/, '($1)') /* 04b 도 그대로(2026-12-07 재검토 — 수령명세서가 (04)로 적히던 것) */.replace(/ — 공종별 집계·분류표와 원본 엑셀 \d+개\(이 폴더 [^)]*\)/, '(공종 분류표·원본)')).join(', ')}` };
 }
 
 /* ── 00 제출 안내 ── */
@@ -320,7 +320,7 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
     새 판정 없음 — 시설 유형·과세 몫·공종 분류는 화면 계산에 쓴 값 그대로. 판정은 참고이며 기관의 판단이 아니다 */
 export type EvidCtx = { D: Data; org: Org | null; laws: { fetched?: string; arts: Record<string, string> } | null; works: Record<string, Works> ; workFiles?: Record<string, { name: string; data: Uint8Array }>; ctr?: CtrCtx | null };
 const LAWFULL: Record<string, string> = { act: '부가가치세법', decree: '부가가치세법 시행령', rule: '부가가치세법 시행규칙', basic: '국세기본법', special: '조세특례제한법', special_decree: '조세특례제한법 시행령', waste: '폐기물관리법' };
-const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토·형질변경)·기존 건축물 철거 — 공제 안 함(시행령 제80조 제1~3호, 재소비-208)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽 — 구축물 확인 전 넣지 않음', civil: '옛 규칙(2026-12-07 아침 판)으로 뺀 토목공사 — 내역서를 다시 올리면 공종별(지하 터파기·흙막이·구축물 공제 몫 / 부지 정지·철거 토지 관련)로 다시 나눔', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
+const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토·형질변경)·기존 건축물 철거 — 공제 안 함(시행령 제80조 제1~3호, 재소비-208)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽·석축 — 토지와 구분되는 구축물인지 확인 전이라 공제 몫에 넣지 않음(시행령 제80조)', civil: '건물 건립의 토목공사 — 토지 관련으로 보아 공제 몫에 넣지 않음(내역서를 다시 올리면 공종별로 다시 나눔)', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
 const SHARED_RULINGS = ['sc-2017du55329', 'tt-2014seo3012', 'nts-2017-1499', 'guide-40-81-6'];
 const CRLF = (s: string) => s.replace(/\r?\n/g, '\r\n');
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
@@ -342,7 +342,7 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     const w = ev.works[f.fac] ?? Object.entries(ev.works).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1];
     if (w || pf?.works) works = true;
     if (w) { L.push(`  공사 내역서로 공종을 나눔: 토지 조성·옹벽·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
-      evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).map(([k, v]) => [k, Math.round(v), WCLS[k] ?? '']), [], ['공종', '분류', '금액(원)'], ...w.lines.map(l => [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt)])])); }
+      evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).filter(([, v]) => Math.round(v) !== 0).map(([k, v]) => [k, Math.round(v), WCLS[k] ?? '']) /* 0원 분류는 적지 않음 — 세무서에 내는 표(2026-12-07 재검토) */, [], ['공종', '분류', '금액(원)'], ...w.lines.map(l => [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt)])])); }
     const note = pf?.note ?? of?.note; if (note) L.push(`  조사 메모: ${note}`);
     const lw = pf?.law ?? parent?.law; for (const x of lw?.items ?? []) L.push(`  [${x.t}] ${x.b}`); for (const r of lw?.rulings ?? []) if (!rul.includes(r)) rul.push(r);
     facs.push({ fac: f.fac, n: f.n, claim: f.claim, type: ft?.name ?? '', status: ft ? (ft.status === 'taxable' ? '과세' : ft.status === 'exempt' ? '면세' : '확인') : '', cond: ft?.cond ?? '', share: typeof sh === 'number' && sh > 0 && sh < 1 ? `${(sh * 100).toFixed(1)}% — 과세 면적(공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)` : '전액',

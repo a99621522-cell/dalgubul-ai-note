@@ -249,6 +249,7 @@ function init(D: Data) {
   /* 나라장터 계약 업체 등록번호 → 시설(세 걸음 ③, vat_contracts.ts) — 받아지면 다시 그린다 */
   let ctx: CtrCtx | null = null; void contractsCtx(D, org).then(c => { ctx = c; if (c && built) build(); });   /* 저장된 결과를 보여 주는 중이면 다시 계산하지 않는다 */
   const AREA_COST = /청소|미화|경비|시설관리|건물관리|위탁관리|승강기|엘리베이터|소방 ?(시설|점검)|정화조|방역|저수조|냉난방기 ?(점검|세척)/;
+  const ENT_MOK = /업무추진비|특정업무경비|외빈초청여비/, ENT_DESC = /간담회|접대|기념품|선물|화환|경조/;
   const KIND: Record<string, string> = { utility: 'general', service: 'general', repair: 'building', equip: 'equip', car_pass: 'car', car_other: 'general', guest: 'entertain', staff: 'welfare', payroll_tax: 'payroll', insurance: 'insurance', land: 'land', water: 'exempt_goods', other: 'general' };
   /* 매핑표 → 시설 이름 → 계약 업체 번호(품목이 그 업체 계약 이름과 맞을 때만 — supplierFits) 순 */
   const auto = (r: RvRow): SupSet | undefined => { if (!org) return undefined; if (/민방위/.test(`${r.desc} ${r.biz}`)) return undefined;   /* 민방위 비상급수시설 등은 시설 안에 있어도 고유사무 — 시설 이름으로 붙이지 않는다(2026-11-24 수성구청 실물) */ const m = matchMap(org, r.biz || r.desc, r.dept); if (m) return { fid: m.fid, use: m.use === 'multi' || m.use === 'admin' ? m.use : 'this' }; const f = matchFacilityName(org, r.sup, r.desc, r.biz); if (f) return { fid: f.id, use: 'this' }; if (r.biz) return undefined;   /* 세부사업이 있는 지출(e호조)은 사업 이름·적요로만 — 업체 번호로 붙이면 같은 업체의 다른 사업(하천·교통시설물)이 시설로 들어갔다(2026-11-24 수성구 e호조 실물) */ const c = r.sreg ? ctx?.biz.get(r.sreg) : undefined; if (c && supplierFits(`${r.desc} ${r.biz}`, c.nms)) return { ...c.a, via: 'ctr' }; return undefined; };
@@ -263,6 +264,8 @@ function init(D: Data) {
     if (regD() && r.preg && r.preg !== regD() && ownRegs.has(r.preg)) return { v: 'no', rate: 0, label: `우리 기관의 다른 사업장 번호(${r.preg}) — 그 번호로 따로 계산`, claim: 0, cat: 'other', basis: [{ law: 'act', art: '제6조' }], why: [`이 세금계산서는 우리 기관의 다른 사업장 등록번호(${r.preg})로 받았습니다. 사업장마다 따로 신고하므로(부가가치세법 제6조) 위 '사업자등록번호' 칸을 그 번호로 바꿔 그 사업장 신고서와 함께 계산합니다 — 이 번호의 청구에는 넣지 않습니다.`] };
     if (regD() && r.preg && r.preg !== regD()) return { v: 'no', rate: 0, label: '다른 명의 — 수정세금계산서', claim: 0, cat: 'other', basis: [{ law: 'act', art: '제39조' }, { law: 'decree', art: '제70조' }], why: ['공급받는 자가 우리 기관이 아닌 세금계산서는 사실과 다른 세금계산서로 공제하지 않습니다(법 제39조 제1항 제2호). 경정청구가 아니라 수정세금계산서(영 제70조 제1항 제6호) 문제입니다.'] };
     const { a } = assignOf(r); const what = a?.what ?? r.what ?? guessWhat(r.desc); let kind = KIND[what] ?? 'general';
+    /* 업무추진비 통계목(203-xx 기관운영·정원가산·시책추진·부서운영 업무추진비)·특정업무경비·외빈초청여비로 쓴 지출과 적요가 간담회·접대·기념품·선물·화환·경조인 지출은 기업업무추진비와 유사한 비용 — 어느 시설에 붙어도 공제 몫에 넣지 않는다(법 제39조 제1항 제6호). 2026-12-07 수성구 재검토: 간담회 식사·격려 식사·증정 기념품 카드 전표가 시설 공통 지출(과세 몫 2~3%)과 야영장 전용(전액)으로 들어가 있었음. 급량비·다과 같은 사무관리비(201-01) 복리후생 지출은 그대로 */
+    if (ENT_MOK.test(r.mok ?? '') || ENT_DESC.test(r.desc)) kind = 'entertain';
     /* 공사 갈래(rules.yml works, 2026-11-05) — 고른 값('no' = 공사 아님) > 사업명·품목 짐작(도로·토목만) */
     const cw = cwOf(r, a); const cwo = cw ? D.rules.works?.options.find(o => o.key === cw) : undefined;
     let use = 'unknown'; let f: OrgFacility | undefined;

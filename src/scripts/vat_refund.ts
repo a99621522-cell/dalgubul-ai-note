@@ -365,7 +365,7 @@ function init(D: Data) {
     const WA = worksAll(); const stale = org.facilities.filter(f => worksStale(f, WA[f.name]));
     if (stale.length) L.push({ done: false, t: `공사 내역서 다시 올리기 — ${stale.map(f => sn(f.name)).join(' · ')}`, d: '2026-12-07부터 건물 건립공사의 토목공사(부지 토공·배수·포장·옹벽·부대토목)는 공종 전부를 공제에서 빼도록 바뀌었습니다. 앞서 올린 내역서는 옛 규칙(토목 줄마다 가름)으로 나뉘어 있어, 같은 준공내역서를 「파일 올리기」에 다시 놓으면 새 규칙으로 다시 나눕니다 — 다시 올리기 전까지는 옛 공제 몫 그대로입니다', go: 'rf-all-file' });
     const gp = (D.govs ?? []).find(g => g.name === org.org); const docs = gp?.docs ?? [];   /* 받아 둘 자료(govs.yml docs) — 받을 곳·자료·쓰는 곳 */
-    if (docs.length) L.push({ done: false, t: `받아 둘 자료 — ${docs.length}가지(${[...new Set(docs.map(x => x.dept))].join(' · ')})`, d: '받으면 금액이 늘거나 세무서 질문에 답할 수 있는 자료입니다 — 없어도 지금 금액으로 낼 수 있습니다', list: docs.map(x => `<b>${esc(x.dept)}</b> — ${esc(x.what)}<br><span class="note">${esc(x.use)}</span>`) });
+    /* 받아 둘 자료는 신청 뒤 '세무서가 증빙을 요구하면' 항목으로(운영자 2026-12-07 '일단 신청하고 세무서에서 증빙자료 가져오라고 하면 그때 요구하는 자료를 주는게 좋을것 같아') */
     /* 공급받는자 번호 확인 — 당초 신고에 없던 세금계산서를 더하는 분기만(그 밖의 분기는 당초 신고 (10) 안에서 (17)→(18)이라 확인할 필요 없음). 운영자 2026-12-03 */
     const chk = gp?.sreg_checked ?? {}; const acAll = b.addChk ?? []; const acOk = acAll.filter(a => chk[a.k]); const ac = acAll.filter(a => !chk[a.k]);   /* 기관이 이미 확인해 준 분기(govs.yml sreg_checked)는 끝난 일로 */
     if (acOk.length && $('rf-dl-get')) L.push({ done: true, t: `홈택스에서 받는 쪽 번호 확인 — ${acOk.map(a => a.label.split(' — ')[0]).join(' · ')} 확인함`, d: '', list: acOk.map(a => `<b>${esc(a.label)}</b> — ${esc(chk[a.k])}`) });
@@ -374,9 +374,11 @@ function init(D: Data) {
       list: ac.map(a => `<b>${esc(a.label)}</b> — 추가분 ${fmt(a.add)}원(이 분기 청구 ${fmt(a.claim)}원) · 기한 ${esc(a.cdue)}${a.left >= 0 ? ` (D-${a.left})` : ''}<br><span class="note">확인할 업체(공제 몫 큰 순, 전체 ${a.nSup}곳은 분기 서류 04 파일): ${a.sups.map(x => `${esc(x.sup)} ${esc(x.sreg)}`).join(' · ')}</span>`) });
     const hasAmt = !!$('rf-dl-get'); if (hasAmt) L.push({ done: false, t: '고친 신고서 받기', d: '국세청 서식 PDF·고칠 수 있는 Word·과세기간별 이유·근거 엑셀이 한 파일(zip)로. 세무서에 낼 서류를 분기(신고서)마다 따로 받으려면 그 아래 「분기(신고서)별 서류 받기」', go: 'rf-dl-get' });
     const due = diags.filter(d => d.days >= 0 && (d.gain > 0 || d.state === 'claim')).sort((a, c) => a.days - c.days)[0];
-    L.push({ done: false, t: '관할 세무서(부가가치세과)와 사전 상담', d: '예정신고분을 따로 낼지 같은 과세기간 확정신고 경정청구에 합칠지, 홈택스로 낼지 서면으로 낼지 정합니다 — 받은 묶음의 01 검토 요약서를 가져갑니다' });
     const dues = diags.filter(d => d.days >= 0 && (d.gain > 0 || d.state === 'claim')).sort((a, c) => a.days - c.days);   /* 과세기간별 신청 기한(국세기본법 제45조의2 — 확정신고기한 + 5년) */
-    L.push({ done: false, t: `홈택스에서 돌려받는 신청 내기${due ? ` — 가장 급한 기한 ${due.claim}` : ''}`, d: `돌려받는 신청은 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구 메뉴${due ? ` · 가장 급한 기한 ${due.name} ${due.claim}(D-${due.days})` : ''} — 신고서마다 한 건씩 돌려받는 신청을 내고 사유서와 근거 엑셀을 붙입니다. 예정신고분 기한도 그 기의 확정신고기한부터 5년입니다`, list: dues.length > 1 ? dues.map(d => `${esc(d.name)} — 기한 <b>${esc(d.claim)}</b> (D-${fmt(d.days)})`) : undefined });
+    L.push({ done: false, t: `홈택스에서 돌려받는 신청 내기${due ? ` — 가장 급한 기한 ${due.claim}` : ''}`, d: `돌려받는 신청은 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구 메뉴${due ? ` · 가장 급한 기한 ${due.name} ${due.claim}(D-${due.days})` : ''} — 사전 상담 없이 바로 냅니다. 신고서마다 한 건씩 내고, 분기 폴더의 01 PDF(경정청구서·고친 칸·명세서·사유서) 하나만 붙입니다. 근거 엑셀·증빙은 세무서가 요구할 때 냅니다. 예정신고분 기한도 그 기의 확정신고기한부터 5년입니다`, list: dues.length > 1 ? dues.map(d => `${esc(d.name)} — 기한 <b>${esc(d.claim)}</b> (D-${fmt(d.days)})`) : undefined });
+    /* 세무서가 증빙(보완)을 요구하면 그때 — 분기 폴더 07 증빙 압축파일·06 엑셀 + 받아 둘 자료(govs.yml docs) + 계약서·준공검사조서(운영자 2026-12-07 '일단 신청하고 세무서에서 증빙자료 가져오라고 하면 그때') */
+    L.push({ done: false, t: '세무서가 증빙을 요구하면 그때 내기', d: '신청은 지금 서류로 먼저 냅니다. 세무서가 사유 증명자료나 시설 자료를 더 요구하면(처리기간 2개월 안의 보완 요청) 그 분기 폴더의 07 증빙 압축파일(법령 조문·국세청 회신·판례·건축물대장·공사 내역서·나라장터 계약 목록)과 06 엑셀을 보내고, 아래 자료는 그때 받아 냅니다 — 금액이 늘어나는 자료는 받으면 다시 계산해 반영합니다',
+      list: [...docs.map(x => `<b>${esc(x.dept)}</b> — ${esc(x.what)}<br><span class="note">${esc(x.use)}</span>`), ...(docs.some(x => /계약서|검사조서/.test(x.what)) ? [] : ['<b>각 사업 부서</b> — 그 시설 공사·용역의 계약서·준공(기성)검사조서<br><span class="note">세무서가 시설 귀속을 물을 때</span>'])] });
     /* 면세로 고쳐 매출세액을 돌려받는 시설(예시 설정 law.sales.ks — 그 시설 사용료를 과세로 신고한 과세기간) */
     for (const f of org.facilities) { const law = facLaw(D, org, f); const ks = law?.sales?.ks ?? []; if (!law?.sales || !ks.length) continue;
       const ex = (f.plabel?.ex ?? law.sales.basis).replace(/\(.*?\)/g, '').trim(); const est = salesEst(law.sales, ks.length);

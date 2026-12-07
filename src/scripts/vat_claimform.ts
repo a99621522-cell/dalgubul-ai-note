@@ -14,7 +14,8 @@ const signer = (orgName: string, rep?: string) => rep ? (headTitle(orgName) ? `$
 /** 신고서 칸 이름 — 지금 서식(별지 제21호서식 <개정 2026. 3. 20.>) 번호로만(운영자 2026-12-03 '경정청구서는 바뀐 서식으로'). 옛 서식 사본도 판독 때 지금 번호로 옮겨 읽는다 */
 export const cellName = (n: number, label: string) => `(${n}) ${label}`;
 /** 분기별 제출 묶음에서 첨부서류 칸·사유서 붙임을 그 폴더 파일로 바꿀 때 */
-export type Att = { form: string; list: string[] };
+/** list — 지금 붙이는 것(서식 첨부서류 칸·사유서 4. 붙임), later — 세무서가 증빙을 요구하면 그때 내는 것(운영자 2026-12-07 '일단 신청하고 세무서에서 증빙자료 가져오라고 하면 그때') */
+export type Att = { form: string; list: string[]; later?: string[] };
 /** 법정신고기한(예정 4·10월 25일, 확정 7월·다음 해 1월 25일). 토·일이면 다음 월요일(공휴일은 반영하지 않음 — 안내에 적음) */
 function dueDate(y: number, h: number, kind: string): string {
   const pre = /예정/.test(kind); const [yy, mm] = h === 1 ? (pre ? [y, 4] : [y, 7]) : (pre ? [y, 10] : [y + 1, 1]);
@@ -237,7 +238,8 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
         x += cw[i]; }); y -= h; };
     trow(['칸·항목', '당초', '경정 후'], true); (rows.length ? rows : [['(고친 칸 없음)', '', '']]).forEach(r => trow(r)); y -= 5 * MM;
     para('3. 근거 법령', 11.5, true); y -= 1 * MM; reasonLaws(c).forEach(x => para(`- ${x}`, 10, false, 4 * MM)); y -= 4 * MM;
-    para('4. 붙임', 11.5, true); y -= 1 * MM; (att ? att.list : attachList(c)).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM)); y -= 6 * MM;
+    para('4. 붙임', 11.5, true); y -= 1 * MM; (att ? att.list : attachList(c)).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM));
+    if (att?.later?.length) { y -= 2 * MM; para(`※ 아래 자료는 세무서가 증빙을 요구하면 그때 냅니다: ${att.later.join(' · ')}`, 9.5, false, 4 * MM); } y -= 6 * MM;
     if (!office) para('이 사유서는 지난 신고서(와 매입 목록)를 다시 계산한 결과입니다. 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다.', 8.5, false, 0, MUTED);
   }
   return kit ? null : await K.save();

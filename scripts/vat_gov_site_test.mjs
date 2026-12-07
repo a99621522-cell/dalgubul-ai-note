@@ -97,11 +97,13 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
 { await pg.evaluate(() => { const d = document.getElementById('rf-qtr'); if (d) d.open = true; });
   const has = await pg.waitForSelector('#rf-dl-q-0', { timeout: 60000 }).then(() => true).catch(() => false);
   let names = '', xl = {}; if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const buf = fs.readFileSync(await dl.path());
-    xl = { file: buf.includes(Buffer.from('06_경정내용·근거법령·판례·국세청회신.xlsx')), sheets: ['경정 내용', '근거 법령', '판례·국세청 회신', '증빙 목록'].filter(n => buf.includes(Buffer.from(`name="${n}"`))).length, law: buf.includes(Buffer.from('제45조의2')) };
+    xl = { file: buf.includes(Buffer.from('06_경정내용·근거법령·판례·국세청회신.xlsx')), sheets: ['경정 내용', '근거 법령', '판례·국세청 회신', '증빙 목록'].filter(n => buf.includes(Buffer.from(`name="${n}"`))).length, law: buf.includes(Buffer.from('제45조의2')), first: buf.includes(Buffer.from('먼저 신청하고, 증빙은 세무서가 요구하면')), seven: buf.includes(Buffer.from('07_세무서가_요구하면_내는_증빙')) };
     names = ['00_먼저_읽기(제출_순서·기한).txt', '01_경정청구서와_첨부서류(01~05).pdf'].filter(n => buf.includes(Buffer.from(n))).join(','); }
   const n = await pg.locator('.rf-qc').count();
   ok('G23 분기별 경정청구 서류 — 신고서마다 받기(안내·제출서류 PDF)', has && n >= 1 && names.split(',').length === 2, `${n}줄 · ${names}`);
-  ok('G23b 분기마다 경정 내용·근거 법령·판례·국세청 회신 엑셀 한 파일(2026-12-04)', xl.file && xl.sheets === 4 && xl.law, JSON.stringify(xl)); }
+  ok('G23b 분기마다 경정 내용·근거 법령·판례·국세청 회신 엑셀 한 파일(2026-12-04)', xl.file && xl.sheets === 4 && xl.law, JSON.stringify(xl));
+  /* G23d 먼저 신청하고 증빙은 세무서가 요구하면(운영자 2026-12-07): 00 안내에 그 절, 07 파일 이름이 '세무서가 요구하면 내는 증빙' */
+  ok('G23d 00 안내 — 먼저 신청, 증빙은 세무서가 요구하면 · 07 이름', xl.first && xl.seven, JSON.stringify({ first: xl.first, seven: xl.seven })); }
 /* G23c 같은 과세기간 예정·확정은 함께 내라는 안내(분기 표·안내 파일) — 반기 묶음 단추는 두지 않음(운영자 2026-12-06) */
 { const t = await pg.textContent('.rf-qtr-half').catch(() => ''); ok('G23c 같은 과세기간 예정·확정 함께 내기 안내, 반기 묶음 단추 없음', /같은 날 함께/.test(t ?? '') && await pg.locator('#rf-dl-h-all').count() === 0, (t ?? '').slice(0, 60)); }
 /* G26 분기 카드(docs/prompts/vat_suseong_result_submit.md) — 카드마다 금액·기한·이유·근거·받기, 카드 합 = 합계, 받은 분기는 '받음', 「세무서에 냈음」 → '제출함', 휴대폰 폭 가로 스크롤 없음 */

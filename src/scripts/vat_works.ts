@@ -9,7 +9,7 @@
  *  결과는 이 브라우저 localStorage(vat-works-v1)에만 둔다 — 시설 이름 → 공종별 합계. */
 import type { Org, OrgFacility } from './vat_rules';
 import { idbGet, idbSet } from './vat_store';
-/** 담당자가 올린 공사 내역서 원본(준공·설계 내역서) — 분기별 근거자료(07 → 04_시설_증빙)에 그대로 붙인다(운영자 2026-12-04 '준공서류 건축물 대장 등 증빙자료도 붙여').
+/** 담당자가 올린 공사 내역서 원본(준공·설계 내역서) — 분기별 증빙 압축파일(07 — 세무서가 요구하면 냄 → 04_시설_증빙)에 그대로 붙인다(운영자 2026-12-04 '준공서류 건축물 대장 등 증빙자료도 붙여').
  *  이 브라우저의 IndexedDB 에만(파일은 밖으로 나가지 않음). 목록은 localStorage 'vat-works-files-v1' {시설 이름: 파일 이름} */
 const FKEY = 'vat-works-files-v1';
 export async function worksFileSave(fac: string, f: File) { try { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); await idbSet(`${FKEY}|${fac}`, btoa(s)); const L = JSON.parse(localStorage.getItem(FKEY) ?? '{}'); L[fac] = f.name; localStorage.setItem(FKEY, JSON.stringify(L)); } catch { /* 못 남겨도 계산은 그대로 */ } }

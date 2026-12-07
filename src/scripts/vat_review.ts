@@ -89,16 +89,20 @@ function init(D: Data) {
     const byA = new Map<string, RvRow>(); const byS = new Map<string, RvRow[]>(); for (const r of full) { if (r.apno) byA.set(r.apno, r); const k = supKey(r); const L = byS.get(k); if (L) L.push(r); else byS.set(k, [r]); }
     const used = new Set<string>(), drop = new Set<string>(); const day = (d: string) => Date.parse(d) || 0; const W = 240 * 864e5; const t = (r: RvRow) => Math.round(r.tax);
     const near = (r: RvRow, b: RvRow) => Math.abs(day(r.d) - day(b.d)) <= W || (!!r.dpay && Math.abs(day(r.dpay) - day(b.d)) <= W);
+    /* 맞은 지출 줄은 홈택스 줄의 작성일자(공급시기)·승인번호를 물려받는다 — 6·12월에 받은 세금계산서를 7·1월에 지급한 건이 지출일로는 다음 과세기간에 가 있던 것(반기 이월). 운영자 2026-12-07 '반기별로 이월 되거나 누락되는 것 해결했어?' */
+    const adopt = (r: RvRow, b: RvRow) => { if (r.d !== b.d && b.d) { if (!r.dpay) r.dpay = r.d; r.d = b.d; r.pkey = claimPeriod(b.d)?.key ?? r.pkey; } if (!r.apno && b.apno) r.apno = b.apno; };
     for (const b of [...bare].sort((x, y) => y.tax - x.tax)) { if (t(b) <= 0) continue;
-      if (b.apno && byA.has(b.apno)) { drop.add(b.id); continue; }
+      if (b.apno && byA.has(b.apno)) { adopt(byA.get(b.apno)!, b); drop.add(b.id); continue; }
       const cand = (byS.get(supKey(b)) ?? []).filter(r => !used.has(r.id) && t(r) > 0 && t(r) <= t(b) && near(r, b)).sort((x, y) => y.tax - x.tax);
-      const one = cand.find(r => t(r) === t(b)); if (one) { used.add(one.id); drop.add(b.id); continue; }
+      const one = cand.find(r => t(r) === t(b)); if (one) { used.add(one.id); adopt(one, b); drop.add(b.id); continue; }
       if (cand.length > 40) continue; let found: RvRow[] | null = null;
       outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) { const s2 = t(cand[i]) + t(cand[j]); if (s2 === t(b)) { found = [cand[i], cand[j]]; break outer; } if (s2 < t(b)) for (let k = j + 1; k < cand.length; k++) if (s2 + t(cand[k]) === t(b)) { found = [cand[i], cand[j], cand[k]]; break outer; } }
-      if (found) { for (const r of found) used.add(r.id); drop.add(b.id); } }
+      if (found) { for (const r of found) { used.add(r.id); adopt(r, b); } drop.add(b.id); } }
     if (drop.size) st.rows = st.rows.filter(r => !drop.has(r.id)); return drop.size; }
   /* 지출 자료에는 없고 홈택스 목록에만 있는 세금계산서 가운데 청구에 들어간 것 — 담당자 할 일(vat_refund.ts) */
-  const bareSum = (outs: Map<string, RowOut>) => { let n = 0, tax = 0, claim = 0; for (const r of st.rows) if (isBare(r)) { const o = outs.get(r.id); if (o?.claim) { n++; tax += r.tax; claim += o.claim; } } return n ? { n, tax, claim } : null; };
+  /* 홈택스 목록에만 있는 세금계산서는 시설에 붙어도 지금 금액에 넣지 않고 '확인 뒤 더 청구'로 둔다(bareHeld: 줄 id → 넣었더라면의 공제 몫) — 2026-12-07 수성구 실자료: 원도급사 세금계산서 세액의 절반이 e호조에 없고(하도급 직불로 보임) 하수급인 지급 줄은 세부사업으로 이미 청구에 들어 있어 더하면 이중 계산. 운영자 '그렇게 바꿔' */
+  const bareHeld = new Map<string, number>();
+  const bareSum = () => { let n = 0, tax = 0, claim = 0; for (const r of st.rows) if (isBare(r)) { const h = bareHeld.get(r.id); if (h) { n++; tax += r.tax; claim += h; } } return n ? { n, tax, claim } : null; };
   const pName = (k: string) => { const [y, h] = k.split('-'); return `${y}년 제${h}기(${h === '1' ? '1~6' : '7~12'}월)`; };
   const pInfo = (k: string) => claimPeriod(`${k.split('-')[0]}-${k.split('-')[1] === '1' ? '03' : '09'}-01`)!;
   const periods = () => [...new Set(st.rows.map(r => r.pkey))].sort();
@@ -298,7 +302,10 @@ function init(D: Data) {
   function build0() { bizG.clear();
     const ps = periods(); const res = $('rv-result')!;
     if (!st.rows.length) { rowDiags = []; cbRows = []; res.innerHTML = `<p class="callout info">아직 넣은 매입 목록이 없습니다. 홈택스 전자세금계산서 목록(매입) 엑셀 파일을 ③에 놓으세요(5년치 여러 파일을 한꺼번에).</p>`; const sb = $('rv-sup-box'); if (sb) sb.innerHTML = ''; $('rv-stat')!.textContent = ''; emit(null); return; }
-    const outs = new Map<string, RowOut>(); for (const r of st.rows) outs.set(r.id, judgeRow(r));
+    const outs = new Map<string, RowOut>(); bareHeld.clear();
+    for (const r of st.rows) { let o = judgeRow(r);
+      if (o.claim > 0 && isBare(r)) { bareHeld.set(r.id, o.claim); o = { ...o, claim: 0, cat: 'check', label: `${o.label} — 지출 자료에 없는 홈택스 세금계산서(확인 뒤 청구)`, why: [...o.why, '홈택스 목록에만 있고 올린 지출 자료(e호조)에 같은 건이 없어 지금 금액에 넣지 않습니다 — 하도급 직불이면 하수급인 지급 줄로 이미 들어 있을 수 있어(이중 계산) 확인 뒤 더 청구합니다'] }; }
+      outs.set(r.id, o); }
     /* 과세기간별 공급가액 비율 시설(pmode)의 공사·설비(감가상각자산)는 취득한 과세기간 비율로 공제하고 굳힌다. 뒤 과세기간 비율이 마지막으로 정한 비율보다 5%p 이상 바뀌면
        재계산(시행령 제83조: 매입세액 × (1 − 체감률 × 경과 과세기간 수) × 비율 증감, 건물·구축물 5%·20과세기간, 그 밖 25%·4과세기간) — 늘면 그 기간 추가 공제, 줄면 납부.
        청구 금액에는 넣지 않고 '먼저 볼 곳'에 따로 보인다(운영자 2026-12-02 '스타디움은 지은지 오래 되었잖아' — 2001 준공 본 건물은 기간 밖, 최근 공사만) */
@@ -413,7 +420,7 @@ function init(D: Data) {
     $<HTMLInputElement>('rv-bsel-all')?.addEventListener('change', e => document.querySelectorAll<HTMLInputElement>('[data-bsel]').forEach(c => { c.checked = (e.target as HTMLInputElement).checked; }));
     $('rv-bb-apply')?.addEventListener('click', () => { const fid = $<HTMLSelectElement>('rv-bb-fid')!.value; const use = $<HTMLSelectElement>('rv-bb-use')!.value as UseK; const keys = [...document.querySelectorAll<HTMLInputElement>('[data-bsel]:checked')].map(c => c.dataset.bsel!); if (!keys.length) { toast('세부사업을 먼저 선택하세요'); return; } if (!fid) { toast('적용할 시설을 고르세요'); return; } const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); for (const k of keys) m[k] = { fid, use }; save(); build(); toast(`세부사업 ${keys.length}개에 적용했습니다`, { label: '세부사업 일괄 지정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
     $('rv-bb-rest')?.addEventListener('click', () => { const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); const g = new Map<string, RvRow[]>(); for (const r of st.rows) if (r.biz && r.tax > 0) { const a = g.get(r.biz) ?? []; a.push(r); g.set(r.biz, a); } let n = 0; for (const [k, rs] of g) { if (m[k] || (org && (matchMap(org, k, rs[0].dept) || matchFacilityName(org, '', k, k)))) continue; m[k] = { fid: 'exempt', use: 'this' }; n++; } if (!n) { toast('남은 세부사업이 없습니다'); return; } save(); build(); toast(`남은 세부사업 ${n}개를 면세·행정으로 두었습니다`, { label: '남은 사업 면세·행정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
-    emit({ U, total, capTotal, undAll, needDed, bare: bareSum(outs), per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
+    emit({ U, total, capTotal, undAll, needDed, bare: bareSum(), per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
     $('rv-stat')!.textContent = `${st.rows.length}건 · ${ps.length}개 과세기간 · 공급자 ${supList.length}곳 · 저장됨(이 브라우저)`;
     wireInquiry(res);
     document.querySelectorAll<HTMLInputElement>('[data-sales]').forEach(i => { const v = st.sales?.[i.dataset.sales!]; i.value = v ? fmt(v) : ''; i.addEventListener('change', () => { (st.sales ??= {})[i.dataset.sales!] = i.value.trim() === '' ? null : num(i.value); save(); build(); }); });

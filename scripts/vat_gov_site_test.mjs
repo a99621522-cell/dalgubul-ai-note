@@ -179,9 +179,11 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? 
   const run = async (order) => { await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500);
     const F = { eh: { name: 'ehojo_g34.csv', mimeType: 'text/csv', buffer: Buffer.from(ehC) }, hx: { name: '2024년 6월 매입전자세금계산서목록_g34.csv', mimeType: 'text/csv', buffer: Buffer.from(hxC) } };
     for (const k of order) { await pg.setInputFiles('#rf-all-file', [F[k]]); await pg.waitForTimeout(4000); }
-    return pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('vat-review-v1') || '{}'); const R = s.rows || []; return { n: R.length, bare: R.filter(r => !r.biz).map(r => r.sup) }; }); };
+    return pg.evaluate(() => { const s = JSON.parse(localStorage.getItem('vat-review-v1') || '{}'); const R = s.rows || []; return { n: R.length, bare: R.filter(r => !r.biz).map(r => r.sup), mv: R.filter(r => r.sup === '시험건설').map(r => `${r.d}|${r.pkey}|${r.dpay}`).sort() }; }); };
   const a = await run(['eh', 'hx']), b = await run(['hx', 'eh']);
   ok('G34 홈택스 목록 ↔ e호조 같은 세금계산서 한 번만(승인번호·공급자+세액 ±240일·나눠 지급 합) — 순서 무관, 지출 자료에 없는 줄만 남음', a.n === 4 && b.n === 4 && a.bare.join() === '시험설비' && b.bare.join() === '시험설비', JSON.stringify({ a, b }));
+  /* G34b 맞은 지출 줄은 홈택스 작성일자로 과세기간을 옮긴다(6월 세금계산서를 7월에 지급 → 제1기, 지출일은 dpay 로) — 운영자 2026-12-07 '반기별로 이월 되거나 누락되는 것 해결했어?' */
+  ok('G34b 홈택스 작성일자로 과세기간 옮김(6월 세금계산서·7월 지급 → 제1기, 지출일은 dpay) — 순서 무관', a.mv.join('|') === '2024-06-30|2024-1|2024-07-15|2024-06-30|2024-1|2024-07-20' && b.mv.join('|') === a.mv.join('|'), JSON.stringify({ a: a.mv, b: b.mv }));
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 /* G35 e호조 전체 지출 텍스트에 섞인 구매카드 줄(증빙구분 '지방자치단체구매카드')은 줄마다 카드 매입(src card, 부가세 따로 적힘)으로 — 세금계산서 (10)칸이 아니라 신용카드 (14)칸(2026-12-07 수성구 전체기간 텍스트) */
 { const C = '순번,상호,사업자번호,지출액,공급가액,부가세,지출결의일자,회계구분,세부사업,통계목,부서명,적요,증빙구분,전자세금계산서일련번호\n1,시험마트,3334445555,110000,100000,10000,2024-05-10,일반회계,시험사업,201-01 사무관리비,체육진흥과,소모품,지방자치단체구매카드,\n2,시험건설,1234567890,55000000,50000000,5000000,2024-07-15,일반회계,시험사업,401-01 시설비,체육진흥과,기성금,전자세금계산서,\n';

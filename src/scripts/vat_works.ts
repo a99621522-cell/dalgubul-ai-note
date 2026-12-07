@@ -4,8 +4,12 @@
  *  부가가치세법 제39조 제1항 제7호·시행령 제80조(토지 조성 불공제), 제39조 제1항 제7호·제10조 제1항(무료 구역 = 고유사무), 시행령 제81조 제4항(공통 = 면적 비율).
  *  공제 몫 = (유료 구장 전용 + (공통 + 옹벽*) × 유료 면적 비율) ÷ 직접공사비 — 간접비(일반관리비·이윤·보험료)는 직접공사비 비율대로라 비율에 영향 없음.
  *  *옹벽·석축·보강토는 넣지 않는다 — 경사지를 깎고 쌓아 만든 부지를 지키는 것은 토지 관련 매입세액(시행령 제80조, 부가46015-1970, 심사부가2013-0213: 구축물·감가상각 주장 기각). 부지 조성과 무관한 별도 구축물만 공제 여지(집행기준 — 토지와 구분되는 감가상각자산인 구축물) — wallOk 는 그런 경우를 위해 남김.
- *  건물 건립공사(works 또는 이름에 건립·신축·증축)는 토목 공종(토목 시트·'토목공사' 아래 줄) 전부를 공제에서 뺀다(civil) — 운영자 확인 2026-12-07 '건축물 만들때 토목공사는 빠진다고 하네'. 부지 정지·배수·포장·옹벽은 토지 관련(시행령 제80조)이고
- *  건물 기초가 아닌 바깥 토목은 건물 원가가 아니라서다. 건축 공종 안의 토공사(터파기·되메우기)는 건물 기초라 그대로 건물 공사. 운동장 조성공사(건물 아님)는 전처럼 줄마다 가른다.
+ *  건물 건립공사(works 또는 이름에 건립·신축·증축)의 토목 시트(또는 '토목공사' 묶음) 줄은 공종별로 가른다(wclsCivil) — 운영자 지시 2026-12-07 '토목공정 전체를 제외하지 말고 국세청 답변 해당 법령 판례를 근거로 공정별로 구분해서 작성해'
+ *  (같은 날 아침의 '토목공사 전부 제외'를 되돌림). 기준: ① 지하층 터파기·흙막이 가시설(H-PILE·CIP·SGR·ANCHOR·버팀보·띠장)·영구배수·차수·계측·터파기 잔토 운반 = 건물 공사(건물 원가) → 면적 비율
+ *  — 국세청 부가22601-1375(1992-09-02 지하층 신축 터파기·잔토 붕괴를 막는 흙막이 공제), 부가46015-240(1993-03-05 지하토목 중기사용료·버팀목·버팀철근 공제), 부가46015-65(1998-01-10 콘도 지하층 터파기·흙막이 공제, 각 층 건축물 대지조성은 불공제), 집행기준 39-80-1 공제 사례
+ *  ② 우수·오수·배수·관로·맨홀·측구·집수정·구내 포장·경계석·구조물·교통안전시설·부대공·도급자재 = 토지와 구분되는 구축물 → 면적 비율(집행기준 39-80-1: 옹벽·석축·하수도·맨홀·구내 콘크리트 포장 공제) ③ 흙깎기·흙쌓기·절토·성토·부지 정지·대지조성·형질변경·임목·표토·측량·시추 = 토지 조성 → 불공제(시행령 제80조 제1·3호, 부가-437 2013-05-16 공장부지 조성)
+ *  ④ 기존 건축물·구조물 철거(철거·해체·깨기·폐기물 상차) = 토지의 자본적 지출 → 불공제(시행령 제80조 제2호, 재소비-208 2004-02-24; 과세사업에 쓰던 자기 건물 철거만 공제 — 서면3팀-2528, 지자체 옛 행정 시설은 아님) ⑤ 옹벽·석축·보강토 = 판단(wall). 절토·성토·사토가 터파기인지 토지 조성인지는 사실판단(서면3팀-1740 2004-08-25)이라 소제목까지 읽어 가른다(readWorks 의 '.N)' 줄).
+ *  건축 공종 안의 토공사(터파기·되메우기)는 건물 기초라 그대로 건물 공사. 운동장·차고지 조성공사(건물 아님)는 전처럼 줄마다(wcls) 가른다.
  *  결과는 이 브라우저 localStorage(vat-works-v1)에만 둔다 — 시설 이름 → 공종별 합계. */
 import type { Org, OrgFacility } from './vat_rules';
 import { idbGet, idbSet } from './vat_store';
@@ -20,12 +24,12 @@ export async function worksFilesAll(): Promise<Record<string, { name: string; da
 export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'civil' | 'ovh' | 'skip';
 /** disc — 공사 종류(건축·토목·기계·조경·전기·통신·소방): 시트 이름이나 위 묶음 줄('02. 토목공사')에서 */
 export type WLine = { label: string; cls: WCls; amt: number; disc?: string };
-/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07). 없거나 2보다 작으면 옛 규칙으로 나눈 것(worksStale) */
+/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
 export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[] };
-export const WORKS_V = 2;
-/** 건물 건립공사인데 옛 규칙(토목 줄마다 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(옛 줄에는 공사 종류 disc 가 없어 저장분만으로는 다시 못 가름) */
+export const WORKS_V = 3;
+/** 건물 건립공사인데 옛 규칙(토목 줄 전부 제외 또는 소제목 없이 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(저장분에는 토공사 소제목이 없어 다시 못 가름) */
 export const worksStale = (f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && isBuilding(f) && (w.v ?? 1) < WORKS_V;
-export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성)', free: '불공제(무료 구역·주차장·도로)', civil: '불공제(건물 건립공사의 토목공사 — 토지 관련, 건물 원가 아님)', wall: '불공제로 둠(옹벽·석축 — 부지를 조성·보전하는 것은 토지 관련(심사부가2013-0213), 성토·절토면을 지키는 철근콘크리트 옹벽을 구축물로 보아 공제한 심사례(심사부가2010-0206)도 있어 판단)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
+export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료 구역·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '불공제로 둠(옹벽·석축 — 부지를 조성·보전하는 것은 토지 관련(심사부가2013-0213), 성토·절토면을 지키는 철근콘크리트 옹벽을 구축물로 보아 공제한 심사례(심사부가2010-0206)도 있어 판단)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
 const KEY = 'vat-works-v1';
 
 export const worksAll = (): Record<string, Works> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Works>; } catch { return {}; } };
@@ -45,6 +49,22 @@ export function wcls(label: string, hint = ''): WCls {
   return 'common';
 }
 
+/** 건물 건립공사의 토목 시트 줄 — 국세청 회신·집행기준 39-80-1 기준으로 공종별(머리 주석 ①~⑤). 기입표의 분류 칸보다 이 기준이 앞선다(같은 기준으로 모든 지자체) */
+export function wclsCivil(label: string): WCls {
+  const l = label.replace(/\s+/g, '');
+  if (/부가가치세|^합계|합계\(|총계|소계|^계$|도급액|총공사비|관급|차대비/.test(l)) return 'skip';
+  if (/간접|일반관리비|이윤|보험료|안전관리비|산업안전|환경보전|환경관리비|품질관리비|품질시험비|하도급|보증수수료|퇴직공제|건강|연금|노인장기|공사손해/.test(l)) return 'ovh';
+  if (/옹벽|보강토|석축|사면|법면/.test(l)) return 'wall';
+  /* ① 건물 공사 — 지하층 터파기·흙막이·영구배수·계측·잔토 운반(사실판단: 터파기에서 나온 흙) */
+  if (/터파기|굴착|지하|흙막이|버팀|띠장|엄지|H-?PILE|PILE|말뚝|C\.?I\.?P|S\.?G\.?R|ANCHOR|앵커|그라우팅|가시설|영구배수|차수|계측|사토운반|흙운반|잔토|되메우기|되메움|기초/i.test(l)) return 'common';
+  /* ④ 기존 건축물·구조물 철거 — 토지의 자본적 지출(시행령 제80조 제2호, 재소비-208) */
+  if (/철거|해체|깨기|폐기물|상차|부산물/.test(l)) return 'land';
+  /* ③ 토지 조성 — 시행령 제80조 제1·3호(부가-437) */
+  if (/흙깎|흙깍|흙쌓|절토|성토|순성토|부지정지|부지조성|정지공|대지조성|단지조성|택지|형질|벌개|벌목|임목|표토|측량|지적|시추|지반조사|^토공사?$|^토공$/.test(l)) return 'land';
+  /* ② 구축물·그 밖(우수·오수·관로·맨홀·측구·포장·경계석·구조물·교통안전·부대·도급자재·운반비) — 토지와 구분되는 구축물(집행기준 39-80-1) */
+  return 'common';
+}
+
 const num = (s: string) => { const t = String(s ?? '').replace(/[,\s원]/g, ''); if (!/^-?\d+(\.\d+)?$/.test(t)) return NaN; return Number(t); };
 const LVL = (m: string) => { const t = m.trim(); if (t === '◎') return 0; if (t === '○' || /^[A-Z]\.$/.test(t)) return 1; if (t === '-' || /^\d{1,2}\.$/.test(t)) return 2; if (/^\d+\.\d+$/.test(t)) return 3; return -1; };
 
@@ -56,9 +76,15 @@ export function readWorks(rows: string[][], min = 3): WLine[] | null {
     return out.length ? out : null; }
   /* 산출내역서 — 공종 표시(01. / 0101. / 010101 / ◎ ○ 1. 1.1)가 있는 줄만, 그 줄의 가장 큰 숫자(합계 금액). 겹치지 않게 '잎'(다음 줄이 같거나 위 단계)만 더한다 */
   type C = { lvl: number; label: string; amt: number; disc?: string }; const cand: C[] = []; const anc: string[] = [];   /* anc — 지금 줄 위의 묶음 줄 이름(단계별) → 잎 줄의 공사 종류(건축·토목…) */
-  for (const r of rows) { const cells = r.map(c => String(c ?? '').trim()); let lvl = -1, label = '';
+  /* 표 머리(품명·규격 … 합계·비고)가 닿는 열까지만 숫자를 본다 — 표 오른쪽 바깥에 남겨 둔 계산 메모 칸(행복드림센터 조경내역서 66~68열: 다른 줄의 누계·검산 값)이 그 줄의 금액으로 잡히던 것(2026-12-07) */
+  const hi0 = rows.findIndex(r => r.some(c => /품\s*명|공\s*종\s*명|명\s*칭/.test(String(c ?? ''))) && r.some(c => /금\s*액|합\s*계/.test(String(c ?? ''))));
+  const lastCol = (r: string[]) => { let k = -1; r.forEach((c, i) => { if (String(c ?? '').trim() !== '') k = i; }); return k; };
+  const maxCol = hi0 >= 0 ? lastCol(rows[hi0]) : Infinity;   /* 머리 첫 줄(품명 … 비고)의 끝 열까지 — 아래 묶음 줄(단가·금액)은 오른쪽 메모 칸까지 이어지는 일이 있어 보지 않음 */
+  for (const r0 of rows) { const r = maxCol === Infinity ? r0 : r0.slice(0, maxCol + 1); const cells = r.map(c => String(c ?? '').trim()); let lvl = -1, label = '';
     const i0 = cells.findIndex(c => c !== ''); if (i0 < 0) continue; const c0 = cells[i0];
-    const code = /^(\d{2}(?:\d{2}){0,3})\.?\s+(.+)$/.exec(c0); const one = /^(\d{1,2})\.\s+(\S.*)$/.exec(c0); if (code) { lvl = code[1].length / 2 - 1; label = code[2]; } else if (one) { lvl = 4; label = one[2]; }   /* '1. 장비설치공사'처럼 번호와 이름이 한 칸 — 코드 줄(01~01010101)보다 아래 단계로 */
+    const code = /^(\d{2}(?:\d{2}){0,3})\.?\s+(.+)$/.exec(c0); const one = /^(\d{1,2})\.\s+(\S.*)$/.exec(c0); const sub = /^\.?\s*\(?(\d{1,2})\)\s*(\S.*)$/.exec(c0);
+    if (code) { lvl = code[1].length / 2 - 1; label = code[2]; } else if (one) { lvl = 4; label = one[2]; }   /* '1. 장비설치공사'처럼 번호와 이름이 한 칸 — 코드 줄(01~01010101)보다 아래 단계로 */
+    else if (sub && anc.slice(0, 5).some(Boolean)) { lvl = 5; label = sub[2]; }   /* '.2) 건물지하층 토공'·'(1) 흙깎기' 같은 소제목(공종 번호 줄 아래에 있을 때만 — 기성·공제금 표의 '(1)' 줄은 아님) — 토공사 한 줄에 터파기와 부지 정지가 섞여 있어 소제목까지 읽어 가른다(서면3팀-1740 사실판단, 2026-12-07) */
     else { const L = LVL(c0); if (L >= 0 && cells[i0 + 1]) { lvl = L; label = cells[i0 + 1]; } }
     if (lvl < 0 || !label) continue; const nums = cells.map(num).filter(x => x > 0); const amt = nums.length ? Math.max(...nums) : 0;
     anc.length = lvl; anc[lvl] = label; let disc = discOf(label); for (let k = lvl - 1; !disc && k >= 0; k--) disc = discOf(anc[k] ?? ''); cand.push({ lvl, label, amt, disc: disc || undefined }); }
@@ -121,8 +147,8 @@ export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f
   /* 건물 건립공사(works) — 지하층 터파기·흙막이는 건물 공사(건물 원가)라 면적 비율. 체육 시설의 수영장·헬스장 공종은 사용료를 과세로 받는 공간 전용이라 전액 */
   if (f.works) lines = lines.map(l => l.cls === 'land' && /토공|터파기|흙막이|되메우기/.test(l.label.replace(/\s+/g, '')) && !/부지정지|형질|벌목|벌개|임목/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'common' as WCls } : l);
   if (f.type === 'sports') lines = lines.map(l => l.cls === 'common' && /수영장|유아풀|체온유지탕|헬스장/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
-  /* 건물 건립공사의 토목공사는 전부 뺀다(운영자 확인 2026-12-07 '건축물 만들때 토목공사는 빠진다고 하네') — 토목 시트·'토목공사' 묶음 아래 줄(부지 토공·배수·포장·옹벽·부대토목)은 과세 공간 전용이어도 공제 몫에 넣지 않음. 건축 공종 안 토공사(기초 터파기)는 그대로 */
-  if (isBuilding(f)) lines = lines.map(l => l.disc === '토목' && l.cls !== 'skip' && l.cls !== 'ovh' ? { ...l, cls: 'civil' as WCls } : l);
+  /* 건물 건립공사의 토목 시트 줄은 국세청 회신·집행기준 39-80-1 기준으로 공종별(wclsCivil — 머리 주석 ①~⑤). 운영자 지시 2026-12-07 '토목공정 전체를 제외하지 말고 … 공정별로 구분'. 건축 공종 안 토공사(기초 터파기)는 그대로 */
+  if (isBuilding(f)) lines = lines.map(l => l.disc === '토목' && l.cls !== 'skip' ? { ...l, cls: wclsCivil(l.label) } : l);
   const m = worksAll(); const area = m[f.name]?.area ?? (typeof f.share === 'number' ? f.share : 1); const { eff, sums } = worksCalc(lines, area, wallOk);
   const w: Works = { v: WORKS_V, src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines }; m[f.name] = w; worksSave(m); return w;
 }
@@ -131,7 +157,7 @@ export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f
 export function applyWorks(org: Org | null) {
   if (!org) return; const m = worksAll();
   for (const f of org.facilities) { const w = m[f.name]; if (!w) continue; f.share = w.eff; f.confirmed = { ...(f.confirmed ?? {}), land: true };
-    (f.answers ??= {}).works = { label: `공사 내역서(${w.src}, ${w.at})로 공종을 나눠 공제 몫 ${Math.round(w.eff * 1000) / 10}%${worksStale(f, w) ? ' — 2026-12-07 전 규칙(건물 건립의 토목공사를 줄마다 가름)이라 내역서를 다시 올리면 토목공사 전부를 빼고 다시 나눔' : ''}`, at: w.at }; }
+    (f.answers ??= {}).works = { label: `공사 내역서(${w.src}, ${w.at})로 공종을 나눠 공제 몫 ${Math.round(w.eff * 1000) / 10}%${worksStale(f, w) ? ' — 옛 규칙으로 나뉜 저장분이라 내역서를 다시 올리면 국세청 회신·집행기준 39-80-1 기준(지하 터파기·흙막이·구축물은 공제 몫, 부지 정지·철거는 토지 관련)으로 다시 나눔' : ''}`, at: w.at }; }
 }
 
 export function worksHtml(fac: string, w: Works, esc: (s: string) => string, fmt: (n: number) => string): string {

@@ -10,7 +10,7 @@ import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, bizStatusOf, ctrMoney, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, caseQuarters, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
-import { quarterItems, quarterFiles, quarterIndex, addChecks, type QItem } from './vat_quarter';
+import { quarterItems, quarterFiles, quarterIndex, addChecks, attachWorksOn, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
 import { xlsxBlob, csvRows } from './xlsx_write';
@@ -567,7 +567,7 @@ function init(D: Data) {
     void (async () => { const btn = $<HTMLButtonElement>('rf-dl-get'); const t0 = btn?.textContent ?? ''; if (btn) { btn.disabled = true; btn.textContent = '만드는 중…'; }
       try { const M = corrM(); const n = [...M.values()].flat().filter(c => c.delta > 0).length; const bin = async (b: Blob | null) => b ? new Uint8Array(await b.arrayBuffer()) : null;
         const files: { name: string; data: string | Uint8Array }[] = [];
-        const guide = [`고친 신고서 — ${org?.org ?? ''} (${today})`, '', `고친 신고서 ${n}장(신고서마다 한 장)이 세 가지 형식으로 들어 있습니다.`, '  1_고친신고서_국세청서식.pdf — 국세기본법 시행규칙 별지 제16호의2서식 「과세표준 및 세액의 결정(경정)청구서」에 숫자를 채운 것', '  2_고친신고서_고칠수있는문서.docx — 같은 서식과 사유서(이유·고친 칸·근거 법령·붙임). 한글에서 열어 고치고 HWP 로 저장할 수 있습니다', '  3_과세기간별_이유_근거.xlsx — 신고서마다 시트 한 장: 고친 값·이유·근거 법령·근거 자료·건별 내역', '', '할 일', '  1. 2_ Word 를 열어 이유·숫자를 신고서와 대조합니다(판정은 참고이며 기관의 판단이 아닙니다).', '  2. 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구에서 과세기간을 고르고, 1_ 의 ⑪~⑰ 값을 옮겨 적습니다.', '  3. 1_ PDF(사유서 포함)만 증빙서류로 첨부해 제출합니다 — 먼저 신청하고, 3_ 엑셀과 참고 폴더(법령·회신·시설 증빙)는 세무서가 요구할 때 냅니다.', '  4. 돌려받으면 바로 세입으로 처리합니다.', '', '참고(세무서_제출_묶음)/ 폴더에는 검토 요약서·재계산표·건별 귀속명세·부서별 증빙 요청·사전상담 대본 등 전체 자료가 있습니다.'].join('\n');
+        const guide = [`고친 신고서 — ${org?.org ?? ''} (${today})`, '', `고친 신고서 ${n}장(신고서마다 한 장)이 세 가지 형식으로 들어 있습니다.`, '  1_고친신고서_국세청서식.pdf — 국세기본법 시행규칙 별지 제16호의2서식 「과세표준 및 세액의 결정(경정)청구서」에 숫자를 채운 것', '  2_고친신고서_고칠수있는문서.docx — 같은 서식과 사유서(이유·고친 칸·근거 법령·붙임). 한글에서 열어 고치고 HWP 로 저장할 수 있습니다', '  3_과세기간별_이유_근거.xlsx — 신고서마다 시트 한 장: 고친 값·이유·근거 법령·근거 자료·건별 내역', '', '할 일', '  1. 2_ Word 를 열어 이유·숫자를 신고서와 대조합니다(판정은 참고이며 기관의 판단이 아닙니다).', '  2. 홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구에서 과세기간을 고르고, 1_ 의 ⑪~⑰ 값을 옮겨 적습니다.', '  3. 1_ PDF(사유서 포함)와 준공(공사)내역서(공사 내역서를 올린 시설이 든 과세기간 — 「분기별 서류 받기」 폴더의 첨부_준공내역서)를 증빙서류로 첨부해 제출합니다 — 먼저 신청하고, 3_ 엑셀과 참고 폴더(법령·회신·그 밖의 시설 증빙)는 세무서가 요구할 때 냅니다.', '  4. 돌려받으면 바로 세입으로 처리합니다.', '', '참고(세무서_제출_묶음)/ 폴더에는 검토 요약서·재계산표·건별 귀속명세·부서별 증빙 요청·사전상담 대본 등 전체 자료가 있습니다.'].join('\n');
         files.push({ name: '0_이렇게_하세요.txt', data: guide });
         { const lt = facLawText(D, org ?? null, { fac: facInfoLast, filed: [...filedSummary(st.fdocs ?? []).values()].map(f => ({ k: f.k, nd2: f.ndReasons[2] ?? null })) }); if (lt) files.push({ name: '4_시설별_법규정·국세청회신·매입세액.txt', data: lt }); }
         if (n) { const pdf = await bin(await claimFormPdf(M, org?.org ?? '', org?.reg_no ?? st.reg ?? '', true).catch(() => null)); if (pdf) files.push({ name: '1_고친신고서_국세청서식.pdf', data: pdf });
@@ -634,7 +634,7 @@ function init(D: Data) {
       <p class="note rf-qtr-half">같은 과세기간(1~6월·7~12월)의 예정·확정 경정청구서는 기한이 같으니 같은 날 함께 내세요(예정신고분도 확정신고기한부터 5년, 국세청 서면법규과-385) — 「기한 급한 순」이면 두 분기가 나란히 나옵니다.</p>
       <ol class="rf-qc-l">${order.map(card).join('')}</ol>
       <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV</li><li><b>06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일)</b> — 고친 칸·이유·시설별 내역 · 조문 원문 · 판례·회신 요지와 원문 · 세금계산서별 근거 · 증빙 목록</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li></ol></details>
-      <details class="vat-more rf-qtr-how"><summary>세무서에 내는 법</summary><ul class="meta-list"><li><b>홈택스</b> — 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름은 화면에서 확인). 01 PDF 첫 쪽 경정청구서의 칸 값을 옮겨 적고, 01 PDF 를 '증빙서류'로 붙입니다(용량이 넘치면 사유서 쪽부터).</li><li><b>서면</b> — 01 PDF 를 인쇄해 경정청구서에 기관장 직인 → 관할 세무서 민원실에 01·04·06·07 과 함께 냅니다.</li><li>낸 뒤 카드의 「낸 날」을 적으면 그 분기는 '제출함'으로 아래로 내려갑니다(이 브라우저에만 저장). 돌려받은 돈은 세입으로 처리합니다(정부합동감사에서 납부잔액·환급금을 보관한 것이 지적된 사례가 있음).</li></ul></details>
+      <details class="vat-more rf-qtr-how"><summary>세무서에 내는 법</summary><ul class="meta-list"><li><b>홈택스</b> — 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름은 화면에서 확인). 01 PDF 첫 쪽 경정청구서의 칸 값을 옮겨 적고, 01 PDF 와 「첨부_준공내역서」 폴더의 준공(공사)내역서(있는 분기만)를 '증빙서류'로 붙입니다(용량이 넘치면 사유서 쪽부터). 06 엑셀·07 증빙은 세무서가 요구하면 그때.</li><li><b>서면</b> — 01 PDF 를 인쇄해 경정청구서에 기관장 직인 → 관할 세무서 민원실에 01 과 준공내역서(공종별 집계표 출력 또는 저장매체)를 함께 냅니다. 06·07 은 요구하면.</li><li>낸 뒤 카드의 「낸 날」을 적으면 그 분기는 '제출함'으로 아래로 내려갑니다(이 브라우저에만 저장). 돌려받은 돈은 세입으로 처리합니다(정부합동감사에서 납부잔액·환급금을 보관한 것이 지적된 사례가 있음).</li></ul></details>
       <p class="note muted">서식은 지금 판입니다. 한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`;
     el.querySelectorAll<HTMLInputElement>('input[name=rf-qsort]').forEach(r => r.addEventListener('change', () => { qSort = r.value as 'due' | 'amt'; qtrList(); }));
     el.querySelectorAll<HTMLButtonElement>('button[data-qsent]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.qsent!; const on = b.getAttribute('aria-pressed') !== 'true'; sentPut(k, { sent: on ? today : '' }); qtrList(); if (on) toast('제출함으로 표시했습니다(이 브라우저에만 저장)', { label: '되돌리기', fn: () => { sentPut(k, { sent: '' }); qtrList(); } }); }));   /* 달력 대신 단추 하나 — 낸 날은 오늘로(운영자 2026-12-04 '달력은 필요 없잖아') */
@@ -652,8 +652,8 @@ function init(D: Data) {
     if (!qLast.length) qtrList(); const all = b.id === 'rf-dl-q-all'; const pick = all ? qLast : [qLast[Number(b.dataset.q)]].filter(Boolean); if (!pick.length) return;
     void (async () => { const t0 = b.textContent ?? ''; b.disabled = true; b.textContent = '만드는 중…';
       try { const files: { name: string; data: string | Uint8Array }[] = [];
-        if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today) });
         const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll(), workFiles: await worksFilesAll(), ctr: ctx };
+        if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today, attachWorksOn(ev, org?.org ?? '')) });
         for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today, ev)); }
         const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
         downloadBlob(`${name}.zip`.replace(/\s+/g, '_'), zipStore(files)); for (const it of pick) sentPut(it.key, { got: today }); setTimeout(qtrList, 0); toast(all ? `${pick.length}개 분기 서류를 내려받았습니다` : `${pick[0].label} 서류를 내려받았습니다`);

@@ -9,10 +9,13 @@
  *  — 국세청 부가22601-1375(1992-09-02 지하층 신축 터파기·잔토 붕괴를 막는 흙막이 공제), 부가46015-240(1993-03-05 지하토목 중기사용료·버팀목·버팀철근 공제), 부가46015-65(1998-01-10 콘도 지하층 터파기·흙막이 공제, 각 층 건축물 대지조성은 불공제), 집행기준 39-80-1 공제 사례
  *  ② 우수·오수·배수·관로·맨홀·측구·집수정·구내 포장·경계석·구조물·교통안전시설·부대공·도급자재 = 토지와 구분되는 구축물 → 면적 비율(집행기준 39-80-1: 옹벽·석축·하수도·맨홀·구내 콘크리트 포장 공제) ③ 흙깎기·흙쌓기·절토·성토·부지 정지·대지조성·형질변경·임목·표토·측량·시추 = 토지 조성 → 불공제(시행령 제80조 제1·3호, 부가-437 2013-05-16 공장부지 조성)
  *  ④ 기존 건축물·구조물 철거(철거·해체·깨기·폐기물 상차) = 토지의 자본적 지출 → 불공제(시행령 제80조 제2호, 재소비-208 2004-02-24; 과세사업에 쓰던 자기 건물 철거만 공제 — 서면3팀-2528, 지자체 옛 행정 시설은 아님) ⑤ 옹벽·석축·보강토 = 판단(wall). 절토·성토·사토가 터파기인지 토지 조성인지는 사실판단(서면3팀-1740 2004-08-25)이라 소제목까지 읽어 가른다(readWorks 의 '.N)' 줄).
- *  건축 공종 안의 토공사(터파기·되메우기)는 건물 기초라 그대로 건물 공사. 운동장·차고지 조성공사(건물 아님)는 전처럼 줄마다(wcls) 가른다.
+ *  건축 공종 안의 토공사(터파기·되메우기)는 건물 기초라 그대로 건물 공사. 운동장·차고지 조성공사(건물 아님)는 줄마다(wcls) 가른다 — 같은 회신·집행기준을 조성공사에 맞춘 것(2026-12-07 두산·진밭골 실물 대조, 운영자 '진밭골 등 다른 공사는 관련 없어?'):
+ *  토공·흙깎기·흙쌓기·부지 정지·임목과 그 사토 운반('토공 — 운반') = 토지 조성(불공제), 기존 구조물·포장 철거(깨기·폐기물 상차·처리) = 토지 자본적 지출(재소비-208), 옹벽·석축과 그 자재(PC패널·구조물(옹벽)자재)·건물 없는 조성공사의 흙막이 가시설 = 판단(wall),
+ *  배수·우수·오수·관로·데크·식재·골재·하차비 = 구축물·공용(면적 비율), 환경관리비·환경개선비·품질시험비·안전시설·스마트안전장비 = 간접(ovh, 비율에 영향 없음). 이름만으로 모르는 줄(운반·도급자재대·하차비·골재)은 바로 위 묶음 이름을 붙여 가른다(GENERIC).
  *  결과는 이 브라우저 localStorage(vat-works-v1)에만 둔다 — 시설 이름 → 공종별 합계. */
 import type { Org, OrgFacility } from './vat_rules';
 import { idbGet, idbSet } from './vat_store';
+import type { FileTable } from './vat_files';
 /** 담당자가 올린 공사 내역서 원본(준공·설계 내역서) — 분기별 증빙 압축파일(07 — 세무서가 요구하면 냄 → 04_시설_증빙)에 그대로 붙인다(운영자 2026-12-04 '준공서류 건축물 대장 등 증빙자료도 붙여').
  *  이 브라우저의 IndexedDB 에만(파일은 밖으로 나가지 않음). 목록은 localStorage 'vat-works-files-v1' {시설 이름: 파일 이름} */
 const FKEY = 'vat-works-files-v1';
@@ -37,13 +40,19 @@ const worksSave = (m: Record<string, Works>) => { try { localStorage.setItem(KEY
 export const worksDel = (fac: string) => { const m = worksAll(); delete m[fac]; worksSave(m); };
 
 /* 공사 종류 이름(·분류 칸 글자)으로 나누기 — 「보내 주실 자료」 기입표는 분류 칸을 먼저 본다 */
+/** 이름만으로는 무엇의 것인지 모르는 줄 — readWorks 가 바로 위 묶음 이름을 앞에 붙임 */
+const GENERIC = /^(운반|운반비|기타|기타공사|부대공|부대공사|자재대|도급자재대|사급자재|자재|하차비|상차비|골재|레미콘|이형철근|철근|잡자재|잡비|공통|소운반|기타자재|자재운반|운반및하차)$/;
 export function wcls(label: string, hint = ''): WCls {
   const h = hint.replace(/\s+/g, ''), l = label.replace(/\s+/g, '');
   if (/부가가치세|^합계|합계\(|총계|소계|^계$|도급액|총공사비|관급|차대비/.test(l)) return 'skip';   /* 관급자재(도급자·관급자 관급)는 구가 따로 산 자재라 본공사 세금계산서에 없다 — 그 자재 세금계산서는 품목 이름으로 따로 판정 */
   if (h) { if (/^공제/.test(h)) return 'tax'; if (/불공제\(토지/.test(h)) return 'land'; if (/^불공제/.test(h)) return 'free'; if (/판단|옹벽/.test(h)) return 'wall'; if (/직접공사비비율|간접/.test(h)) return 'ovh'; if (/면적비율|건물용도/.test(h)) return 'common'; if (/^—|^-$/.test(h)) return 'skip'; }
-  if (/간접|일반관리비|이윤|보험료|안전관리비|산업안전|환경보전|하도급|보증수수료|퇴직공제|건강|연금|노인장기|공사손해/.test(l)) return 'ovh';
-  if (/토공|흙깎|흙깍|흙쌓|절토|성토|부지정지|벌목|벌개|임목|표토|사토|순성토|형질|정지공/.test(l) && !/옹벽/.test(l)) return 'land';
-  if (/옹벽|보강토|성곽|석축|사면|법면/.test(l)) return 'wall';
+  if (/간접|일반관리비|이윤|보험료|안전관리비|산업안전|환경보전|환경관리비|환경개선|품질시험|품질관리|재해예방|스마트안전|안전시설|안전점검|하도급|보증수수료|퇴직공제|건강|연금|노인장기|공사손해/.test(l)) return 'ovh';
+  if (/축중계|세륜|세차|가설울타리|가설휀스|가설방음|현장사무/.test(l)) return 'common';   /* 공사용 가설 — '해체'·'철거' 낱말이 있어도 철거 공종이 아님 */
+  if (/토공|흙깎|흙깍|흙쌓|절토|성토|부지정지|부지조성|벌목|벌개|임목|표토|사토|순성토|형질|정지공/.test(l) && !/옹벽|흙막이/.test(l)) return 'land';
+  /* 조성공사의 기존 구조물·포장 철거(깨기·폐기물 상차·처리) = 토지 자본적 지출(시행령 제80조 제2호, 재소비-208) — 2026-12-07 두산·진밭골 실물 대조 */
+  if (/철거|깨기|헐기|폐기물|상차|부산물|(건물|건축물|구조물|시설물)해체|해체공사/.test(l)) return 'land';
+  /* 옹벽·석축과 그 자재(PC패널식 옹벽·구조물(옹벽)자재), 건물 없는 조성공사의 흙막이 가시설(절토부·성토부를 지키는 가시설) = 부지 조성 판단(wall) */
+  if (/옹벽|보강토|성곽|석축|사면|법면|PC패널|패널식|흙막이|가시설/i.test(l)) return 'wall';
   if (/진입도로|도로|주차|아스콘|아스팔트|잔디블|점토블|보도|도막|탄성|우레탄|마사토|투수|농구|족구|놀이|경계석|차선|카스토퍼/.test(l)) return 'free';   /* 식재·조경은 부지 전체 공용이라 면적 비율(토지 가치를 높이지 않는 조경 공제 — 심사부가99-0991) */
   if (/인조잔디|클레이|휀스|펜스|울타리|골대|네트|운동시설|스포츠조명|팀벤치|선수/.test(l)) return 'tax';
   return 'common';
@@ -53,12 +62,13 @@ export function wcls(label: string, hint = ''): WCls {
 export function wclsCivil(label: string): WCls {
   const l = label.replace(/\s+/g, '');
   if (/부가가치세|^합계|합계\(|총계|소계|^계$|도급액|총공사비|관급|차대비/.test(l)) return 'skip';
-  if (/간접|일반관리비|이윤|보험료|안전관리비|산업안전|환경보전|환경관리비|품질관리비|품질시험비|하도급|보증수수료|퇴직공제|건강|연금|노인장기|공사손해/.test(l)) return 'ovh';
-  if (/옹벽|보강토|석축|사면|법면/.test(l)) return 'wall';
+  if (/간접|일반관리비|이윤|보험료|안전관리비|산업안전|환경보전|환경관리비|환경개선|품질관리|품질시험|재해예방|스마트안전|안전시설|안전점검|하도급|보증수수료|퇴직공제|건강|연금|노인장기|공사손해/.test(l)) return 'ovh';
+  if (/옹벽|보강토|석축|사면|법면|PC패널|패널식/i.test(l)) return 'wall';
   /* ① 건물 공사 — 지하층 터파기·흙막이·영구배수·계측·잔토 운반(사실판단: 터파기에서 나온 흙) */
   if (/터파기|굴착|지하|흙막이|버팀|띠장|엄지|H-?PILE|PILE|말뚝|C\.?I\.?P|S\.?G\.?R|ANCHOR|앵커|그라우팅|가시설|영구배수|차수|계측|사토운반|흙운반|잔토|되메우기|되메움|기초/i.test(l)) return 'common';
   /* ④ 기존 건축물·구조물 철거 — 토지의 자본적 지출(시행령 제80조 제2호, 재소비-208) */
-  if (/철거|해체|깨기|폐기물|상차|부산물/.test(l)) return 'land';
+  if (/축중계|세륜|세차|가설울타리|가설방음|현장사무|가설/.test(l)) return 'common';   /* 공사용 가설(사토 반출 축중계·세륜) — 철거·해체 낱말이 있어도 건물 공사 */
+  if (/철거|깨기|헐기|폐기물|상차|부산물|(건물|건축물|구조물|시설물)해체|해체공사/.test(l)) return 'land';
   /* ③ 토지 조성 — 시행령 제80조 제1·3호(부가-437) */
   if (/흙깎|흙깍|흙쌓|절토|성토|순성토|부지정지|부지조성|정지공|대지조성|단지조성|택지|형질|벌개|벌목|임목|표토|측량|지적|시추|지반조사|^토공사?$|^토공$/.test(l)) return 'land';
   /* ② 구축물·그 밖(우수·오수·관로·맨홀·측구·포장·경계석·구조물·교통안전·부대·도급자재·운반비) — 토지와 구분되는 구축물(집행기준 39-80-1) */
@@ -87,7 +97,10 @@ export function readWorks(rows: string[][], min = 3): WLine[] | null {
     else if (sub && anc.slice(0, 5).some(Boolean)) { lvl = 5; label = sub[2]; }   /* '.2) 건물지하층 토공'·'(1) 흙깎기' 같은 소제목(공종 번호 줄 아래에 있을 때만 — 기성·공제금 표의 '(1)' 줄은 아님) — 토공사 한 줄에 터파기와 부지 정지가 섞여 있어 소제목까지 읽어 가른다(서면3팀-1740 사실판단, 2026-12-07) */
     else { const L = LVL(c0); if (L >= 0 && cells[i0 + 1]) { lvl = L; label = cells[i0 + 1]; } }
     if (lvl < 0 || !label) continue; const nums = cells.map(num).filter(x => x > 0); const amt = nums.length ? Math.max(...nums) : 0;
-    anc.length = lvl; anc[lvl] = label; let disc = discOf(label); for (let k = lvl - 1; !disc && k >= 0; k--) disc = discOf(anc[k] ?? ''); cand.push({ lvl, label, amt, disc: disc || undefined }); }
+    anc.length = lvl; anc[lvl] = label; let disc = discOf(label); for (let k = lvl - 1; !disc && k >= 0; k--) disc = discOf(anc[k] ?? '');
+    /* '운반'·'도급자재대'·'하차비'처럼 이름만으로는 무엇의 것인지 모르는 줄은 바로 위 묶음 이름을 앞에 붙인다('토공 — 운반' → 토지 조성 흙의 사토 운반, '흙막이공사 — 도급자재대' → 건물 공사) — 두산 토목 내역서의 '1.7 운반'(사토운반)이 공통으로 잡히던 것(2026-12-07) */
+    let par = ''; for (let k = lvl - 1; !par && k >= 0; k--) par = anc[k] ?? ''; if (par && GENERIC.test(label.replace(/\s+/g, ''))) label = `${par.trim()} — ${label.trim()}`;
+    cand.push({ lvl, label, amt, disc: disc || undefined }); }
   const isLeaf = (i: number) => { const nx = cand[i + 1]; return !nx || nx.lvl <= cand[i].lvl; }; const key = (c: C) => `${c.lvl}|${c.label.replace(/\s+/g, '')}`;
   const parents = new Set(cand.filter((c, i) => !isLeaf(i)).map(key));   /* 맨 앞 요약(01. 건축공사·02. 토목공사…)과 뒤 세부가 겹치는 집계표 — 아래에 세부가 있는 이름은 요약 줄을 빼고 세부만 */
   /* 관급자재 묶음(도급자관급자재대·관급자관급자재대) 아래 줄은 모두 뺀다 — 같은 내역서가 요약과 세부를 두 번 싣는 것(행복드림센터)은 같은 줄을 한 번만 */
@@ -148,9 +161,24 @@ export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f
   if (f.works) lines = lines.map(l => l.cls === 'land' && /토공|터파기|흙막이|되메우기/.test(l.label.replace(/\s+/g, '')) && !/부지정지|형질|벌목|벌개|임목/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'common' as WCls } : l);
   if (f.type === 'sports') lines = lines.map(l => l.cls === 'common' && /수영장|유아풀|체온유지탕|헬스장/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
   /* 건물 건립공사의 토목 시트 줄은 국세청 회신·집행기준 39-80-1 기준으로 공종별(wclsCivil — 머리 주석 ①~⑤). 운영자 지시 2026-12-07 '토목공정 전체를 제외하지 말고 … 공정별로 구분'. 건축 공종 안 토공사(기초 터파기)는 그대로 */
-  if (isBuilding(f)) lines = lines.map(l => l.disc === '토목' && l.cls !== 'skip' ? { ...l, cls: wclsCivil(l.label) } : l);
+  if (isBuilding(f)) { lines = lines.map(l => l.disc === '토목' && l.cls !== 'skip' ? { ...l, cls: wclsCivil(l.label) } : l);
+    /* 흙운반·사토 처리는 터파기 흙인지 토지 조성 흙인지 사실판단(서면3팀-1740) — 같은 토목 시트의 토공 줄 금액 비례로 둘로 가름(흙깎기·흙쌓기·절토·성토 몫 → 토지 관련, 터파기·지하층 토공 몫 → 건물) */
+    const nl = (x: string) => x.replace(/\s+/g, ''); const civ = lines.filter(l => l.disc === '토목'); const sum = (L: WLine[]) => L.reduce((n, l) => n + l.amt, 0);
+    const soilLand = sum(civ.filter(l => l.cls === 'land' && /흙깎|흙깍|흙쌓|절토|성토/.test(nl(l.label)))), soilBld = sum(civ.filter(l => l.cls === 'common' && /터파기|토공/.test(nl(l.label)) && !/운반|사토|잔토/.test(nl(l.label))));
+    if (soilLand > 0 && soilBld > 0) { const r = soilLand / (soilLand + soilBld), pc = `${Math.round(r * 1000) / 10}%`;
+      lines = lines.flatMap(l => l.disc === '토목' && l.cls === 'common' && /흙운반|사토운반|사토처리|잔토처리|잔토운반|토사운반/.test(nl(l.label)) ? [{ ...l, amt: l.amt * (1 - r), label: `${l.label} — 터파기 흙 몫(토공 금액 비례)` }, { ...l, cls: 'land' as WCls, amt: l.amt * r, label: `${l.label} — 흙깎기·흙쌓기 흙 몫 ${pc}(토공 금액 비례, 서면3팀-1740 사실판단)` }] : [l]); } }
   const m = worksAll(); const area = m[f.name]?.area ?? (typeof f.share === 'number' ? f.share : 1); const { eff, sums } = worksCalc(lines, area, wallOk);
   const w: Works = { v: WORKS_V, src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines }; m[f.name] = w; worksSave(m); return w;
+}
+
+/** 옛 규칙 판(v < WORKS_V)으로 나뉜 저장분을, 이 브라우저에 남긴 원본 파일(worksFileSave)로 다시 읽어 지금 규칙으로 다시 나눔 — 담당자가 같은 내역서를 다시 올리지 않아도 된다
+ *  (운영자 2026-12-07 '결과가 왜 그대로야' — 사이트를 고쳐도 저장분이 옛 판이면 금액이 그대로였음). 원본이 없는 시설(파일을 남기기 전 저장분)은 그대로 두어 '다시 올리기' 할 일로. 되돌아오는 값: 다시 나눈 시설 이름 */
+export async function worksRefresh(org: Org | null, read: (f: File) => Promise<FileTable[]>): Promise<string[]> {
+  if (!org) return []; const m = worksAll(); const stale = org.facilities.filter(f => worksStale(f, m[f.name])); if (!stale.length) return [];
+  const files = await worksFilesAll(); const done: string[] = [];
+  for (const f of stale) { const b = files[f.name]; if (!b) continue;
+    try { const ts = await read(new File([b.data as BlobPart], b.name)); const bk = readWorksBook(ts); if (!bk) continue; worksPut(f, b.name, bk.lines, m[f.name]?.wallOk); done.push(f.name); } catch { /* 원본을 못 읽으면 다시 올리기 할 일 그대로 */ } }
+  return done;
 }
 
 /** 시설 목록에 반영(메모리) — 공종별 금액이 들어온 본공사는 토지 공종 확인을 마친 것으로 보고 공제 몫을 바꾼다 */

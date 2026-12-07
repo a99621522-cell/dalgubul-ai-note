@@ -20,7 +20,7 @@ import { startFromLink } from './vat_org';
 import { loadBig, saveBig } from './vat_store';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes, corrReason } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
-import { applyWorks, worksAll, worksFilesAll, worksFileSave, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
+import { applyWorks, worksAll, worksFilesAll, worksFileSave, worksRefresh, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
 import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, cwSel, toast, vatConfirm, readJsonFile, scrollTo, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
 
 type Src = 'inv' | 'card';
@@ -753,6 +753,8 @@ function init(D: Data) {
   function load(): State | null { try { const s = stored; if (!s) return null; const j = JSON.parse(s) as State; return j && j.v === 1 && Array.isArray(j.rows) ? j : null; } catch { return null; } }
   /* 다시 열 때 — 저장된 결과 화면이 지금 자료와 같으면 계산하지 않고 그것을 보여 준다 */
   void (async () => { let snap: { sig: string; html: string; go2: string; go3: string; stat: string } | null = null;
+    /* 옛 규칙으로 나뉜 공사 내역서 저장분은 브라우저에 남긴 원본으로 먼저 다시 나눈다(vat_works.ts worksRefresh) — 지문(worksAll)이 바뀌어 아래에서 다시 계산 */
+    try { const rf = await worksRefresh(org, f => readTableFiles(f, WORKS_SHEET, 40)); if (rf.length) { applyWorks(org); toast(`저장돼 있던 공사 내역서 ${rf.length}개(${rf.map(x => x.replace(/\(.*?\)/g, '').trim()).join(' · ')})를 국세청 회신·집행기준 39-80-1 기준으로 공종별로 다시 나눠 계산합니다 — 다시 올리지 않아도 됩니다`); } } catch { /* */ }
     if (st.rows.length >= BIG) { try { snap = JSON.parse((await loadBig(SNAP)) ?? 'null'); } catch { snap = null; } }
     if (!snap || snap.sig !== snapSig() || !snap.html) { build(); return; }
     document.body.dataset.rvSnap = '1'; const el = $('rf-sum'); if (el) el.innerHTML = snap.html;

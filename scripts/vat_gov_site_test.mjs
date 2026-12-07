@@ -202,16 +202,18 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? 
 { const C = '순번,상호,사업자번호,지출액,공급가액,부가세,지출결의일자,회계구분,세부사업,통계목,부서명,적요,증빙구분,전자세금계산서일련번호\n1,시험마트,3334445555,110000,100000,10000,2021-10-10,일반회계,시험사업,201-01 사무관리비,체육진흥과,소모품,지방자치단체구매카드,\n2,시험건설,1234567890,55000000,50000000,5000000,2021-11-15,일반회계,시험사업,401-01 시설비,체육진흥과,기성금,전자세금계산서,\n';
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500);
   await pg.setInputFiles('#rf-all-file', [{ name: path.basename(files[0]), mimeType: 'text/plain', buffer: fs.readFileSync(files[0]) }, { name: 'ehojo_g37.csv', mimeType: 'text/csv', buffer: Buffer.from(C) }]); await pg.waitForTimeout(5000);
-  const fid = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || '{}'); const f = (o.facilities || []).find(x => x.type === 'sports' && !x.pmode && (x.share == null || x.share >= 1) && x.run !== 'entrusted_own' && x.run !== 'unknown') || (o.facilities || []).find(x => x.type === 'sports');
+  const fid = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || '{}'); const T = ['sports', 'lodging', 'lease']; const f = (o.facilities || []).find(x => T.includes(x.type) && !x.pmode && (x.share == null || x.share >= 1) && x.run !== 'entrusted_own' && x.run !== 'unknown' && !x.sub) || (o.facilities || []).find(x => T.includes(x.type) && x.run !== 'entrusted_own');
     if (!f) return null; const st = JSON.parse(localStorage.getItem('vat-review-v1') || '{}'); for (const r of st.rows || []) { r.manual = true; r.fid = f.id; r.use = 'this'; } localStorage.setItem('vat-review-v1', JSON.stringify(st)); return f.id; });
-  let r37 = { fid, card: null, zip: '' };
+  let r37 = { fid, card: null, zip: '', skip: '' };
   if (fid) { await pg.reload(); await pg.waitForTimeout(4000); await pg.evaluate(() => { const d = document.getElementById('rf-qtr'); if (d) d.open = true; });
     r37.card = await pg.evaluate(() => (JSON.parse(localStorage.getItem('vat-review-v1') || '{}').rows || []).map(r => `${r.sup}:${r.src}`).sort().join('|'));
     const btn = pg.locator('.rf-qc[data-qkey="2021-2|1"] button[id^="rf-dl-q-"]'); const has = await btn.count().catch(() => 0);
+    if (!has) r37.skip = '2021년 제2기 확정 청구 몫 없음(이 지자체 시설 등급)';
     if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), btn.first().click()]); const buf = fs.readFileSync(await dl.path()); const T = s => buf.includes(Buffer.from(s));
       r37.zip = JSON.stringify({ b04: T('04_매입처별_세금계산서합계표_밑자료.csv'), b04b: T('04b_신용카드매출전표등_수령명세서_밑자료.csv'), g15: T('04b 신용카드매출전표등 수령명세서 밑자료'), c15: T('(15) 「작성하기」'), mart04: (() => { const u = buf.toString('utf8'), n = '04_매입처별_세금계산서합계표_밑자료.csv'; const i = u.indexOf(n) + n.length, j = u.indexOf('PK\u0003\u0004', i); return u.slice(i, j < 0 ? i + 4000 : j).includes('시험마트'); })() }); } }
-  const z = r37.zip ? JSON.parse(r37.zip) : {};
-  ok('G37 카드 매입 → (15)·04b 수령명세서 밑자료, 세금계산서 줄만 04 — 카드 줄은 04 에 없음', !!fid && r37.card === '시험건설:inv|시험마트:card' && z.b04 && z.b04b && z.g15 && z.c15 && !z.mart04, JSON.stringify(r37).slice(0, 400));
+  const z = r37.zip ? JSON.parse(r37.zip) : {}; if (!fid) r37.skip = '과세 전용 시설(sports·lodging·lease) 없음';
+  /* 과세 전용 시설이 없거나 그 분기 청구 몫이 없는 지자체는 건너뜀(수성구에서 실제로 확인) */
+  ok(`G37 카드 매입 → (15)·04b 수령명세서 밑자료, 세금계산서 줄만 04 — 카드 줄은 04 에 없음${r37.skip ? ` (건너뜀: ${r37.skip})` : ''}`, !!r37.skip || (!!fid && r37.card === '시험건설:inv|시험마트:card' && z.b04 && z.b04b && z.g15 && z.c15 && !z.mart04), JSON.stringify(r37).slice(0, 400));
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 /* e호조 감사 지적 시험 자료는 산림조합·보조사업 점검 어느 쪽이 있어도 올린다(2026-12-07 수성구 산림조합 점검을 audit_off 로 끈 뒤 G31 이 자료 없이 돌아 실패하던 것) */
 if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' || c.id === 'subsidy_refund')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');

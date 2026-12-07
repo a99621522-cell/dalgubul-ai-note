@@ -7,7 +7,7 @@ import { contractsCtx, type CtrCtx } from './vat_contracts';
 import { commonMistakesHtml, refundCalcHtml, refundCalc, PLAIN, plainTodo, type Diag, type CalcRow } from './vat_diag';
 import { buildQuestions, askHtml, answer, answerGroup, undo, revenueOf } from './vat_ask';
 import { focusHtml, wireFocus, facLaw, salesEst } from './vat_focus';
-import { worksAll } from './vat_works';
+import { worksAll, worksStale } from './vat_works';
 import type { Risk } from './vat_persuade';
 import type { AddCheck } from './vat_quarter';
 import type { UResult } from './vat_unlock';
@@ -361,6 +361,9 @@ function init(D: Data) {
     if (pend.length) { const pm = pend.filter(f => f.pmode), ar = pend.filter(f => !f.pmode);   /* 과세기간별 시설은 무엇을 넣는지(예시 설정 period_split 이름표)까지 */
       L.push({ done: false, t: `${ar.length ? '면적·' : ''}과세기간 수입 넣기 — ${pend.length}곳`, d: [...pm.map(f => `${sn(f.name)}: 과세기간마다 ${f.plabel?.tax ?? '과세 수입'}와 ${f.plabel?.ex ?? '면세 수입'} 공급가액을 넣으면 그 비율로 이 시설 매입세액이 청구에 들어갑니다(시행령 제81조 제1항)`), ar.length ? `${ar.slice(0, 4).map(f => sn(f.name)).join(' · ')}${ar.length > 4 ? ' 등' : ''}: 과세·면세가 섞인 건물이라 면적(설계도서·임대 대장)을 넣어야 그 몫이 청구에 들어갑니다` : ''].filter(Boolean).join(' / ') + ' — 넣지 않으면 0원으로 둡니다', go: 'rf-focus' }); }
     if (confState && confState.total) L.push({ done: confState.done >= confState.total, t: `세무서에 내기 전 확인 — ${confState.done}/${confState.total}`, d: confState.done >= confState.total ? '' : '관람석·강습 수입·사용료 매출 신고처럼 받은 서류를 보고 누르기만 하면 됩니다(적을 것 없음)', go: 'rf-conf-d' });
+    /* 건물 건립공사의 토목공사 전부 제외(2026-12-07)보다 먼저 올린 공사 내역서(수성행복드림센터 준공내역서) — 저장분은 옛 규칙이라 다시 올려야 함 */
+    const WA = worksAll(); const stale = org.facilities.filter(f => worksStale(f, WA[f.name]));
+    if (stale.length) L.push({ done: false, t: `공사 내역서 다시 올리기 — ${stale.map(f => sn(f.name)).join(' · ')}`, d: '2026-12-07부터 건물 건립공사의 토목공사(부지 토공·배수·포장·옹벽·부대토목)는 공종 전부를 공제에서 빼도록 바뀌었습니다. 앞서 올린 내역서는 옛 규칙(토목 줄마다 가름)으로 나뉘어 있어, 같은 준공내역서를 「파일 올리기」에 다시 놓으면 새 규칙으로 다시 나눕니다 — 다시 올리기 전까지는 옛 공제 몫 그대로입니다', go: 'rf-all-file' });
     const gp = (D.govs ?? []).find(g => g.name === org.org); const docs = gp?.docs ?? [];   /* 받아 둘 자료(govs.yml docs) — 받을 곳·자료·쓰는 곳 */
     if (docs.length) L.push({ done: false, t: `받아 둘 자료 — ${docs.length}가지(${[...new Set(docs.map(x => x.dept))].join(' · ')})`, d: '받으면 금액이 늘거나 세무서 질문에 답할 수 있는 자료입니다 — 없어도 지금 금액으로 낼 수 있습니다', list: docs.map(x => `<b>${esc(x.dept)}</b> — ${esc(x.what)}<br><span class="note">${esc(x.use)}</span>`) });
     /* 공급받는자 번호 확인 — 당초 신고에 없던 세금계산서를 더하는 분기만(그 밖의 분기는 당초 신고 (10) 안에서 (17)→(18)이라 확인할 필요 없음). 운영자 2026-12-03 */

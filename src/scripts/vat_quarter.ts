@@ -274,7 +274,7 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
     새 판정 없음 — 시설 유형·과세 몫·공종 분류는 화면 계산에 쓴 값 그대로. 판정은 참고이며 기관의 판단이 아니다 */
 export type EvidCtx = { D: Data; org: Org | null; laws: { fetched?: string; arts: Record<string, string> } | null; works: Record<string, Works> ; workFiles?: Record<string, { name: string; data: Uint8Array }>; ctr?: CtrCtx | null };
 const LAWFULL: Record<string, string> = { act: '부가가치세법', decree: '부가가치세법 시행령', rule: '부가가치세법 시행규칙', basic: '국세기본법', special: '조세특례제한법', special_decree: '조세특례제한법 시행령', waste: '폐기물관리법' };
-const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토) — 공제 안 함(시행령 제80조)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽 — 구축물 확인 전 넣지 않음', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
+const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토) — 공제 안 함(시행령 제80조)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽 — 구축물 확인 전 넣지 않음', civil: '건물 건립공사의 토목공사 — 공제 안 함(토지 관련·건물 원가 아님, 2026-12-07 확인)', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
 const SHARED_RULINGS = ['sc-2017du55329', 'tt-2014seo3012', 'nts-2017-1499', 'guide-40-81-6'];
 const CRLF = (s: string) => s.replace(/\r?\n/g, '\r\n');
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
@@ -295,12 +295,12 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     if (typeof sh === 'number' && sh > 0 && sh < 1) { shared = true; L.push(`  과세 몫: ${(sh * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적(또는 공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)`); }
     const w = ev.works[f.fac] ?? Object.entries(ev.works).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1];
     if (w || pf?.works) works = true;
-    if (w) { L.push(`  공사 내역서로 공종을 나눔: 토지 조성·옹벽·무료 구역 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
+    if (w) { L.push(`  공사 내역서로 공종을 나눔: 토지 조성·옹벽·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
       evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).map(([k, v]) => [k, Math.round(v), WCLS[k] ?? '']), [], ['공종', '분류', '금액(원)'], ...w.lines.map(l => [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt)])])); }
     const note = pf?.note ?? of?.note; if (note) L.push(`  조사 메모: ${note}`);
     const lw = pf?.law ?? parent?.law; for (const x of lw?.items ?? []) L.push(`  [${x.t}] ${x.b}`); for (const r of lw?.rulings ?? []) if (!rul.includes(r)) rul.push(r);
     facs.push({ fac: f.fac, n: f.n, claim: f.claim, type: ft?.name ?? '', status: ft ? (ft.status === 'taxable' ? '과세' : ft.status === 'exempt' ? '면세' : '확인') : '', cond: ft?.cond ?? '', share: typeof sh === 'number' && sh > 0 && sh < 1 ? `${(sh * 100).toFixed(1)}% — 과세 면적(공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)` : '전액',
-      works: w ? `공사 내역서로 토지 조성·옹벽·무료 구역 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}%` : '', note: note ?? '', law: (lw?.items ?? []).map(x => `[${x.t}] ${x.b}`).join('\n\n') });
+      works: w ? `공사 내역서로 토지 조성·옹벽·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}%` : '', note: note ?? '', law: (lw?.items ?? []).map(x => `[${x.t}] ${x.b}`).join('\n\n') });
     for (const e of [...(pf?.evidence ?? []), ...(parent?.evidence ?? [])]) evid.set(e.name, e.text);
     /* 담당자가 올린 공사 내역서 원본(준공·설계 내역서)과 나라장터 계약 목록(계약일·업체·금액·준공) — 같은 시설 묶음(이름 첫 낱말이 같은 시설) */
     const head = (n: string) => n.split(/[\s(]/)[0]; const fam = (n: string) => head(n) === head(f.fac);

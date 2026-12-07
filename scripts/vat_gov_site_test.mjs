@@ -86,6 +86,11 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
 { const au = await pg.evaluate(() => ({ n: document.querySelectorAll('#rf-audit .rf-audit-l > li').length, f: [...document.querySelectorAll('#rf-audit .rf-audit-f')].map(x => x.textContent.slice(0, 60)) }));
   ok('G27 신고서 올린 뒤 감사 지적 대조 줄', au.n >= 1 && au.f.length >= 1 && au.f.some(t => /환급|세입 처리/.test(t)), JSON.stringify(au).slice(0, 300)); }
 { const t = await pg.textContent('#rf-mytodo').catch(() => ''); const n = await pg.locator('#rf-mytodo .rf-mytodo-l > li').count(); ok('G19 결과 아래 \'○○ 담당자가 할 일\' 목록(남은 일·바로 가기)', /담당자가 할 일/.test(t ?? '') && n >= 3 && /돌려받는 신청 내기/.test(t ?? ''), `${n}개`); }
+/* G19b 건물 건립공사(works·이름에 건립)의 공사 내역서를 옛 규칙(v 없음)으로 나눠 둔 저장분이 있으면 '공사 내역서 다시 올리기' 할 일(2026-12-07 토목공사 전부 제외) */
+{ const bf = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || '{}'); const f = (o.facilities || []).find(x => x.works || /건립|신축|증축/.test(x.name)); if (!f) return null;
+    localStorage.setItem('vat-works-v1', JSON.stringify({ [f.name]: { src: '시험.xlsx', at: '2026-12-01', area: 0.5, eff: 0.4, wallOk: false, sums: { tax: 1, common: 1, land: 0, free: 0, wall: 0, ovh: 0, skip: 0 }, lines: [{ label: '시험', cls: 'common', amt: 1 }] } })); return f.name; });
+  if (bf) { await pg.reload(); await pg.waitForTimeout(3000); const t = (await pg.textContent('#rf-mytodo').catch(() => '')) ?? ''; ok('G19b 옛 규칙으로 나눈 건립공사 내역서 → 다시 올리기 할 일', /공사 내역서 다시 올리기/.test(t) && t.includes(bf.replace(/\(.*?\)/g, '').trim()), `${bf} · ${/공사 내역서 다시 올리기/.test(t)}`);
+    await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); await pg.reload(); await pg.waitForTimeout(2500); } }
 { const g = await pg.evaluate(() => ({ files: document.getElementById('rf-files')?.checkVisibility() ?? false, ref: document.getElementById('rf-ref')?.checkVisibility() ?? false, open: !!document.getElementById('rf-qtr')?.open, first: (() => { const q = document.getElementById('rf-qtr'), b = document.getElementById('rf-dl-get'); return !!q && !!b && !!(q.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })() }));
   ok('G25 결과 = 분기별 금액·서류가 맨 앞에 펼쳐짐, 파일별로 보기·참고는 「검토·고치기」 접힘 안(2026-12-04)', !g.files && !g.ref && g.open && g.first, JSON.stringify(g)); }
 /* G23 분기(신고서)별 경정청구 서류(2026-12-03): 펼치면 신고서마다 한 줄 → 받기 = zip(제출 안내·경정청구서~사유서 한 PDF) */
@@ -131,6 +136,8 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
   const w = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')); const hit = Object.keys(w).filter(k => land.includes(k));
   const li = await pg.locator('#rf-all-list li', { hasText: '공사 내역서' }).count();
   ok('G16 공사 내역서 → 본공사 공종 나눔(공제 몫 저장·목록 표시)', hit.length >= 1 && li >= 1 && hit.every(k => w[k].eff > 0 && w[k].eff < 1), `${hit.length}곳 ${hit.map(k => w[k].eff).join(',')} · 목록 ${li}`);
+  /* G16b 건물 건립공사(테크노스포츠센터)는 토목공사 공종 전부가 civil(불공제) — 기입표의 '토목 — 토공(부지 조성)' 5억 + '토목 — 주차장·보도 포장' 3억(운영자 확인 2026-12-07 '건축물 만들때 토목공사는 빠진다고 하네') */
+  const tk = hit.find(k => /테크노/.test(k)); if (tk) { const s = w[tk].sums; ok('G16b 건물 건립공사의 토목공사는 전부 불공제(civil)', s.civil === 800000000 && !s.land && !s.free && Math.abs(w[tk].eff - (400000000 + 4000000000 * w[tk].area) / 5200000000) < 0.001, JSON.stringify({ civil: s.civil, land: s.land, free: s.free, eff: w[tk].eff, area: w[tk].area })); }
   await pg.evaluate(() => localStorage.removeItem('vat-works-v1'));
   /* G22 공사 종류마다 시트가 따로인 준공내역서(2026-12-03 수성구 실물 배치를 본뜬 지어낸 값) — 요약 줄·관급자재·일위대가를 빼고 공종별로 합친다 */
   const mf = wf.find(f => /준공내역서/.test(f.name)); const goTo = land.find(n => /고산/.test(n));

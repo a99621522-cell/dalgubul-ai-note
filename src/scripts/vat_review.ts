@@ -28,7 +28,7 @@ type UseK = 'this' | 'multi' | 'admin';
 /** 붙여넣은 매입 한 건. fid: 시설 id | 'admin'(본청·행정 공통 — 과세 시설과 함께) | 'exempt'(면세·행정 전용) | 'none'(모름). manual 이면 공급자 기본값보다 우선 */
 type AudRow = { biz: string; sup: string; d: string; amt: number; tax: number; ev: string };
 type AudX = { ret?: import('./vat_return').RetRow[]; parts?: { name: string; sure: boolean | 'tax'; n: number; amt: number; tax: number }[]; chk?: number; n: number; amt: number; tax: number; est: number; nol?: { n: number; tax: number }; adm?: { n: number; tax: number; fac: string[] }; pm?: { n: number; tax: number; fac: string[]; per: string[] }; own?: { n: number; tax: number; fac: string[] }; next?: { n: number; tax: number; per: string[] }; top: AudRow[]; unk?: { n: number; amt: number; top: AudRow[] }; inv?: { n: number; amt: number } };
-type RvRow = { tsrc?: 'col' | 'est'; evk?: string; mok?: string; id: string; src: Src; d: string; pkey: string; apno?: string; dpay?: string; sup: string; sreg: string; desc: string; amt: number; tax: number; preg: string; biz: string; dept: string; fid?: string; use?: UseK; what?: string; cw?: string; manual?: boolean; vat_sep?: boolean };
+type RvRow = { tsrc?: 'col' | 'est'; evk?: string; mok?: string; id: string; src: Src; d: string; pkey: string; apno?: string; dpay?: string; sup: string; sreg: string; desc: string; amt: number; tax: number; preg: string; biz: string; dept: string; fid?: string; use?: UseK; what?: string; cw?: string; manual?: boolean; vat_sep?: boolean; syn?: 'sum' };
 /** filed: unknown 모름(상한만) | filed 신고했고 이 목록도 들어 있음((18) 입력) | excluded 신고는 했지만 이 목록은 안 넣음(전액 후보) | none 신고 자체 없음(기한후신고) */
 type Filed = { filed: 'filed' | 'excluded' | 'none' | 'unknown'; deduct: number | null; nondeduct: number | null; er: number | null };
 type SupSet = { fid: string; use: UseK; what?: string; cw?: string; via?: 'ctr' };
@@ -101,8 +101,14 @@ function init(D: Data) {
     if (drop.size) st.rows = st.rows.filter(r => !drop.has(r.id)); return drop.size; }
   /* 지출 자료에는 없고 홈택스 목록에만 있는 세금계산서 가운데 청구에 들어간 것 — 담당자 할 일(vat_refund.ts) */
   /* 홈택스 목록에만 있는 세금계산서는 시설에 붙어도 지금 금액에 넣지 않고 '확인 뒤 더 청구'로 둔다(bareHeld: 줄 id → 넣었더라면의 공제 몫) — 2026-12-07 수성구 실자료: 원도급사 세금계산서 세액의 절반이 e호조에 없고(하도급 직불로 보임) 하수급인 지급 줄은 세부사업으로 이미 청구에 들어 있어 더하면 이중 계산. 운영자 '그렇게 바꿔' */
-  const bareHeld = new Map<string, number>();
-  const bareSum = () => { let n = 0, tax = 0, claim = 0; for (const r of st.rows) if (isBare(r)) { const h = bareHeld.get(r.id); if (h) { n++; tax += r.tax; claim += h; } } return n ? { n, tax, claim } : null; };
+  /* 세금계산서 기준(운영자 2026-12-07 '17억 4천만원은 근거가 확실하냐고? 세금계산서는 있잖아'): 업체별 합계표(매입처별 세금계산서합계표)가 있는 과세기간은 세무서가 가진 세금계산서를 기준으로 센다 —
+     ① 그 과세기간 합계표에 세금계산서가 없는 업체의 지출 줄(수성구 실자료: 행복드림 지출 세액의 4분의 1이 하수급인 직불 — 세금계산서는 원도급사 이름으로 합계표에 있음)은 공제 몫을 noInvHeld 에 적고 지금 금액에서 뺀다(원도급사 세금계산서로 셈, 더하면 이중 계산)
+     ② 홈택스 목록에만 있는 줄(bare)은 그 과세기간 합계표가 있으면 세금계산서 그대로 세고(bareAll), 합계표가 없는 과세기간이면 보류(bareHeld)
+     ③ 한 시설에만 붙은 업체의 합계표 세액이 올린 지출보다 크면(원도급사 — 직불 몫·올리지 않은 달) 그 차이를 그 업체의 보완 줄(syn 'sum', id 'sum|과세기간|등록번호')로 넣어 지금 금액·서류에 들어가게 한다 — 세무서가 가진 합계표의 세액이라 근거가 됨(운영자 '세금계산서는 있는데 왜 자꾸 없다고 해'). 계산마다 지우고 다시 만든다 */
+  const bareHeld = new Map<string, number>(), bareAll = new Map<string, number>(), noInvHeld = new Map<string, number>();
+  let sumPlus: { n: number; tax: number; claim: number; top: { sup: string; sreg: string; k: string; tax: number; claim: number }[] } | null = null;
+  const bareSum = () => { let n = 0, tax = 0, claim = 0, heldClaim = 0; for (const r of st.rows) if (isBare(r)) { const c = bareAll.get(r.id); if (c) { n++; tax += r.tax; claim += c; heldClaim += bareHeld.get(r.id) ?? 0; } } return n ? { n, tax, claim, heldClaim } : null; };
+  const noInvSum = () => { let n = 0, tax = 0, claim = 0; for (const r of st.rows) { const c = noInvHeld.get(r.id); if (c) { n++; tax += r.tax; claim += c; } } return n ? { n, tax, claim } : null; };
   const pName = (k: string) => { const [y, h] = k.split('-'); return `${y}년 제${h}기(${h === '1' ? '1~6' : '7~12'}월)`; };
   const pInfo = (k: string) => claimPeriod(`${k.split('-')[0]}-${k.split('-')[1] === '1' ? '03' : '09'}-01`)!;
   const periods = () => [...new Set(st.rows.map(r => r.pkey))].sort();
@@ -300,12 +306,29 @@ function init(D: Data) {
      큰 자료(3,000건 이상)는 계산이 끝날 때마다 결과 화면을 저장해 두고, 다시 열면 그 화면을 바로 보여 준다 — 받기 단추를 누르거나 「자세히」를 펼 때만 다시 계산 */
   function build() { const sg = snapSig(); built = true; delete document.body.dataset.rvSnap; build0(); snapSave(sg); }   /* 지문은 계산 전에 — 계산 중에 채워지는 기본값(과세기간 칸 등)이 섞이지 않게 */
   function build0() { bizG.clear();
+    st.rows = st.rows.filter(r => !r.syn);
+    const SM = st.sums ?? []; const hasK = new Set(SM.map(d => d.k).filter(Boolean)); const HT = new Map<string, number>(); for (const d of SM) for (const x of d.rows) if (x.sreg) HT.set(`${d.k}|${x.sreg}`, (HT.get(`${d.k}|${x.sreg}`) ?? 0) + x.tax);
+    const Eh = new Map<string, number>(); for (const r of st.rows) if (r.src === 'inv' && r.sreg) Eh.set(`${r.pkey}|${r.sreg}`, (Eh.get(`${r.pkey}|${r.sreg}`) ?? 0) + r.tax);   /* 올린 지출(홈택스 전용 줄 포함)의 업체·과세기간 세액 */
+    if (SM.length) {
+      /* 업체마다 지출 줄의 시설 비중(세액) — 여러 시설·사업에 걸친 업체(예: 조성공사와 하수관로를 같이 한 건설사)는 합계표 초과분을 그 비중으로 나눈다. 시설이 아닌 몫(fid 없음·행정·면세)은 공제 0 이라 지워짐 */
+      const facSh = new Map<string, Map<string, { tax: number; tpl: RvRow }>>(); for (const r of st.rows) { if (r.src !== 'inv' || !r.sreg) continue; const fid = assignOf(r).a?.fid ?? ''; const m = facSh.get(r.sreg) ?? facSh.set(r.sreg, new Map()).get(r.sreg)!; const x = m.get(fid); if (x) { x.tax += r.tax; if (isBare(x.tpl) && !isBare(r)) x.tpl = r; } else m.set(fid, { tax: r.tax, tpl: r }); }
+      /* 지출의 절반 이상이 돈을 받는 시설에 붙은 업체(공사 원도급사·시설 설비 업체)만 — 전기요금·물품처럼 기관 전체에 걸친 업체의 빠진 세금계산서는 시설 몫이라 볼 근거가 없어 보완하지 않음 */
+      const isFac = (fid: string) => !!fid && fid !== 'admin' && fid !== 'exempt';
+      for (const [k, h] of HT) { const gap = h - (Eh.get(k) ?? 0); if (gap <= 1000) continue; const [pk, sreg] = k.split('|'); const m = facSh.get(sreg); if (!m) continue; const tot = [...m.values()].reduce((n, x) => n + x.tax, 0); if (tot <= 0) continue; const facTot = [...m.entries()].filter(([f]) => isFac(f)).reduce((n, [, x]) => n + x.tax, 0); if (facTot < tot * 0.5) continue;
+        for (const [fid, x] of m) { if (!fid || fid === 'admin' || fid === 'exempt') continue; const part = Math.round(gap * x.tax / tot); if (part <= 1000) continue;
+          st.rows.push({ ...x.tpl, id: `sum|${k}|${fid}`, syn: 'sum', pkey: pk, d: `${pk.slice(0, 4)}-${pk.endsWith('1') ? '06' : '12'}-15`, dpay: undefined, apno: undefined, tax: part, amt: Math.round(part * 11), manual: false, desc: `매입처별 세금계산서합계표 ${pk.replace('-', '년 제')}기 ${x.tpl.sup} 세액 가운데 올린 지출 자료에 없는 몫(하도급 직불·올리지 않은 달의 세금계산서)${m.size > 1 ? ` — 이 업체 지출의 시설 비중 ${Math.round(x.tax / tot * 1000) / 10}%` : ''}` }); } } }
     const ps = periods(); const res = $('rv-result')!;
     if (!st.rows.length) { rowDiags = []; cbRows = []; res.innerHTML = `<p class="callout info">아직 넣은 매입 목록이 없습니다. 홈택스 전자세금계산서 목록(매입) 엑셀 파일을 ③에 놓으세요(5년치 여러 파일을 한꺼번에).</p>`; const sb = $('rv-sup-box'); if (sb) sb.innerHTML = ''; $('rv-stat')!.textContent = ''; emit(null); return; }
-    const outs = new Map<string, RowOut>(); bareHeld.clear();
+    const outs = new Map<string, RowOut>(); bareHeld.clear(); bareAll.clear(); noInvHeld.clear(); sumPlus = null;
     for (const r of st.rows) { let o = judgeRow(r);
-      if (o.claim > 0 && isBare(r)) { bareHeld.set(r.id, o.claim); o = { ...o, claim: 0, cat: 'check', label: `${o.label} — 지출 자료에 없는 홈택스 세금계산서(확인 뒤 청구)`, why: [...o.why, '홈택스 목록에만 있고 올린 지출 자료(e호조)에 같은 건이 없어 지금 금액에 넣지 않습니다 — 하도급 직불이면 하수급인 지급 줄로 이미 들어 있을 수 있어(이중 계산) 확인 뒤 더 청구합니다'] }; }
+      if (o.claim > 0 && isBare(r)) { bareAll.set(r.id, o.claim); if (!hasK.has(r.pkey)) { bareHeld.set(r.id, o.claim); o = { ...o, claim: 0, cat: 'check', label: `${o.label} — 지출 자료에 없는 홈택스 세금계산서(이 과세기간 합계표가 없어 확인 뒤 청구)`, why: [...o.why, '홈택스 목록에만 있고 올린 지출 자료(e호조)에 같은 건이 없습니다 — 이 과세기간의 업체별 합계표가 없어 하수급인 지급 줄과 겹치는지(하도급 직불) 가릴 수 없으므로 지금 금액에 넣지 않습니다. 합계표를 올리면 세금계산서 기준으로 셉니다'] }; } }
+      else if (o.claim > 0 && r.src === 'inv' && !r.syn && r.sreg && hasK.has(r.pkey)) { const kk = `${r.pkey}|${r.sreg}`; const h = HT.get(kk) ?? 0, e = Eh.get(kk) ?? 0;
+        if (!h) { noInvHeld.set(r.id, o.claim); o = { ...o, claim: 0, cat: 'check', label: `${o.label} — 이 과세기간 합계표에 이 업체 세금계산서 없음(원도급사 세금계산서로 셈)`, why: [...o.why, '이 과세기간 매입처별 세금계산서합계표에 이 업체의 세금계산서가 없습니다 — 하도급대금 직불(세금계산서는 원도급사가 발급)이면 원도급사 세금계산서로 세야 하므로 이 줄은 지금 금액에 넣지 않습니다(이중 계산 방지). 종이 세금계산서 등 실제로 받은 것이면 확인 뒤 넣습니다'] }; }
+        else if (e > h + 1000) { const f = h / e, c = Math.round(o.claim * f); noInvHeld.set(r.id, o.claim - c); o = { ...o, claim: c, label: `${o.label} — 합계표 세액 안에서 ${Math.round(f * 1000) / 10}%`, why: [...o.why, `이 과세기간 올린 지출의 이 업체 세액(${fmt(e)}원)이 매입처별 세금계산서합계표의 세액(${fmt(h)}원)보다 큽니다 — 세금계산서가 다른 과세기간에 발급된 것이거나(그 과세기간의 합계표 초과분으로 셈) 세금계산서 없는 지급이라, 합계표 세액 비율만큼만 지금 금액에 넣습니다`] }; } }
       outs.set(r.id, o); }
+    /* 합계표 보완 줄 가운데 공제 몫이 없는 것(면세비율 없음 등)은 지운다 — 남은 것은 세금계산서 기준으로 지금 금액·서류에 들어감 */
+    { const dropS = st.rows.filter(r => r.syn && (outs.get(r.id)?.claim ?? 0) <= 0); if (dropS.length) { const ids = new Set(dropS.map(r => r.id)); st.rows = st.rows.filter(r => !ids.has(r.id)); for (const id of ids) outs.delete(id); }
+      const S2 = st.rows.filter(r => r.syn); if (S2.length) sumPlus = { n: S2.length, tax: S2.reduce((n, r) => n + r.tax, 0), claim: S2.reduce((n, r) => n + outs.get(r.id)!.claim, 0), top: S2.map(r => ({ sup: r.sup, sreg: r.sreg, k: r.pkey, tax: r.tax, claim: outs.get(r.id)!.claim })).sort((a, b) => b.claim - a.claim).slice(0, 8) }; }
     /* 과세기간별 공급가액 비율 시설(pmode)의 공사·설비(감가상각자산)는 취득한 과세기간 비율로 공제하고 굳힌다. 뒤 과세기간 비율이 마지막으로 정한 비율보다 5%p 이상 바뀌면
        재계산(시행령 제83조: 매입세액 × (1 − 체감률 × 경과 과세기간 수) × 비율 증감, 건물·구축물 5%·20과세기간, 그 밖 25%·4과세기간) — 늘면 그 기간 추가 공제, 줄면 납부.
        청구 금액에는 넣지 않고 '먼저 볼 곳'에 따로 보인다(운영자 2026-12-02 '스타디움은 지은지 오래 되었잖아' — 2001 준공 본 건물은 기간 밖, 최근 공사만) */
@@ -420,7 +443,7 @@ function init(D: Data) {
     $<HTMLInputElement>('rv-bsel-all')?.addEventListener('change', e => document.querySelectorAll<HTMLInputElement>('[data-bsel]').forEach(c => { c.checked = (e.target as HTMLInputElement).checked; }));
     $('rv-bb-apply')?.addEventListener('click', () => { const fid = $<HTMLSelectElement>('rv-bb-fid')!.value; const use = $<HTMLSelectElement>('rv-bb-use')!.value as UseK; const keys = [...document.querySelectorAll<HTMLInputElement>('[data-bsel]:checked')].map(c => c.dataset.bsel!); if (!keys.length) { toast('세부사업을 먼저 선택하세요'); return; } if (!fid) { toast('적용할 시설을 고르세요'); return; } const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); for (const k of keys) m[k] = { fid, use }; save(); build(); toast(`세부사업 ${keys.length}개에 적용했습니다`, { label: '세부사업 일괄 지정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
     $('rv-bb-rest')?.addEventListener('click', () => { const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); const g = new Map<string, RvRow[]>(); for (const r of st.rows) if (r.biz && r.tax > 0) { const a = g.get(r.biz) ?? []; a.push(r); g.set(r.biz, a); } let n = 0; for (const [k, rs] of g) { if (m[k] || (org && (matchMap(org, k, rs[0].dept) || matchFacilityName(org, '', k, k)))) continue; m[k] = { fid: 'exempt', use: 'this' }; n++; } if (!n) { toast('남은 세부사업이 없습니다'); return; } save(); build(); toast(`남은 세부사업 ${n}개를 면세·행정으로 두었습니다`, { label: '남은 사업 면세·행정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
-    emit({ U, total, capTotal, undAll, needDed, bare: bareSum(), per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
+    emit({ U, total, capTotal, undAll, needDed, bare: bareSum(), noinv: noInvSum(), sumPlus, per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
     $('rv-stat')!.textContent = `${st.rows.length}건 · ${ps.length}개 과세기간 · 공급자 ${supList.length}곳 · 저장됨(이 브라우저)`;
     wireInquiry(res);
     document.querySelectorAll<HTMLInputElement>('[data-sales]').forEach(i => { const v = st.sales?.[i.dataset.sales!]; i.value = v ? fmt(v) : ''; i.addEventListener('change', () => { (st.sales ??= {})[i.dataset.sales!] = i.value.trim() === '' ? null : num(i.value); save(); build(); }); });
@@ -735,7 +758,7 @@ function init(D: Data) {
         const inWin = (r: RvRow) => R.mode === 'upper' || R.mode === 'check' || (claimPeriod(r.d)?.days ?? -1) >= 0;   /* 돌려받는 길이 5년(경정청구·상대방 수정세금계산서)인 유형은 그 안의 지급만 */
         const base = st.rows.filter(r => { const t = `${r.biz} ${r.desc}`; return tx.test(t) && !(no && no.test(t)) && (!sp || sp.test(r.sup)) && r.amt > 0 && inWin(r) && (!mk || !r.mok || mk.test(r.mok)); });   /* 통계목 칸이 있으면 보조금·위탁 지급만(구가 직접 발주한 공사 제외) */
         const noLease = (r: RvRow) => !!R.lease && leaseBy.get(claimPeriod(r.d)?.key ?? '') === false;   /* 임대 매출을 신고하지 않은 기간 — 환급만 원칙으로 공제 후보에서 뺌 */
-        const L0 = base.filter(r => (!R.taxzero || !r.tax) && (!R.taxpos || vatOk(r)) && (R.mode !== 'unclaimed' || (r.tax > 0 && !(claimed.get(r.id) ?? 0)))); const nol = L0.filter(noLease);
+        const L0 = base.filter(r => (!R.taxzero || !r.tax) && (!R.taxpos || vatOk(r)) && (R.mode !== 'unclaimed' || (r.tax > 0 && !(claimed.get(r.id) ?? 0) && !noInvHeld.has(r.id) && !bareHeld.has(r.id) && !r.syn))); const nol = L0.filter(noLease);
         const admOf = (r: RvRow) => { if (R.mode !== 'unclaimed') return ''; const a = assignOf(r).a; if (!a) return ''; if (a.fid === 'admin' || a.fid === 'exempt') return '면세·행정'; const f = org?.facilities.find(q => q.id === a.fid); return f && (f.type === 'admin' || facilityStatus(D, f) === 'exempt') ? f.name : ''; };   /* 조사로 행정·면세 시설로 정한 곳(예: 입주비 무료 창업센터)에 붙은 지급은 공제 후보가 아님 */
         /* 공제 후보를 셋으로 더 가름(2026-12-06 운영자 '국민체육센터 13,407,081원도 고쳐'): 이미 시설 목록에 있는 과세기간별 비율 시설(실적을 넣기 전이라 0) · 수탁기관 시설(구 공제 대상 아님) · 아직 신고 전 과세기간(경정청구가 아니라 다음 신고) */
         const facOfR = (r: RvRow) => { const a = assignOf(r).a; return a && org ? org.facilities.find(q => q.id === a.fid) : undefined; };

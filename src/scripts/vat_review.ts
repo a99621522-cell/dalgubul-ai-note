@@ -101,7 +101,8 @@ function init(D: Data) {
       const cand = (byS.get(supKey(b)) ?? []).filter(r => !used.has(r.id) && t(r) > 0 && t(r) <= t(b) && near(r, b)).sort((x, y) => y.tax - x.tax);
       const one = cand.filter(r => t(r) === t(b)).sort((x, y) => Math.abs(day(x.d) - day(b.d)) - Math.abs(day(y.d) - day(b.d)))[0];   /* 같은 세액이 여러 건(다달이 같은 용역비)이면 작성일자에 가장 가까운 지출 */ if (one) { used.add(one.id); adopt(one, b); drop.add(b.id); continue; }
       if (cand.length > 40) continue; let found: RvRow[] | null = null;
-      outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) { const s2 = t(cand[i]) + t(cand[j]); if (s2 === t(b)) { found = [cand[i], cand[j]]; break outer; } if (s2 < t(b)) for (let k = j + 1; k < cand.length; k++) if (s2 + t(cand[k]) === t(b)) { found = [cand[i], cand[j], cand[k]]; break outer; } }
+      /* 두 줄 합은 같은 날 지급한 두 줄이면 ±2원 허용 — e호조가 한 세금계산서를 사업·회계로 나눠 지급하며 세액을 줄마다 따로 끊어 합이 1원 어긋나는 것(2026-12-07 재검토 4차 줄 대조: 짝지어지지 않아 홈택스 줄이 남고 두 번 세어짐). 다른 날 지급한 줄·세 줄 합은 정확히 같을 때만(느슨하게 하면 우연히 맞는 합이 다른 세금계산서를 끌어와 승인번호·작성일자가 틀림 — 같은 날 대조로 확인) */ const eq2 = (x: RvRow, y: RvRow, s2: number) => s2 === t(b) || (Math.abs(s2 - t(b)) <= 2 && !!x.d && x.d === y.d);
+      outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) { const s2 = t(cand[i]) + t(cand[j]); if (eq2(cand[i], cand[j], s2)) { found = [cand[i], cand[j]]; break outer; } if (s2 < t(b)) for (let k = j + 1; k < cand.length; k++) if (s2 + t(cand[k]) === t(b)) { found = [cand[i], cand[j], cand[k]]; break outer; } }
       if (found) { for (const r of found) { used.add(r.id); adopt(r, b); } drop.add(b.id); } }
     if (drop.size) st.rows = st.rows.filter(r => !drop.has(r.id)); return drop.size; }
   /* 지출 자료에는 없고 홈택스 목록에만 있는 세금계산서 가운데 청구에 들어간 것 — 담당자 할 일(vat_refund.ts) */

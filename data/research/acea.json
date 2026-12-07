@@ -3,71 +3,10 @@
  "name": "ACEA (유럽자동차공업협회)",
  "group": "해외 협회",
  "home": "https://www.acea.auto",
- "fetched": "2026-11-29",
- "status": "OK",
- "method": "첫 화면",
- "items": [
-  {
-   "title": "Making Europe’s battery localisation work",
-   "url": "https://www.acea.auto/publication/making-europes-battery-localisation-work/",
-   "date": "2026-11-27",
-   "summary": ""
-  },
-  {
-   "title": "back to top",
-   "url": "https://www.acea.auto#back-to-top",
-   "date": "2026-11-27",
-   "summary": ""
-  },
-  {
-   "title": "Connecting mobility and energy: exploring the potential of vehicle-to-grid technology",
-   "url": "https://www.acea.auto/news/connecting-mobility-and-energy-exploring-the-potential-of-vehicle-to-grid-technology/",
-   "date": "2026-11-26",
-   "summary": ""
-  },
-  {
-   "title": "Restrictive CO2 averaging would undermine incentives to accelerate EV uptake Brussels, 25 November 2026 - As EU institutions negotiate the revision of the CO2 R",
-   "url": "https://www.acea.auto/press-release/restrictive-co2-averaging-would-undermine-incentives-to-accelerate-ev-uptake/",
-   "date": "2026-11-25",
-   "summary": ""
-  },
-  {
-   "title": "New car registrations: +5.4% in October 2026 year-to-date; battery-electric 23.4% market share The EU new car market maintained its positive momentum in the fir",
-   "url": "https://www.acea.auto/pc-registrations/new-car-registrations-5-4-in-october-2026-year-to-date-battery-electric-23-4-market-share/",
-   "date": "2026-11-25",
-   "summary": ""
-  },
-  {
-   "title": "European truck and bus manufacturers urge EU policymakers to address barriers to zero-emission transport Europe’s truck and bus manufacturers reaffirmed their c",
-   "url": "https://www.acea.auto/press-release/european-truck-and-bus-manufacturers-urge-eu-policymakers-to-address-barriers-to-zero-emission-transport/",
-   "date": "2026-11-25",
-   "summary": ""
-  },
-  {
-   "title": "Europe’s automakers urge united action to avert punishing trade threats ahead of EU-UK summit Brussels/London 17 November 2026 – Europe’s automotive industry is",
-   "url": "https://www.acea.auto/press-release/europes-automakers-urge-united-action-to-avert-punishing-trade-threats-ahead-of-eu-uk-summit/",
-   "date": "2026-11-25",
-   "summary": ""
-  },
-  {
-   "title": "New study explores EU–UK automotive competitiveness in a changing global landscape A new study commissioned by the European Automobile Manufacturers’ Associatio",
-   "url": "https://www.acea.auto/news/new-study-explores-eu-uk-automotive-competitiveness-in-a-changing-global-landscape/",
-   "date": "2026-11-25",
-   "summary": ""
-  },
-  {
-   "title": "Europe needs an ambitious Automotive Joint Undertaking",
-   "url": "https://www.acea.auto/press-release/europe-needs-an-ambitious-automotive-joint-undertaking/",
-   "date": "2026-11-18",
-   "summary": ""
-  },
-  {
-   "title": "New report reveals uneven progress across Europe's electric vehicle ecosystem",
-   "url": "https://www.acea.auto/news/new-report-reveals-uneven-progress-across-europes-electric-vehicle-ecosystem/",
-   "date": "2026-11-12",
-   "summary": ""
-  }
- ],
+ "fetched": "2026-12-06",
+ "status": "접속 실패",
+ "method": "",
+ "items": [],
  "note": "",
  "areas": []
 }

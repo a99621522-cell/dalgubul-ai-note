@@ -3,92 +3,68 @@
  "name": "BCG Publications",
  "group": "해외 컨설팅",
  "home": "https://www.bcg.com",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "Climate Change and Sustainability",
-   "url": "https://www.bcg.com/capabilities/climate-change-sustainability/overview",
-   "date": "2026-11-25",
+   "title": "Manufacturing",
+   "url": "https://www.bcg.com/capabilities/manufacturing/overview",
+   "date": "2026-12-04",
    "summary": ""
   },
   {
-   "title": "From Crisis to Resilience: Africa’s Sustainable Water Opportunity",
-   "url": "https://www.bcg.com/publications/2026/africa-from-crisis-to-resilience-sustainable-water-opportunity",
-   "date": "2026-11-25",
+   "title": "How Agentic Productivity Gains Change the Factory Upgrade-or-Relocate Decision",
+   "url": "https://www.bcg.com/publications/2026/agentic-ai-factory-relocation-decisions",
+   "date": "2026-12-04",
    "summary": ""
   },
   {
-   "title": "Coalitions Deliver Progress at COP31 as Consensus Frays",
-   "url": "https://www.bcg.com/publications/2026/cop31-key-takeaways",
-   "date": "2026-11-25",
+   "title": "Economic Development",
+   "url": "https://www.bcg.com/industries/public-sector/economic-development",
+   "date": "2026-12-04",
    "summary": ""
   },
   {
-   "title": "Corporate Finance and Strategy",
-   "url": "https://www.bcg.com/capabilities/corporate-finance-strategy/overview",
-   "date": "2026-11-25",
+   "title": "How Cities Rank on Talent Attractiveness and Influence",
+   "url": "https://www.bcg.com/publications/2026/global-talent-mobility-how-cities-rank",
+   "date": "2026-12-04",
    "summary": ""
   },
   {
-   "title": "How Will AI Shake Up Your Growth Strategy?",
-   "url": "https://www.bcg.com/publications/2026/ai-reshaping-corporate-growth-strategy",
-   "date": "2026-11-25",
+   "title": "Digital, Technology, and Data",
+   "url": "https://www.bcg.com/capabilities/digital-technology-data/overview",
+   "date": "2026-12-04",
    "summary": ""
   },
   {
-   "title": "Technology, Media, and Telecommunications",
-   "url": "https://www.bcg.com/industries/technology-media-telecommunications/overview",
-   "date": "2026-11-25",
+   "title": "Good Governance Speeds Up AI",
+   "url": "https://www.bcg.com/publications/2026/how-ai-governance-speeds-up-ai-maturity",
+   "date": "2026-12-04",
    "summary": ""
   },
   {
-   "title": "Elevate Telco Cloud Platforms with Core Network as a Service",
-   "url": "https://www.bcg.com/publications/2026/telco-core-network-as-a-service",
-   "date": "2026-11-25",
+   "title": "Reinventing Oil and Gas Production with Autonomous Operations",
+   "url": "https://www.bcg.com/publications/2026/autonomous-operations-cut-oil-gas-costs",
+   "date": "2026-12-03",
    "summary": ""
   },
   {
-   "title": "Artificial Intelligence",
-   "url": "https://www.bcg.com/capabilities/artificial-intelligence",
-   "date": "2026-11-24",
+   "title": "Automotive Industry",
+   "url": "https://www.bcg.com/industries/automotive/overview",
+   "date": "2026-12-03",
    "summary": ""
   },
   {
-   "title": "The Agentic Leadership Playbook: How CMOs Can Set Their Brands Apart",
-   "url": "https://www.bcg.com/publications/2026/cmos-stand-out-ai-brand-choice",
-   "date": "2026-11-24",
+   "title": "The Auto Industry Is Investing in AI. Why Are Car Buyers Still Frustrated?",
+   "url": "https://www.bcg.com/publications/2026/ai-car-buying-buyer-frustration",
+   "date": "2026-12-03",
    "summary": ""
   },
   {
-   "title": "AI Is Crossing into the Physical World. Here’s Why Japan Is Worth Watching.",
-   "url": "https://www.bcg.com/publications/2026/physical-ai-japan-value-opportunity",
-   "date": "2026-11-24",
-   "summary": ""
-  },
-  {
-   "title": "Insurance Industry",
-   "url": "https://www.bcg.com/industries/insurance/overview",
-   "date": "2026-11-23",
-   "summary": ""
-  },
-  {
-   "title": "The AI-Assisted Insurance Advisor",
-   "url": "https://www.bcg.com/publications/2026/ai-boosts-insurance-advisor-productivity",
-   "date": "2026-11-23",
-   "summary": ""
-  },
-  {
-   "title": "Retail Industry",
-   "url": "https://www.bcg.com/industries/retail/overview",
-   "date": "2026-11-23",
-   "summary": ""
-  },
-  {
-   "title": "Reimagining On-Shelf Availability with Agentic AI",
-   "url": "https://www.bcg.com/publications/2026/agentic-ai-retail-on-shelf-availability",
-   "date": "2026-11-23",
+   "title": "Winning the AI-First Banking Customer",
+   "url": "https://www.bcg.com/publications/2026/ai-retail-banking-customer-behavior",
+   "date": "2026-12-03",
    "summary": ""
   }
  ],

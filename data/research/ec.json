@@ -3,69 +3,69 @@
  "name": "EU 집행위 Press corner",
  "group": "해외 정부",
  "home": "https://ec.europa.eu",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
  "method": "rss(/commission/presscorner/api/rss?language)",
  "items": [
   {
-   "title": "Commission prepares for temporary flexibility for plug-in hybrid electric vehicles",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2604",
-   "date": "2026-11-27",
-   "summary": "European Commission Press release Brussels, 28 Nov 2026 Today, the European Commission is consulting the Technical Committee on Motor Vehicles (TCMV), composed of representatives of the Member States, on amendments to the type-approval rules (Euro 6 and Euro 7) to postpone until 1 January 2030 the f"
+   "title": "Remarks by Commissioner Kubilius at the press conference after the Competitiveness Council (space)",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2708",
+   "date": "2026-12-04",
+   "summary": "European Commission Speech Brussels, 04 Dec 2026 Dear Minister Dillon, dear Alan, Dear members of the press, Ladies and Gentlemen, We had a very productive Competitiveness Council. I thank the Irish Presiden..."
   },
   {
-   "title": "Keynote speech by Commissioner Albuquerque at the Training Day' of the 10th Anniversary of the ECB Simulation Conference for University Students",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2613",
-   "date": "2026-11-27",
-   "summary": "European Commission Speech Online, 27 Nov 2026 Good morning, everyone. I am delighted to join you for the opening of the 10th ECB Simulation Conference. Let me begin by congratulating the organisers on a dec..."
+   "title": "Statement by the EU, E5, NATO and Ukraine on today's Ukraine Peace and Security Consultation",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2707",
+   "date": "2026-12-04",
+   "summary": "European Commission Statement Brussels, 04 Dec 2026 Today, we joined a virtual meeting as part of ongoing efforts to end the war in Ukraine. Senior representatives of the European Union, National Security Adviso..."
   },
   {
-   "title": "Daily News 27 / 11 / 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2609",
-   "date": "2026-11-27",
-   "summary": "European Commission Daily news Brussels, 27 Nov 2026 Commission unconditionally approves Deutsche Börse's acquisition of Allfunds The European Commission has unconditionally approved, under the EU Merger Regulatio..."
+   "title": "Statement by Commissioner Andrius Kubilius in the COMPET Council (Space) in the policy debate “From Innovation to Market: Enabling Growth and Scale Up in Europe's Space Ecosystem”",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2706",
+   "date": "2026-12-04",
+   "summary": "European Commission Speech Brussels, 04 Dec 2026 Dear Chair, dear Alan, Ministers, Excellencies, Ladies and Gentlemen, This debate comes at the right moment. Our space sector is being reshaped. Fast. Space d..."
   },
   {
-   "title": "Commission unconditionally approves Deutsche Börse's acquisition of Allfunds",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2592",
-   "date": "2026-11-26",
-   "summary": "European Commission Press release Brussels, 27 Nov 2026 The European Commission has unconditionally approved, under the EU Merger Regulation, the proposed acquisition by Deutsche Börse of Allfunds."
+   "title": "Commissioner Hansen's remarks at the 9th European Food Security Crisis preparedness and response Mechanism (EFSCM) Focus meeting on the feed market situation",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2702",
+   "date": "2026-12-04",
+   "summary": "European Commission Speech Brussels, 04 Dec 2026 Ladies and gentlemen, Thank you for joining us to the European Food Security Crisis Preparedness and Response Mechanism, also known by its acronym EFSCM. The na..."
   },
   {
-   "title": "Statement by President von der Leyen with President Costa following the Special European Council meeting of November 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2603",
-   "date": "2026-11-26",
-   "summary": "European Commission Statement Brussels, 27 Nov 2026 Statement Special EUCO"
+   "title": "Daily News 04 / 12 / 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2701",
+   "date": "2026-12-04",
+   "summary": "European Commission Daily news Brussels, 04 Dec 2026 France receives first €2.3 billion payment under SAFE defence instrument Today, France received its first payment of €2.3 billion under the Security Action for ..."
   },
   {
-   "title": "Speech by Commissioner Marta Kos at the Albanian National Council for European Integration",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2602",
-   "date": "2026-11-26",
-   "summary": "European Commission Speech Tirana, 26 Nov 2026 Dear Members of Parliament, Dear representatives of civil society, Ladies and Gentlemen, It is a pleasure and honour to be with you today. This Council ..."
+   "title": "Speech by Commissioner Lahbib at the Access City Awards",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2700",
+   "date": "2026-12-04",
+   "summary": "European Commission Speech Brussels, 04 Dec 2026 Welcome to this day of celebration. Today is about you and what your cities have achieved. On your way in this morning, maybe you used a ramp or took the lift. ..."
   },
   {
-   "title": "Daily News 26/ 11/ 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2595",
-   "date": "2026-11-26",
-   "summary": "European Commission Daily news Brussels, 26 Nov 2026 EU launches Supply Chain Early Warning Network with Trans-Pacific bloc The EU and the members of the Comprehensive and Progressive Agreement for Trans-Pacific P..."
+   "title": "Commission disburses nearly €1.8 billion to Ukraine for drones, ammunition and air and anti-missile defence systems",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2699",
+   "date": "2026-12-04",
+   "summary": "European Commission Press release Brussels, 04 Dec 2026 Today, the European Commission disbursed €1.79 billion to Ukraine, under €90 billion Ukraine Support Loan. The funding is provided in response to Ukraine's urgent military needs, as it continues to require capability support to defend itself ag"
   },
   {
-   "title": "Temu commits to complying with EU consumer protection rules following action by national authorities",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2594",
-   "date": "2026-11-26",
-   "summary": "European Commission Press release Brussels, 26 Nov 2026 Following a coordinated action by the European Commission and the Consumer Protection Cooperation (CPC) Network, the online marketplace Temu has committed to bring several of its commercial practices in line with EU consumer protection laws. Th"
+   "title": "Madrid wins 2027 Access City Award for leading the way in accessibility for persons with disabilities",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2698",
+   "date": "2026-12-04",
+   "summary": "European Commission Press release Brussels, 04 Dec 2026 Madrid, Spain's capital, won the 2027 Access City Award, for its outstanding efforts to make the city accessible for persons with disabilities, backed by significant planning and investment. Through its Accessibility 3.0 model and Strategic Pla"
   },
   {
-   "title": "Speech by Commissioner Hoekstra in the European Parliament's Plenary debate on the Outcome of the Antalya UN climate summit (COP 31)",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2593",
-   "date": "2026-11-26",
-   "summary": "European Commission Speech Strasbourg, 26 Nov 2026 Ladies and gentlemen, Good morning to all of you. In conversations and in negotiations you sometimes arrive at a moment where you simply have to say no. No, bec..."
+   "title": "EU provides €94 million in humanitarian aid for South Sudan in 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2697",
+   "date": "2026-12-04",
+   "summary": "European Commission Press release Brussels, 04 Dec 2026 The European Commission has allocated €94 million throughout 2026 in humanitarian aid to South Sudan in response to the humanitarian crisis unfolding in the country."
   },
   {
-   "title": "Statement by President von der Leyen with President Costa following the EU-Western Balkans Summit",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2591",
-   "date": "2026-11-25",
-   "summary": "European Commission Statement Brussels, 25 Nov 2026 Good evening, I am convinced that enlargement is a strategic imperative for Europe. Today, the momentum is real. If you look at all the negotiations we have had..."
+   "title": "Overwhelming majority of Europeans favour maintaining or increasing EU humanitarian aid",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2696",
+   "date": "2026-12-04",
+   "summary": "European Commission Press release Brussels, 04 Dec 2026 86% of European citizens favour maintaining or increasing EU humanitarian aid funding, according to a new Eurobarometer survey published today. At a time when global humanitarian funding is falling far short of needs, the findings show continue"
   }
  ],
  "note": "",

@@ -3,7 +3,7 @@
  "name": "중소벤처기업진흥공단",
  "group": "기업지원기관",
  "home": "https://www.kosmes.or.kr",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
@@ -41,12 +41,6 @@
    "title": "2026년 중소기업 정책자금 융자계획 공고 개정(4차)",
    "url": "https://www.kosmes.or.kr/nsh/SH/NTS/SHNTS001M0.do#2026년-중소기업-정책자금-융자계획-공고-개정-4차-",
    "date": "2026-10-01",
-   "summary": ""
-  },
-  {
-   "title": "새정부 출범, 중소벤처기업과 함께 뛴 중진공의 성과",
-   "url": "https://www.kosmes.or.kr/nsh/SH/NTS/SHNTS001M0.do#새정부-출범-중소벤처기업과-함께-뛴-중진공의-성과",
-   "date": "2026-09-22",
    "summary": ""
   }
  ],

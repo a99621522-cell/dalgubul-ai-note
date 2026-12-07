@@ -7,7 +7,7 @@ import { latestDocs, type BaseRow, type FiledDoc } from './vat_unlock';
 import { xlsxBlob, type Sheet } from './xlsx_write';
 import { corrReason, type CorrDoc } from './vat_diag';
 
-export type CbRow = { d: string; apno?: string; dpay?: string; card?: boolean; sup: string; sreg: string; desc: string; tax: number; amt: number; claim: number; fac: string; facType?: string; share?: number; label: string; basis: Basis[]; why: string[] };
+export type CbRow = { d: string; apno?: string; dpay?: string; card?: boolean; sum?: boolean /* 합계표 보완 줄(세금계산서가 아니라 같은 업체 세금계산서의 올리지 않은 몫) — 매수에 세지 않음 */; sup: string; sreg: string; desc: string; tax: number; amt: number; claim: number; fac: string; facType?: string; share?: number; label: string; basis: Basis[]; why: string[] };
 export type CbCand = { k: string; amt: number; byFac: { fac: string; est: number; type?: string; share?: number }[]; sups: number };
 type Cell = (string | number | null | undefined);
 

@@ -7,7 +7,7 @@ import { csvSafe, fmt, zipStore, lawUrl, type Data, type Org, type Basis } from 
 import type { Works } from './vat_works';
 import type { CtrCtx } from './vat_contracts';
 import { corrReason, type CorrDoc } from './vat_diag';
-import type { QCase } from './vat_casebook';
+import type { CbRow, QCase } from './vat_casebook';
 import { claimFormPdf, reasonDocPdf, cellName, koDate, type Kit, type Att } from './vat_claimform';
 import { xlsxBlob } from './xlsx_write';
 type Cell = string | number | null | undefined;
@@ -136,7 +136,11 @@ async function ndPdf(K: Kit, it: QItem, org: string, reg: string): Promise<void>
 /* ── 04 매입처별 세금계산서합계표(별지 제39호서식(1)) 밑자료 ── */
 type Sup = { sreg: string; sup: string; n: number; amt: number; tax: number; claim: number; e: number };
 /* 04 는 세금계산서 줄만 — 카드 줄은 04b 수령명세서 밑자료(2026-12-07 서류 재검토: 지방자치단체구매카드 매입을 합계표 밑자료에 적던 것) */
-function bySup(q?: QCase, card = false): Sup[] { const m = new Map<string, Sup>(); for (const r of q?.rows ?? []) { if (!!r.card !== card) continue; const k = r.sreg || r.sup; const x = m.get(k) ?? { sreg: r.sreg, sup: r.sup, n: 0, amt: 0, tax: 0, claim: 0, e: 0 }; x.n++; x.amt += r.amt; x.tax += r.tax; x.claim += r.claim; if (r.apno) x.e++; m.set(k, x); } return [...m.values()].sort((a, b) => b.claim - a.claim); }
+/* 매수는 세금계산서 수 — 같은 승인번호의 줄(한 세금계산서를 나눠 지급한 e호조 줄)은 한 장으로 센다(2026-12-07 재검토 4차: 합계표 매수보다 많이 적히던 것) */
+function bySup(q?: QCase, card = false): Sup[] { const m = new Map<string, Sup & { ap: Set<string>; dk: Set<string>; nk: Set<string> }>(); const dk = (d: string | undefined, r: CbRow) => `${d ?? ''}|${(r.desc ?? '').replace(/\s+/g, '')}`;
+  for (const r of q?.rows ?? []) { if (!!r.card !== card) continue; const k = r.sreg || r.sup; const x = m.get(k) ?? { sreg: r.sreg, sup: r.sup, n: 0, amt: 0, tax: 0, claim: 0, e: 0, ap: new Set<string>(), dk: new Set<string>(), nk: new Set<string>() }; if (r.apno) { x.ap.add(r.apno); x.dk.add(dk(r.d, r)); if (r.dpay) x.dk.add(dk(r.dpay, r)); } else if (!r.sum) x.nk.add(dk(r.d, r)); x.amt += r.amt; x.tax += r.tax; x.claim += r.claim; m.set(k, x); }
+  /* 승인번호 없는 줄은 같은 날·같은 적요면 한 장(한 세금계산서를 사업·회계로 나눠 지급), 승인번호 있는 줄과 같은 날(지급일 포함)·같은 적요면 그 장에 들어감 */
+  return [...m.values()].map(({ ap, dk: D, nk, ...x }) => ({ ...x, n: ap.size + [...nk].filter(k => !D.has(k)).length, e: ap.size })).sort((a, b) => b.claim - a.claim); }
 async function listPdf(K: Kit, it: QItem, org: string, reg: string): Promise<string | null> {
   const { c, q } = it; const S = bySup(q); if (!S.length) return null; const [y, h] = c.k.split('-').map(Number);
   const T = (L: Sup[]) => [L.length, L.reduce((s, x) => s + x.n, 0), L.reduce((s, x) => s + x.amt, 0), L.reduce((s, x) => s + x.tax, 0)];
@@ -152,7 +156,7 @@ async function listPdf(K: Kit, it: QItem, org: string, reg: string): Promise<str
       : '이 신고서의 세금계산서는 당초 신고 (10)·(16)에 들어 있어 합계표를 새로 낼 필요는 없습니다 — 아래는 고친 매입세액의 근거 목록입니다(증빙으로 첨부).'],
     [{ h: '1. 합계', head: ['구분', '매입처 수', '매수', '공급가액', '세액'], widths: [70, 20, 18, 36, 36], rows: sumRows, bold: [0] },
      { h: `2. 매입처별 명세(세액 큰 순${S.length > 80 ? ', 앞 80곳 — 전체는 같은 폴더 04 CSV' : ''})`, head: ['사업자등록번호', '상호(법인명)', '매수', '공급가액', '세액', '공제로 옮기는 세액'], widths: [28, 56, 12, 30, 27, 27], rows: S.slice(0, 80).map(s => [bizno(s.sreg), s.sup, String(s.n), fmt(s.amt), fmt(s.tax), fmt(s.claim)]) }],
-    [anyAp ? '전자세금계산서는 국세청에 전송돼 있어 합계표에 매입처별 명세를 적지 않고 합계만 적고, 그 밖의 세금계산서만 매입처별 명세를 적습니다(별지 제39호서식(1) 작성방법). 승인번호를 적지 못한 줄은 지출 자료에 승인번호가 없는 것이며, 전자세금계산서인지는 홈택스 목록조회로 확인할 수 있습니다.' : '이 목록은 지출 내역(e호조 등)에서 만든 것이라 승인번호가 없어 전자세금계산서인지 가릴 수 없습니다 — 홈택스 매입 전자세금계산서 목록에서 같은 공급자·작성일자 건을 찾아 확인하세요. 전자세금계산서는 합계표에 합계만, 그 밖의 세금계산서는 매입처별 명세를 적습니다(별지 제39호서식(1) 작성방법).',
+    [anyAp ? '전자세금계산서는 국세청에 전송돼 있어 합계표에 매입처별 명세를 적지 않고 합계만 적고, 그 밖의 세금계산서만 매입처별 명세를 적습니다(별지 제39호서식(1) 작성방법). 승인번호를 적지 못한 줄은 지출 자료에 승인번호가 없거나 여러 업체에 같은 번호가 적혀 있어 쓰지 않은 것이며, 전자세금계산서인지는 홈택스 목록조회로 확인할 수 있습니다. 매수는 세금계산서 수(같은 승인번호의 지급 줄은 한 장)이고, 합계표의 세액 가운데 지출 자료에 없는 몫을 보완한 줄은 매수에 넣지 않았습니다.' : '이 목록은 지출 내역(e호조 등)에서 만든 것이라 승인번호가 없어 전자세금계산서인지 가릴 수 없습니다 — 홈택스 매입 전자세금계산서 목록에서 같은 공급자·작성일자 건을 찾아 확인하세요. 전자세금계산서는 합계표에 합계만, 그 밖의 세금계산서는 매입처별 명세를 적습니다(별지 제39호서식(1) 작성방법).',
      `'공제로 옮기는 세액'은 세금계산서 세액 가운데 과세 시설 몫(면적·공급가액 비율)입니다. 그 합에서 당초 신고에서 이미 공제받은 몫을 뺀 것이 돌려받을 세액(${fmt(c.delta)}원)입니다. 판정은 참고이며 기관의 판단이 아닙니다.`]);
   const rows: (string | number)[][] = [['과세기간', '신고 구분', '매입처 사업자등록번호', '상호', '매수', '승인번호 있는 매수', '공급가액', '세액', '공제로 옮기는 세액']];
   for (const s of S) rows.push([`${y}년 제${h}기`, c.kind, bizno(s.sreg), s.sup, s.n, s.e, s.amt, s.tax, s.claim]);

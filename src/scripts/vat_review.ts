@@ -96,11 +96,12 @@ function init(D: Data) {
     const used = new Set<string>(), drop = new Set<string>(); const day = (d: string) => Date.parse(d) || 0; const W = 240 * 864e5; const t = (r: RvRow) => Math.round(r.tax);
     const near = (r: RvRow, b: RvRow) => Math.abs(day(r.d) - day(b.d)) <= W || (!!r.dpay && Math.abs(day(r.dpay) - day(b.d)) <= W);
     /* 맞은 지출 줄은 홈택스 줄의 작성일자(공급시기)·승인번호를 물려받는다 — 6·12월에 받은 세금계산서를 7·1월에 지급한 건이 지출일로는 다음 과세기간에 가 있던 것(반기 이월). 운영자 2026-12-07 '반기별로 이월 되거나 누락되는 것 해결했어?' */
-    const adopt = (r: RvRow, b: RvRow) => { if (r.d !== b.d && b.d) { if (!r.dpay) r.dpay = r.d; r.d = b.d; r.pkey = claimPeriod(b.d)?.key ?? r.pkey; } if (!r.apno && b.apno) r.apno = b.apno; if (!r.tax && b.tax > 0 && Math.round(r.amt) === Math.round(b.amt + b.tax)) { r.amt = b.amt; r.tax = b.tax; r.tsrc = 'col'; } };
+    const totEq = (r: RvRow, b: RvRow) => Math.round(r.amt + r.tax) === Math.round(b.amt + b.tax);   /* 지출 줄 총액(세액 0이면 공급가액 칸이 총액) = 홈택스 줄 공급가액+세액 */
+    const adopt = (r: RvRow, b: RvRow) => { if (r.d !== b.d && b.d) { if (!r.dpay) r.dpay = r.d; r.d = b.d; r.pkey = claimPeriod(b.d)?.key ?? r.pkey; } if (!r.apno && b.apno) r.apno = b.apno; if ((!r.tax || r.tsrc === 'est') && b.tax > 0 && totEq(r, b)) { r.amt = b.amt; r.tax = b.tax; r.tsrc = 'col'; } };   /* 1.1로 나눠 짐작한 세액(est)도 총액이 같으면 홈택스 줄의 정확한 값으로 */
     /* 승인번호가 둘 다 있는데 다르면 다른 세금계산서 — 세액이 같아도 짝짓지 않는다(2026-12-08 2022년 제1기 확정 재검토: 상·하반기 같은 금액의 안전점검 용역 — 6월 지출 줄이 12월 홈택스 줄을 물려받아 다음 과세기간으로 옮겨 가고 6월 세금계산서는 남던 것) */
     const diffAp = (r: RvRow, b: RvRow) => !!r.apno && !!b.apno && r.apno.toLowerCase() !== b.apno.toLowerCase();
     /* 부가세 칸이 빈 지출 줄(세액 0, 공급가액 칸에 총액)은 총액이 홈택스 줄의 공급가액+세액과 같으면 같은 세금계산서 — 세액을 홈택스 줄에서 받는다 */
-    const tot0 = (r: RvRow, b: RvRow) => t(r) === 0 && Math.round(r.amt) === Math.round(b.amt + b.tax);
+    const tot0 = (r: RvRow, b: RvRow) => (t(r) === 0 || r.tsrc === 'est') && totEq(r, b);
     const same1 = (r: RvRow, b: RvRow) => t(r) === t(b) || tot0(r, b);
     /* 가까운 날짜(45일) 짝은 세액 1원 차이도 같은 세금계산서 — e호조가 세액을 따로 끊어 1원 어긋나는 것(2026-12-08 재검토: 12월 홈택스 줄과 12월분 지출 줄이 1원 차이로 짝지어지지 않아 홈택스 줄이 남아 시설 지출로 세어짐) */
     const same1n = (r: RvRow, b: RvRow) => same1(r, b) || Math.abs(t(r) - t(b)) <= 1;
@@ -346,6 +347,9 @@ function init(D: Data) {
   function build0() { bizG.clear();
     st.rows = st.rows.filter(r => !r.syn); for (const r of st.rows) delete r.dup;
     const SM = st.sums ?? []; const hasK = new Set(SM.map(d => d.k).filter(Boolean)); const HT = new Map<string, number>(); for (const d of SM) for (const x of d.rows) if (x.sreg) HT.set(`${d.k}|${x.sreg}`, (HT.get(`${d.k}|${x.sreg}`) ?? 0) + x.tax);
+    /* 부가세 칸이 빈 '전자세금계산서' 지출 줄(e호조 전체 지출 텍스트 — 공급가액 칸에 부가세가 든 지급액만 적힘, 2026-12-08 2022년 제2기 확정 재검토)은 그 업체가 같은 과세기간 매입처별 세금계산서합계표에 있을 때만 지급액을 1.1로 나눠 공급가액·세액으로 가른다(세금계산서 세액은 공급가액의 10%).
+       홈택스 목록이 있는 달(6월·12월)은 짝지은 홈택스 줄의 값을 가져오므로 여기 오지 않고, 합계표에 없는 업체는 그대로(세액 0 — 청구 안 함). 업체·과세기간 합계가 합계표를 넘으면 아래 합계표 한도가 깎는다 */
+    for (const r of st.rows) if (r.src === 'inv' && !r.syn && r.tsrc === 'est' && r.tax === 0 && r.amt > 0 && r.sreg && /세금계산서/.test(r.evk ?? '') && HT.has(`${r.pkey}|${r.sreg}`)) { const tx = Math.round(r.amt - r.amt / 1.1); if (tx > 0) { r.amt -= tx; r.tax = tx; } }
     /* 합계표 한도(2026-12-07 재검토 4차): 같은 업체·과세기간의 올린 세액이 합계표 세액보다 크면 같은 세금계산서가 두 번 들어간 것 — 홈택스 목록 줄(세금계산서 전체)과, 그 세금계산서를 e호조가 일부만 지급한 줄(하도급 직불: 원도급사에 자기 몫만 — 세액이 달라 금액으로 짝지어지지 않음, 승인번호도 없거나 달랐음).
        홈택스 줄과 ±60일 안에 있고 세액이 더 작은 지출 줄을 날짜 가까운 순으로 '중복'(dup)으로 표시해, 그 업체의 세액이 합계표를 넘지 않게 한다. 2022년 1기 성도토건·2023년 2기 원양종합건설이 두 배로 세어지던 것. 합계표가 없는 과세기간은 손대지 않음 */
     /* 업체·과세기간별 행 묶음을 한 번만 만든다 — 전에는 합계표 열쇠(수만 개)마다 전체 행(10만 건)을 걸러 수 분을 멈췄다(2026-12-08 담당자 PC '페이지가 응답하지 않습니다') */
@@ -364,7 +368,7 @@ function init(D: Data) {
       /* 업체마다 지출 줄의 시설 비중(세액) — 여러 시설·사업에 걸친 업체(예: 조성공사와 하수관로를 같이 한 건설사)는 합계표 초과분을 그 비중으로 나눈다. 시설이 아닌 몫(fid 없음·행정·면세)은 공제 0 이라 지워짐 */
       /* 비중은 같은 과세기간의 지출로만(2026-12-08 2021년 제2기 확정 재검토 — 2021년 합계표의 업체 세금계산서를 2022~2023년 지출의 시설 비중으로 조성 전 운동장·개관 전 구장에 붙이던 것: 하도급 직불·올리지 않은 달의 세금계산서는 같은 과세기간에 그 업체 지출이 있다) */
       /* 공사 지급 줄(공사·기성·선금·준공)만 — 하도급 직불은 공사 원도급에서만 생기고, 용역·물품·경비 업체(감정평가·무인경비·안전점검)는 같은 과세기간의 다른 세금계산서가 다른 부서·시설 것일 수 있어 보완하지 않음(2026-12-08 2021년 제2기 확정 재검토) */
-      const facSh = new Map<string, Map<string, { tax: number; tpl: RvRow }>>(); for (const r of st.rows) { if (r.src !== 'inv' || !r.sreg || r.dup || !/기성|선금|준공|노무비/.test(r.desc ?? '')) continue;   /* 공사 대금 지급 줄만(사업 이름의 '공사'는 아님 — 설계안전검토 수수료 등) */ const fid = assignOf(r).a?.fid ?? ''; const fk = `${r.pkey}|${r.sreg}`; const m = facSh.get(fk) ?? facSh.set(fk, new Map()).get(fk)!; const x = m.get(fid); if (x) { x.tax += r.tax; if (isBare(x.tpl) && !isBare(r)) x.tpl = r; } else m.set(fid, { tax: r.tax, tpl: r }); }
+      const facSh = new Map<string, Map<string, { tax: number; tpl: RvRow }>>(); for (const r of st.rows) { if (r.src !== 'inv' || !r.sreg || r.dup || !/기성|선금|준공|노무비/.test(r.desc ?? '') || /용역/.test(r.desc ?? '')) continue;   /* 공사 대금 지급 줄만(사업 이름의 '공사'는 아님 — 설계안전검토 수수료 등). '용역 기성금'(폐기물 처리·운반 용역 등)은 하도급 직불이 없어 빠진 세금계산서를 그 시설 것으로 볼 근거가 없음(2026-12-08 2022년 제2기 확정 재검토) */ const fid = assignOf(r).a?.fid ?? ''; const fk = `${r.pkey}|${r.sreg}`; const m = facSh.get(fk) ?? facSh.set(fk, new Map()).get(fk)!; const x = m.get(fid); if (x) { x.tax += r.tax; if (isBare(x.tpl) && !isBare(r)) x.tpl = r; } else m.set(fid, { tax: r.tax, tpl: r }); }
       /* 지출의 절반 이상이 돈을 받는 시설에 붙은 업체(공사 원도급사·시설 설비 업체)만 — 전기요금·물품처럼 기관 전체에 걸친 업체의 빠진 세금계산서는 시설 몫이라 볼 근거가 없어 보완하지 않음 */
       const isFac = (fid: string) => !!fid && fid !== 'admin' && fid !== 'exempt';
       for (const [k, h] of HT) { const gap = h - (Eh.get(k) ?? 0); if (gap <= 1000) continue; const [pk] = k.split('|'); const m = facSh.get(k); if (!m) continue; const tot = [...m.values()].reduce((n, x) => n + x.tax, 0); if (tot <= 0) continue; const facTot = [...m.entries()].filter(([f]) => isFac(f)).reduce((n, [, x]) => n + x.tax, 0); if (facTot < tot * 0.5) continue;

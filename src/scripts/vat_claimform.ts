@@ -220,15 +220,17 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
   for (const c of L) {
     const [yr, hf] = c.k.split('-').map(Number); let pg = doc.addPage([PW, PH]); let y = PH - 18 * MM;
     const need = (h: number) => { if (y - h < 18 * MM) { pg = doc.addPage([PW, PH]); y = PH - 18 * MM; } };
-    const para = (t: string, size = 10, bold = false, indent = 0, color = INK) => { for (const ln of lines(t, size, W - indent)) { need(size * 1.5); text(pg, ln, { x: X0 + indent, y: y - size, size, color }, bold); y -= size * 1.5; } };
+    /* keep: 절 제목이 쪽 끝에 홀로 남지 않게 — 제목과 다음 세 줄이 들어갈 자리가 없으면 다음 쪽으로(2026-12-08 2021년 제2기 확정 재검토: '4. 붙임' 제목만 앞 쪽에 남던 것) */
+    const para = (t: string, size = 10, bold = false, indent = 0, color = INK, keep = 0) => { let first = true; for (const ln of lines(t, size, W - indent)) { need(size * 1.5 + (first ? keep : 0)); first = false; text(pg, ln, { x: X0 + indent, y: y - size, size, color }, bold); y -= size * 1.5; } };
+    const KEEP = 10 * 1.5 * 3 + 1 * MM;
     text(pg, '붙임', { x: X0, y: y - 9, size: 9, color: MUTED }); y -= 6 * MM;
     const T = '경정청구 사유서'; text(pg, T, { x: (PW - width(T, 17)) / 2, y: y - 17, size: 17 }, true); y -= 12 * MM;
     const meta: [string, string][] = [['청구인', orgName], ['사업자등록번호', c.reg || orgReg || '(신고서의 사업자등록번호)'], ['세목·과세기간', `부가가치세 ${yr}년 제${hf}기 ${c.kind}`], ['법정신고기한 · 경정청구 기한', `${dueDate(yr, hf, c.kind)} · ${koDate(claimDue(yr, hf))}`], ['돌려받을 세액', `${fmt(c.delta)}원`]];
     for (const [a, b] of meta) { const h = 7 * MM; pg.drawRectangle({ x: X0, y: y - h, width: 50 * MM, height: h, color: K.rgb(0.95, 0.95, 0.95), borderColor: INK, borderWidth: 0.5 }); pg.drawRectangle({ x: X0 + 50 * MM, y: y - h, width: W - 50 * MM, height: h, borderColor: INK, borderWidth: 0.5 });
       text(pg, a, { x: X0 + 2 * MM, y: y - h / 2 - 3.3, size: 9.5 }); text(pg, b, { x: X0 + 52 * MM, y: y - h / 2 - 3.3, size: 9.5 }, a === '돌려받을 세액'); y -= h; }
     y -= 6 * MM;
-    para('1. 청구 이유', 11.5, true); y -= 1 * MM; para(corrReason(c), 10, false, 4 * MM); y -= 4 * MM;
-    para('2. 고친 내용(당초 → 경정 후)', 11.5, true); y -= 1 * MM;
+    para('1. 청구 이유', 11.5, true, 0, INK, KEEP); y -= 1 * MM; para(corrReason(c), 10, false, 4 * MM); y -= 4 * MM;
+    para('2. 고친 내용(당초 → 경정 후)', 11.5, true, 0, INK, KEEP); y -= 1 * MM;
     const rows = c.cells.filter(x => x.before !== x.after).map(x => [cellName(x.n, x.label), won(x.before), won(x.after)]);
     for (const p of c.parts) for (const r of p.rows) rows.push([`공제받지 못할 매입세액 명세서 — ${p.sec}: ${r.label}`, won(r.before), won(r.after)]);   /* 공통매입세액 안분·정산 계산 줄(조사관 역할 시험 2026-11-24 — 62,500원을 검증할 식이 없다) */
     if (c.payBefore != null && c.payAfter != null) rows.push(['납부(환급)세액(매출세액 − 공제 매입세액)', won(c.payBefore), won(c.payAfter)]);
@@ -238,8 +240,8 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
         if (i === 0) ls.forEach((ln, j) => text(pg, ln, { x: x + 2 * MM, y: y - 1.5 * MM - 9.5 - j * 9.5 * 1.4, size: 9.5 }, head)); else text(pg, t, { x: head ? x + (cw[i] - width(t, 9.5)) / 2 : x + cw[i] - 2 * MM - width(t, 9.5), y: y - h / 2 - 3.3, size: 9.5 }, head);
         x += cw[i]; }); y -= h; };
     trow(['칸·항목', '당초', '경정 후'], true); (rows.length ? rows : [['(고친 칸 없음)', '', '']]).forEach(r => trow(r)); y -= 5 * MM;
-    para('3. 근거 법령', 11.5, true); y -= 1 * MM; reasonLaws(c).forEach(x => para(`- ${x}`, 10, false, 4 * MM)); y -= 4 * MM;
-    para('4. 붙임', 11.5, true); y -= 1 * MM; (att ? att.list : attachList(c)).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM));
+    para('3. 근거 법령', 11.5, true, 0, INK, KEEP); y -= 1 * MM; reasonLaws(c).forEach(x => para(`- ${x}`, 10, false, 4 * MM)); y -= 4 * MM;
+    para('4. 붙임', 11.5, true, 0, INK, KEEP); y -= 1 * MM; (att ? att.list : attachList(c)).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM));
     /* 사유서가 한 쪽을 넘겨 ※ 줄 한두 줄만 다음 쪽에 남던 것(2026-12-08 2021년 제2기 예정 재검토) → 괄호 속 설명은 떼고 파일 번호만(자세한 목록은 00 안내) */
     const brief = (x: string) => x.replace(/\(((?:엑셀 )?\d\d[a-z]?) — [^()]*\)$/, '($1)').replace(/\((?!(?:엑셀 )?\d\d[a-z]?\))[^()]*\)$/, '');
     if (att?.later?.length) { y -= 2 * MM; para(`※ 아래 자료는 세무서가 증빙을 요구하면 그때 냅니다(자세한 목록은 이 폴더 00 안내): ${att.later.map(brief).join(' · ')}`, 9.5, false, 4 * MM); } y -= 6 * MM;

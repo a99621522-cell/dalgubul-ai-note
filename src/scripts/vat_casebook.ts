@@ -124,14 +124,35 @@ function issuesOf(D: Data, o: CbIn, c: Case, facsOf: (c: Case) => FacSum[], docs
 export function caseIssues(D: Data, o: CbIn): Issue[] { const { cases, docs, facsOf } = buildCases(D, o); return cases.filter(c => c.left >= 0 && !c.nextFin && c.gain > 0).flatMap(c => issuesOf(D, o, c, facsOf, docs)); }
 /** 돌려받을 몫 나누기(2026-11-24 수성구 2021년 제2기 — (18)이 (16)보다 커지던 것): 당초 (17)에서 뺄 수 있는 몫 cut(당초 (17)을 넘지 않음)과
  *  당초 신고에 아예 없던 세금계산서라 (10)·(16)에 더할 몫 add(매입처별 세금계산서합계표를 경정청구서와 함께 냄 — 부가가치세법 시행령 제74조 제2호, 가산세 없음 제108조 제6항) */
-export type Split = { cut: number; add: number; addAmt: number | null; cutAmt: number | null; card: number; cardAmt: number };
-export function splitGain(d: FiledDoc, g0: number, ga0: number | null | undefined, cd?: { cardG: number; cardAmt: number }): Split {
+export type Split = { cut: number; add: number; addAmt: number | null; cutAmt: number | null; card: number; cardAmt: number;
+  /* 당초 신고에 들어갈 수 없는 세금계산서(세액 작은 것부터 더해 당초 (10)+(12) 세액을 넘는 것 — 2026-12-08 2021년 제2기 확정 재검토: 당초 (10)보다 세액이 큰 세금계산서를 '당초 (17)에서 뺀다'고 적던 것)는
+     (10)에 세액 전부(addFull)를 더하고 그 면세 몫(addNd)은 공통매입세액 안분으로 (17)에 더한다. add 는 그 가운데 공제 몫(= g − cut). nd 는 03 명세서 안분 줄(시설·비율별) */
+  addFull: number; addFullAmt: number; addNd: number; addNdAmt: number; addN: number; newRows: CbRow[]; nd: { fac: string; share: number; tax: number; amt: number; nd: number }[] };
+export const SPLIT0: Split = { cut: 0, add: 0, addAmt: 0, cutAmt: 0, card: 0, cardAmt: 0, addFull: 0, addFullAmt: 0, addNd: 0, addNdAmt: 0, addN: 0, newRows: [], nd: [] };
+export function splitGain(d: FiledDoc, g0: number, ga0: number | null | undefined, cd?: { cardG: number; cardAmt: number; rows?: CbRow[] }): Split {
   /* 카드 몫 먼저 — (15)로 가고 세금계산서 몫만 (17)·(10)으로 나눔 */
   const card = Math.min(g0, Math.max(0, cd?.cardG ?? 0)); const cardAmt = card ? Math.max(0, cd?.cardAmt ?? 0) : 0; const g = g0 - card; const ga = ga0 != null ? Math.max(0, ga0 - cardAmt) : ga0;
-  const c17 = Math.max(0, d.cells[17]?.tax ?? 0), a17 = d.cells[17]?.amt ?? null; const cut = Math.min(g, c17); const add = g - cut;
-  if (add > 0 && ga != null && a17 != null) return { cut, add, addAmt: Math.max(0, ga - a17), cutAmt: Math.min(ga, a17), card, cardAmt };   /* (17)을 다 빼면 뺀 공급가액 = 당초 (17) 금액 */
-  const addAmt = ga != null && g ? Math.round(ga * add / g) : null;
-  return { cut, add, addAmt, cutAmt: ga != null ? ga - (addAmt ?? 0) : null, card, cardAmt }; }
+  const c17 = Math.max(0, d.cells[17]?.tax ?? 0), a17 = d.cells[17]?.amt ?? null;
+  const R = (cd?.rows ?? []).filter(r => !r.card && r.claim > 0);
+  if (!R.length) { const cut = Math.min(g, c17); const add = g - cut;
+    if (add > 0 && ga != null && a17 != null) return { ...SPLIT0, cut, add, addAmt: Math.max(0, ga - a17), cutAmt: Math.min(ga, a17), card, cardAmt, addFull: add, addFullAmt: Math.max(0, ga - a17) };   /* (17)을 다 빼면 뺀 공급가액 = 당초 (17) 금액 */
+    const addAmt = ga != null && g ? Math.round(ga * add / g) : null;
+    return { ...SPLIT0, cut, add, addAmt, cutAmt: ga != null ? ga - (addAmt ?? 0) : null, card, cardAmt, addFull: add, addFullAmt: addAmt ?? 0 }; }
+  /* 세액 작은 것부터 당초 (10)+(12) 세액 안에 들어가는 만큼만 '당초 신고에 넣은 것'으로 — 넘는 것은 당초 신고에 없던 세금계산서 */
+  const cap = Math.max(0, d.cells[10]?.tax ?? 0) + Math.max(0, d.cells[12]?.tax ?? 0); const ded = Math.max(0, d.cells[18]?.tax ?? 0);
+  const inR: CbRow[] = [], newR: CbRow[] = []; let cum = 0; for (const r of [...R].sort((a, b) => a.tax - b.tax)) { if (cum + r.tax <= cap + 1) { cum += r.tax; inR.push(r); } else newR.push(r); }
+  const cl = (L: CbRow[]) => L.reduce((n, r) => n + r.claim, 0), camt = (L: CbRow[]) => L.reduce((n, r) => n + (r.tax ? Math.round(r.amt * r.claim / r.tax) : 0), 0);
+  let claimIn = cl(inR), claimNew = cl(newR);
+  { let rem = ded; const x = Math.min(rem, claimIn); claimIn -= x; rem -= x; claimNew -= Math.min(rem, claimNew); }   /* 당초 (18)에 이미 든 공제는 당초 신고분에서 먼저 */
+  { const diff = g - (claimIn + claimNew); if (diff) { if (claimNew + diff >= 0) claimNew += diff; else { claimIn = Math.max(0, claimIn + claimNew + diff); claimNew = 0; } } }   /* 돌려받을 몫과 맞춤(반올림·카드 몫) */
+  const cut = Math.min(claimIn, c17), excess = claimIn - cut, add = claimNew + excess;
+  const taxNew = newR.reduce((n, r) => n + r.tax, 0), amtNew = newR.reduce((n, r) => n + r.amt, 0), newAmt = camt(newR), exAmt = claimIn > 0 ? Math.round(camt(inR) * excess / claimIn) : 0;
+  const addNd = Math.max(0, taxNew - claimNew), addNdAmt = Math.max(0, amtNew - newAmt); const addAmt = newAmt + exAmt;
+  const cutAmt = ga != null ? Math.max(0, Math.min(ga - addAmt, a17 ?? Infinity)) : null;
+  const K = new Set<string>(); for (const r of newR) if (!r.sum) K.add(r.apno || `${r.sreg || r.sup}|${r.d}|${(r.desc ?? '').replace(/\s+/g, '')}`);
+  const ndM = new Map<string, { fac: string; share: number; tax: number; amt: number; nd: number }>();
+  for (const r of newR) { const share = r.tax > 0 ? Math.round(r.claim / r.tax * 10000) / 10000 : 1; const k = `${r.fac}|${share}`; const x = ndM.get(k) ?? { fac: r.fac, share, tax: 0, amt: 0, nd: 0 }; x.tax += r.tax; x.amt += r.amt; x.nd += r.tax - r.claim; ndM.set(k, x); }
+  return { cut, add, addAmt, cutAmt, card, cardAmt, addFull: taxNew + excess, addFullAmt: amtNew + exAmt, addNd, addNdAmt, addN: K.size, newRows: newR, nd: [...ndM.values()].filter(x => x.nd > 0).sort((a, b) => b.nd - a.nd) }; }
 export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Map<string, CorrDoc[]> {
   const M = new Map<string, CorrDoc[]>(); const { cases, facsOf } = buildCases(D, o, pick);
   const most = (xs: (string | undefined)[]) => { const c = new Map<string, number>(); for (const x of xs) if (x) c.set(x, (c.get(x) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''; };
@@ -148,10 +169,11 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
     /* 개관 전(건립·조성 중) 분기는 '사용료를 과세 매출로 신고하는 시설'이 그 분기의 사실이 아니다 — 공사비는 과세사업에 '사용될' 재화·용역의 매입세액(법 제38조 제1항 제1호)이고 개관 뒤 사용료를 과세 매출로 신고한다는 문장으로(2026-12-08 실자료 재검토, 2021~2025년 공사 분기) */
     const building = F.some(f => /건립|조성|신축|건설/.test(f.fac));
     const head = building ? `사용료를 과세 매출로 신고하는 시설(${names} — 건립·조성 중이던 분기의 공사비는 과세사업에 사용될 재화·용역의 매입세액으로 공제 대상이고(부가가치세법 제38조 제1항 제1호) 개관 뒤 사용료를 과세 매출로 신고함)` : `사용료를 과세 매출로 신고하는 시설(${names})`;
-    const reason = sp.add > 0 ? `${head}의 공사·관리·운영비 매입세액 ${fmt(c.gain)}원 가운데 ${sp.cut ? `${fmt(sp.cut)}원은 ${why}로 불공제하고 ` : ''}${fmt(sp.add)}원은 받은 세금계산서를 신고에 넣지 않았음. 과세사업에 쓴 매입세액은 공제 대상(부가가치세법 제38조, 같은 법 시행령 제46조)이므로 빠진 세금계산서를 매입처별 세금계산서합계표로 함께 제출하고(같은 법 시행령 제74조 제2호) 공제받는 매입세액을 ${fmt(c.gain)}원 늘려 경정을 청구함.${tail}` : sp.cut > 0 ? `${head}의 공사·관리·운영비 매입세액 ${fmt(sp.cut)}원을 ${why}로 불공제함. 과세사업에 쓴 매입세액은 공제 대상(부가가치세법 제38조, 같은 법 시행령 제46조)이므로 공제받지 못할 매입세액을 ${fmt(sp.cut)}원 줄여 경정을 청구함${F.some(f => typeof f.share === 'number' && f.share < 1) ? '(같이 쓰는 건물은 과세 면적 비율만, 같은 법 시행령 제81조)' : ''}${c.mode === 'cand' ? ' — 금액은 계약으로 짐작한 값, 세금계산서로 확인 뒤 확정' : ''}.${tail}` : `사용료를 과세 매출로 신고하는 시설(${names})의 운영비 매입세액 ${fmt(c.gain)}원은 부가가치세액이 따로 적힌 지방자치단체구매카드(신용카드) 매출전표로 받은 것인데 당초 신고에 넣지 않았음. 과세사업에 쓴 매입세액은 공제 대상(부가가치세법 제38조·제46조 제3항, 같은 법 시행령 제46조)이므로 신용카드매출전표등 수령명세서를 경정청구서와 함께 제출하고(같은 법 시행령 제74조 제2호) 그 밖의 공제매입세액 (15)에 ${fmt(c.gain)}원을 더해 경정을 청구함. 세부 근거는 붙임 엑셀·사유서.`;
+    const reason = sp.add > 0 ? `${head}의 공사·관리·운영비 매입세액 ${fmt(c.gain)}원 가운데 ${sp.cut ? `${fmt(sp.cut)}원은 ${why}로 불공제하고 ` : ''}${fmt(sp.add)}원은 받은 세금계산서를 신고에 넣지 않았음. 과세사업에 쓴 매입세액은 공제 대상(부가가치세법 제38조, 같은 법 시행령 제46조)이므로 빠진 세금계산서${sp.addN ? ` ${sp.addN}매(세액 ${fmt(sp.addFull)}원)` : ''}를 매입처별 세금계산서합계표로 함께 제출해 (10)에 더하고${sp.addNd > 0 ? ` 그 면세 몫 ${fmt(sp.addNd)}원은 공통매입세액 안분(사용 면적 비율)으로 (17)에 더하여` : ''}(같은 법 시행령 제74조 제2호) 공제받는 매입세액을 ${fmt(c.gain)}원 늘려 경정을 청구함.${tail}` : sp.cut > 0 ? `${head}의 공사·관리·운영비 매입세액 ${fmt(sp.cut)}원을 ${why}로 불공제함. 과세사업에 쓴 매입세액은 공제 대상(부가가치세법 제38조, 같은 법 시행령 제46조)이므로 공제받지 못할 매입세액을 ${fmt(sp.cut)}원 줄여 경정을 청구함${F.some(f => typeof f.share === 'number' && f.share < 1) ? '(같이 쓰는 건물은 과세 면적 비율만, 같은 법 시행령 제81조)' : ''}${c.mode === 'cand' ? ' — 금액은 계약으로 짐작한 값, 세금계산서로 확인 뒤 확정' : ''}.${tail}` : `사용료를 과세 매출로 신고하는 시설(${names})의 운영비 매입세액 ${fmt(c.gain)}원은 부가가치세액이 따로 적힌 지방자치단체구매카드(신용카드) 매출전표로 받은 것인데 당초 신고에 넣지 않았음. 과세사업에 쓴 매입세액은 공제 대상(부가가치세법 제38조·제46조 제3항, 같은 법 시행령 제46조)이므로 신용카드매출전표등 수령명세서를 경정청구서와 함께 제출하고(같은 법 시행령 제74조 제2호) 그 밖의 공제매입세액 (15)에 ${fmt(c.gain)}원을 더해 경정을 청구함. 세부 근거는 붙임 엑셀·사유서.`;
     const doc: CorrDoc = { k: c.k, kind: d.kind, file: d.file, reg: d.reg || o.reg, delta: c.gain, reason, addr: d.addr || addr0 || undefined, rep: rep0 || d.rep || undefined, tel: tel0 || d.tel || undefined, filedOn: d.filedOn, office: d.office || office0 || undefined,
-      cells: [...(sp.add > 0 ? [{ n: 10, label: '세금계산서 수취분 일반매입', amt: d.cells[10]?.amt ?? null, before: t(10), after: (t(10) ?? 0) + sp.add }] : []), ...(sp.card > 0 ? [{ n: 15, label: '그 밖의 공제매입세액(신용카드매출전표등 수령명세서 제출분)', amt: d.cells[15]?.amt ?? null, before: t(15), after: (t(15) ?? 0) + sp.card }] : []), { n: 16, label: '매입세액 합계', amt: d.cells[16]?.amt ?? null, before: t(16), after: (t(16) ?? 0) + sp.add + sp.card }, { n: 17, label: '공제받지 못할 매입세액', amt: d.cells[17]?.amt ?? null, before: t(17), after: t(17) != null ? t(17)! - sp.cut : null }, { n: 18, label: '차감계(공제받는 매입세액)', amt: d.cells[18]?.amt ?? null, before: ded, after: ded + c.gain }],
-      parts: d.nd ? [{ sec: '명세서', rows: [{ label: nd2 >= nd5 ? '② 사업과 직접 관련 없는 지출' : '⑤ 면세사업등 관련', before: nd2 >= nd5 ? nd2 : nd5, after: (nd2 >= nd5 ? nd2 : nd5) - Math.min(sp.cut, nd2 >= nd5 ? nd2 : nd5) }] }] : [],
+      cells: [...(sp.add > 0 ? [{ n: 10, label: '세금계산서 수취분 일반매입', amt: d.cells[10]?.amt ?? null, before: t(10), after: (t(10) ?? 0) + sp.addFull }] : []), ...(sp.card > 0 ? [{ n: 15, label: '그 밖의 공제매입세액(신용카드매출전표등 수령명세서 제출분)', amt: d.cells[15]?.amt ?? null, before: t(15), after: (t(15) ?? 0) + sp.card }] : []), { n: 16, label: '매입세액 합계', amt: d.cells[16]?.amt ?? null, before: t(16), after: (t(16) ?? 0) + sp.addFull + sp.card }, { n: 17, label: '공제받지 못할 매입세액', amt: d.cells[17]?.amt ?? null, before: t(17), after: t(17) != null ? t(17)! - sp.cut + sp.addNd : null }, { n: 18, label: '차감계(공제받는 매입세액)', amt: d.cells[18]?.amt ?? null, before: ded, after: ded + c.gain }],
+      parts: [...(d.nd ? [{ sec: '명세서', rows: [{ label: nd2 >= nd5 ? '② 사업과 직접 관련 없는 지출' : '⑤ 면세사업등 관련', before: nd2 >= nd5 ? nd2 : nd5, after: (nd2 >= nd5 ? nd2 : nd5) - Math.min(sp.cut, nd2 >= nd5 ? nd2 : nd5) }] }] : []),
+        ...(sp.addNd > 0 ? [{ sec: '안분', rows: [{ label: '⑭ 불공제 매입세액 — 당초 신고에 없던 세금계산서의 공통매입세액 안분(면세 몫, 사용 면적 비율)', before: d.nd?.common?.nd ?? 0, after: (d.nd?.common?.nd ?? 0) + sp.addNd }] }] : [])],
       payBefore: c9 != null ? c9 - ded : null, payAfter: c9 != null ? c9 - ded - c.gain : null, tb: d.cells[9]?.amt ?? null, pen: d.pen ?? null, due: d.due ?? null };
     M.set(`${c.k}|${c.pre ? 0 : 1}`, [doc]); }
   let pg = 0; for (const k of [...M.keys()].sort()) for (const x of M.get(k)!) x.page = ++pg;
@@ -297,9 +319,9 @@ export function caseBook(D: Data, o: CbIn, pick?: (g: Grade) => boolean, lead: S
     const a = `청구인 ${o.org}(${o.reg || '사업자등록번호'})은 ${pName(c.k)} ${c.d.kind}신고(신고기간 ${c.d.year}. ${c.d.from}. ~ ${c.d.to}.)에서 받은 세금계산서 매입세액 ${fmt(c16)}원 가운데 ${fmt(ded)}원만 공제받았습니다${nd2 > 0 ? `(${fmt(nd2)}원은 '사업과 직접 관련 없는 지출'로 불공제)` : ''}.`;
     const b = F.length ? ` 그러나 이 가운데 ${F.slice(0, 5).map(f => `${f.fac} ${fmt(f.claim)}원`).join(', ')}${F.length > 5 ? ` 외 ${F.length - 5}곳` : ''}은 청구인이 사용료를 받아 과세 매출로 신고하는 시설(지방자치단체가 공급하더라도 과세되는 사업, 부가가치세법 제26조 제1항 제19호·같은 법 시행령 제46조)의 공사·관리·운영에 쓴 것으로 공제 대상 매입세액(같은 법 제38조)입니다.` : '';
     const sh = F.filter(f => typeof f.share === 'number' && f.share < 1); const cc = sh.length ? ` 과세·면세 공간이 섞인 건물(${sh.map(f => f.fac).join(', ')})의 매입세액은 과세로 쓰는 면적 비율만큼만 넣었습니다 — 과세 전용 면적은 전액, 면세 전용 면적은 빼고, 주차장·기계실 같은 공용 면적은 과세·면세 전용 면적 비율로 나눴습니다(같은 법 제40조, 시행령 제81조 제4항 제3호, 부가가치세 집행기준 40-81-6, 대법원 2017두55329).` : '';
-    const sp = splitGain(c.d, c.gain, c.gainAmt);
+    const sp = splitGain(c.d, c.gain, c.gainAmt, c);
     const d = sp.add > 0
-      ? ` 이 가운데 ${fmt(sp.add)}원은 받은 세금계산서를 당초 신고에 넣지 않은 것이라 매입처별 세금계산서합계표를 이 청구서와 함께 제출합니다(같은 법 시행령 제74조 제2호). 따라서 매입세액 (16)을 ${fmt(c16)}원에서 ${fmt(c16 + sp.add)}원으로${sp.cut ? `, 공제받지 못할 매입세액 (17)을 ${fmt(tax(c.d, 17) ?? 0)}원에서 ${fmt(Math.max(0, (tax(c.d, 17) ?? 0) - sp.cut))}원으로` : ''}, 공제받는 매입세액 (18)을 ${fmt(ded)}원에서 ${fmt(ded + c.gain)}원으로 고쳐 납부세액 ${fmt(c.gain)}원을 돌려주시기 바랍니다(국세기본법 제45조의2 제1항).`
+      ? ` 이 가운데 ${fmt(sp.add)}원은 받은 세금계산서를 당초 신고에 넣지 않은 것이라 매입처별 세금계산서합계표를 이 청구서와 함께 제출합니다(같은 법 시행령 제74조 제2호). 따라서 매입세액 (16)을 ${fmt(c16)}원에서 ${fmt(c16 + sp.addFull)}원으로${sp.cut || sp.addNd ? `, 공제받지 못할 매입세액 (17)을 ${fmt(tax(c.d, 17) ?? 0)}원에서 ${fmt(Math.max(0, (tax(c.d, 17) ?? 0) - sp.cut) + sp.addNd)}원으로` : ''}, 공제받는 매입세액 (18)을 ${fmt(ded)}원에서 ${fmt(ded + c.gain)}원으로 고쳐 납부세액 ${fmt(c.gain)}원을 돌려주시기 바랍니다(국세기본법 제45조의2 제1항).`
       : ` 따라서 공제받지 못할 매입세액 (17)을 ${fmt(tax(c.d, 17) ?? 0)}원에서 ${fmt(Math.max(0, (tax(c.d, 17) ?? 0) - c.gain))}원으로, 공제받는 매입세액 (18)을 ${fmt(ded)}원에서 ${fmt(ded + c.gain)}원으로 고쳐 납부세액 ${fmt(c.gain)}원을 돌려주시기 바랍니다(국세기본법 제45조의2 제1항).`;
     return a + b + cc + d; }
   function plain(c: Case): string {
@@ -320,13 +342,13 @@ export function caseBook(D: Data, o: CbIn, pick?: (g: Grade) => boolean, lead: S
     add(['1. 홈택스 경정청구 화면에 넣을 값 (일반과세자 신고서 칸 — 지금 서식 [별지 제21호서식] <개정 2026. 3. 20.> 번호, 2025-07-04 전 서식으로 낸 신고도 이 번호로 옮김)'], 3); add(['칸', '이름', '당초 금액', '당초 세액', '경정 후 금액', '경정 후 세액', '바뀌는 세액', '설명'], 1);
     const sales: [number, string][] = [[1, '세금계산서 발급분(과세 매출)'], [3, '신용카드·현금영수증 발행분'], [4, '기타(정규영수증 외 매출분)'], [9, '과세표준 및 매출세액 합계']];
     for (const [n, nm] of sales) if (d.cells[n]) add([`(${n})`, nm, amt(d, n), tax(d, n), amt(d, n), tax(d, n), 0, '매출은 바꾸지 않음']);
-    const ga = c.left < 0 ? 0 : c.gainAmt; const sp: Split = c.mode === 'corr' ? { cut: g, add: 0, addAmt: 0, cutAmt: ga, card: 0, cardAmt: 0 } : splitGain(d, g, ga, c);
+    const ga = c.left < 0 ? 0 : c.gainAmt; const sp: Split = c.mode === 'corr' ? { ...SPLIT0, cut: g, cutAmt: ga } : splitGain(d, g, ga, c);
     const plus = (a: number | null, b: number | null) => a != null && b != null ? a + b : null;
-    add(['(10)', '세금계산서 수취분 일반매입', amt(d, 10), tax(d, 10), sp.add ? plus(amt(d, 10), sp.addAmt) : amt(d, 10), sp.add ? (tax(d, 10) ?? 0) + sp.add : tax(d, 10), sp.add, sp.add ? `당초 신고에 넣지 않은 세금계산서 ${fmt(sp.add)}원을 더함 — 매입처별 세금계산서합계표를 경정청구서와 함께 냄(시행령 제74조 제2호, 가산세 없음 — 제108조 제6항). 건별은 붙임 「건별 근거」` : '이미 신고에 들어 있는 세금계산서 — 그대로'], sp.add ? 1 : 0);
+    add(['(10)', '세금계산서 수취분 일반매입', amt(d, 10), tax(d, 10), sp.add ? plus(amt(d, 10), sp.addFullAmt) : amt(d, 10), sp.add ? (tax(d, 10) ?? 0) + sp.addFull : tax(d, 10), sp.addFull, sp.add ? `당초 신고에 넣지 않은 세금계산서${sp.addN ? ` ${sp.addN}매` : ''} 세액 ${fmt(sp.addFull)}원을 더함(공제 몫 ${fmt(sp.add)}원${sp.addNd > 0 ? `, 면세 몫 ${fmt(sp.addNd)}원은 공통매입세액 안분으로 (17)에` : ''}) — 매입처별 세금계산서합계표를 경정청구서와 함께 냄(시행령 제74조 제2호, 가산세 없음 — 제108조 제6항). 건별은 붙임 「건별 근거」` : '이미 신고에 들어 있는 세금계산서 — 그대로'], sp.add ? 1 : 0);
     if (sp.card) add(['(15)', '그 밖의 공제매입세액(신용카드매출전표등 수령명세서 제출분)', amt(d, 15), tax(d, 15), plus(amt(d, 15) ?? 0, sp.cardAmt), (tax(d, 15) ?? 0) + sp.card, sp.card, `부가가치세액이 따로 적힌 지방자치단체구매카드(신용카드) 매출전표분 ${fmt(sp.card)}원을 더함 — 신용카드매출전표등 수령명세서를 경정청구서와 함께 냄(법 제46조 제3항, 시행령 제74조 제2호). 건별은 붙임 「건별 근거」`], 1);
-    add(['(16)', '매입세액 합계', amt(d, 16), c16, sp.add || sp.card ? plus(amt(d, 16), (sp.addAmt ?? 0) + sp.cardAmt) : amt(d, 16), sp.add || sp.card ? (c16 ?? 0) + sp.add + sp.card : c16, sp.add + sp.card, sp.add && sp.card ? '(10)·(15)가 늘어난 만큼' : sp.add ? '(10)이 늘어난 만큼' : sp.card ? '(15)가 늘어난 만큼' : '그대로']);
-    const a17 = c17 != null && c17 - sp.cut <= 0 ? 0 : amt(d, 17) != null && sp.cutAmt != null ? Math.max(0, (amt(d, 17) ?? 0) - sp.cutAmt) : null;
-    add(['(17)', '공제받지 못할 매입세액', amt(d, 17), c17, a17, c17 != null ? Math.max(0, c17 - sp.cut) : null, -sp.cut, c.mode === 'corr' ? '공통매입세액 면세분을 다시 계산해 줄임(아래 2.)' : ga != null ? '과세 시설 몫(공급가액·세액)을 빼서 줄임' : '과세 시설 몫을 빼서 줄임 — 금액 칸은 세금계산서 공급가액 합으로 맞추기'], 1);
+    add(['(16)', '매입세액 합계', amt(d, 16), c16, sp.add || sp.card ? plus(amt(d, 16), sp.addFullAmt + sp.cardAmt) : amt(d, 16), sp.add || sp.card ? (c16 ?? 0) + sp.addFull + sp.card : c16, sp.addFull + sp.card, sp.add && sp.card ? '(10)·(15)가 늘어난 만큼' : sp.add ? '(10)이 늘어난 만큼' : sp.card ? '(15)가 늘어난 만큼' : '그대로']);
+    const a17 = c17 != null && c17 - sp.cut + sp.addNd <= 0 ? 0 : amt(d, 17) != null && sp.cutAmt != null ? Math.max(0, (amt(d, 17) ?? 0) - sp.cutAmt) + sp.addNdAmt : null;
+    add(['(17)', '공제받지 못할 매입세액', amt(d, 17), c17, a17, c17 != null ? Math.max(0, c17 - sp.cut) + sp.addNd : null, sp.addNd - sp.cut, (c.mode === 'corr' ? '공통매입세액 면세분을 다시 계산해 줄임(아래 2.)' : ga != null ? '과세 시설 몫(공급가액·세액)을 빼서 줄임' : '과세 시설 몫을 빼서 줄임 — 금액 칸은 세금계산서 공급가액 합으로 맞추기') + (sp.addNd > 0 ? ` + 당초 신고에 없던 세금계산서의 면세 몫 ${fmt(sp.addNd)}원(공통매입세액 안분)을 더함` : '')], 1);
     add(['(18)', '차감계(공제받는 매입세액)', amt(d, 18), c18, amt(d, 18) != null && ga != null ? (amt(d, 18) ?? 0) + ga : null, ded + g, g, sp.add || sp.card ? `(16) − (17) — ${[sp.cut ? `당초 (17)에서 뺀 ${fmt(sp.cut)}원` : '', sp.add ? `신고에 없던 세금계산서 ${fmt(sp.add)}원` : '', sp.card ? `신용카드 매출전표분 ${fmt(sp.card)}원` : ''].filter(Boolean).join(' + ')}` : '(16) − (17)'], 1);
     if (c9 != null) add(['', '납부(환급)세액 = 매출세액 − (18)', null, c9 - ded, null, c9 - ded - g, -g, '이만큼 덜 내야 했음 → 돌려받음']);
     if (d.due != null) add(['(30)', '차가감 납부할 세액(환급받을 세액)', null, d.due, null, d.due - g, -g, '경정 후 값이 음수(−)면 그만큼 돌려받는다는 뜻']);

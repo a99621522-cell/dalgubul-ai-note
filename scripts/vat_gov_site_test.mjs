@@ -230,7 +230,7 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'subsidy_refund')) { await pg.
   const [d2] = n2 ? await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), b2.click({ timeout: 10000 }).catch(() => {})]) : [null];
   const p2 = d2 ? await d2.path().catch(() => null) : null; const z2 = p2 ? fs.readFileSync(p2) : null;
   ok('G31 보조사업 부가세 정산 요청 서류 zip(공문·지급 명세)', !!z2 && /정산요청/.test(d2.suggestedFilename()) && z2.includes(Buffer.from('01_정산요청_공문')) && z2.includes(Buffer.from('02_지급_명세.xlsx')), `단추 ${n2} · ${d2 ? d2.suggestedFilename() : '받기 없음'}`); }
-/* G38 세부사업 표 — 조례·규칙·누리집·세입예산서로 과세·면세가 정해진 시설에 붙은 사업은 확인 없이 확정, 돈 안 받는 이름은 면세·행정, 담당자 물음은 「받음·안 받음·모름」 하나, 부서별 확인표 엑셀 내보내기·올리기(2026-12-08 운영자 '1 2 4로 고쳐'·'조례나 규칙 해당 시설 홈페이지 등에 사용료 등이 있으면 확인 없이 자동 확정') */
+/* G38 세부사업 표(예시 설정에 직영 과세 시설이 없는 지자체는 '받음' 쪽을 건너뜀) — 조례·규칙·누리집·세입예산서로 과세·면세가 정해진 시설에 붙은 사업은 확인 없이 확정, 돈 안 받는 이름은 면세·행정, 담당자 물음은 「받음·안 받음·모름」 하나, 부서별 확인표 엑셀 내보내기·올리기(2026-12-08 운영자 '1 2 4로 고쳐'·'조례나 규칙 해당 시설 홈페이지 등에 사용료 등이 있으면 확인 없이 자동 확정') */
 { await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500);
   const fac = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); const f = (o?.facilities ?? []).find(x => ['sports', 'lodging', 'lease'].includes(x.type) && x.run === 'direct' && !x.sub && x.track !== false); return f ? { id: f.id, name: f.name, short: f.name.split('(')[0].trim() } : null; });
   const kPay = `${fac?.short ?? '시험'} 운영관리`, kNo = '시험1동 행정복지센터 이전', kAsk = '시험마을 다목적 대관홀 조성';
@@ -242,7 +242,7 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'subsidy_refund')) { await pg.
   const rPay = await row(kPay), rNo = await row(kNo), rAsk = await row(kAsk);
   await pg.click(`[data-yn-k="${kAsk}"][data-yn="nopay"]`, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(700); await openAll();
   const biz1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}').biz || {});
-  ok('G38 세부사업 표 — 정해진 시설은 확인 없이 확정 · 돈 안 받는 이름은 면세·행정 · 답할 것만 물음(받음·안 받음·모름)', !!fac && !!rPay && /확인 없이/.test(rPay.chip) && rPay.on === 'pay' && rPay.sel === fac.id && !!rNo && /면세·행정/.test(rNo.chip) && rNo.on === 'nopay' && !!rAsk && /답할 것/.test(rAsk.chip) && rAsk.on === '' && /답할 사업 1/.test(askN) && biz1[kAsk]?.fid === 'exempt', JSON.stringify({ fac: fac?.name, rPay, rNo, rAsk, askN, b: biz1[kAsk] }));
+  ok('G38 세부사업 표 — 정해진 시설은 확인 없이 확정 · 돈 안 받는 이름은 면세·행정 · 답할 것만 물음(받음·안 받음·모름)', !!rPay && (fac ? /확인 없이/.test(rPay.chip) && rPay.on === 'pay' && rPay.sel === fac.id : rPay.chip === '' && rPay.on === '') && !!rNo && /면세·행정/.test(rNo.chip) && rNo.on === 'nopay' && !!rAsk && /답할 것/.test(rAsk.chip) && rAsk.on === '' && /답할 사업 1/.test(askN) && biz1[kAsk]?.fid === 'exempt', JSON.stringify({ fac: fac?.name, rPay, rNo, rAsk, askN, b: biz1[kAsk] }));
   await pg.click('[data-bf="all"]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400); await openAll();
   const [dx] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), pg.click('#rv-biz-xlsx', { timeout: 8000 }).catch(() => {})]);
   const px = dx ? await dx.path().catch(() => null) : null; const xb = px ? fs.readFileSync(px) : null;
@@ -250,7 +250,7 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'subsidy_refund')) { await pg.
   const csv = '세부사업,건,세액(원),지출 예,앱이 붙인 시설,앱 판단,답: 이 시설에서 사용료·입장료·주차요금·임대료를 받습니까? (받음 / 안 받음 / 모름),받으면 — 어느 시설(이름),비고(부서 메모)\n' + `${kAsk},1,1000000,,,확인 필요,받음,${fac?.name ?? ''},\n${kNo},1,1000000,,,,안 받음,,\n`;
   await pg.setInputFiles('#rf-all-file', [{ name: '세부사업_확인표_시험.csv', mimeType: 'text/csv', buffer: Buffer.from('﻿' + csv) }]); await pg.waitForTimeout(3000);
   const biz2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}').biz || {}); const li38 = await pg.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')).filter(t => /확인표/.test(t)).join(' | '));
-  ok('G38c 부서별 확인표 올리기 — 받음(시설 이름) → 그 시설 · 안 받음 → 면세·행정', !!fac && biz2[kAsk]?.fid === fac.id && biz2[kNo]?.fid === 'exempt' && /부서별 확인표/.test(li38), JSON.stringify({ a: biz2[kAsk], n: biz2[kNo], li38 }));
+  ok('G38c 부서별 확인표 올리기 — 받음(시설 이름) → 그 시설 · 안 받음 → 면세·행정', (fac ? biz2[kAsk]?.fid === fac.id : /못 찾은 받음 1건/.test(li38)) && biz2[kNo]?.fid === 'exempt' && /부서별 확인표/.test(li38), JSON.stringify({ a: biz2[kAsk], n: biz2[kNo], li38 }));
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();

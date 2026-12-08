@@ -126,6 +126,7 @@ function init(D: Data) {
   let rowDiags: Diag[] = []; let allDiags: Diag[] = []; let allCorr = new Map<string, CorrDoc[]>();   // 지난 신고 진단(목록 대조) — emit 이 신고서 진단과 합침
   let facInfoLast: Record<string, { n: number; tax: number; claim: number; ks: string[] }> = {};   /* 시설별 매입세액 — 4_시설별_법규정 글(2026-12-03) */
   let cbRows: CbRow[] = [];   /* 신고서별 경정청구 작업서용 — build() 가 채움 */
+  let lastClaim: { now: number; per: Record<string, number> } | null = null;   /* 바뀐 줄 상자가 머리 금액(1·2등급 합)과 같은 수를 쓰도록 build 마다 적어 둠 */
   const filedOf = (k: string): Filed => st.filed[k] ?? (st.filed[k] = { filed: 'unknown', deduct: null, nondeduct: null, er: savedRatio(k) === null ? null : Math.round(savedRatio(k)! * 10000) / 100 });
 
   /* ⓪ 지난 신고서 올리기(vat_unlock.ts) — 신고서·불공제 명세서를 읽어 ② 표의 신고 값을 채운다 */
@@ -775,9 +776,9 @@ function init(D: Data) {
     for (const r of cbRows) { const nd = r.facType ? need[r.facType] : undefined; if (!r.claim || !nd || has(nd[0]) || salesOk(r.fac)) continue; const x = m.get(r.fac) ?? { fac: r.fac, nm: nd[1], claim: 0 }; x.claim += r.claim; m.set(r.fac, x); }
     return [...m.values()].sort((a, b) => b.claim - a.claim); };
   /* 화면 첫 문장 = 고친 신고서 파일의 '이번 청구'(쟁점 1·2등급) — 확인이 끝나야 내는 몫(3·4등급: 강습·관람석·면적 추정·매출 확인)은 따로(2026-11-25 수성구 법령 검토) */
-  function claimSplit(): { now: number; later: number; g3: number; risk: Risk[] } | null { if (!st.rows.length) return null; try { const o = cbIn(); const is = caseIssues(D, o); let now = 0, later = 0, g3 = 0; for (const i of is) { if (i.grade <= 2) now += i.amt; else later += i.amt; if (i.grade === 3) g3 += i.amt; }
+  function claimSplit(): { now: number; later: number; g3: number; risk: Risk[] } | null { if (!st.rows.length) { lastClaim = null; return null; } try { const o = cbIn(); const is = caseIssues(D, o); let now = 0, later = 0, g3 = 0; const perC: Record<string, number> = {}; for (const i of is) { if (i.grade <= 2) { now += i.amt; perC[i.k] = (perC[i.k] ?? 0) + i.amt; } else later += i.amt; if (i.grade === 3) g3 += i.amt; } lastClaim = { now, per: perC };
     let risk: Risk[] = []; try { risk = riskList(D, o, { issues: is } as Plan); } catch { risk = []; }   /* 담당자 할 일의 '알아 둘 것' — 묶음 00·12 와 같은 어림 */
-    return { now, later, g3, risk }; } catch { return null; } }
+    return { now, later, g3, risk }; } catch { lastClaim = null; return null; } }
   /* 업체별 합계(홈택스) ↔ 올린 지출(e호조·매입 목록)을 과세기간 × 업체로 견줌 — 합계표 세액이 더 큰 업체가 지출 자료에서 빠진 세금계산서. 나라장터 계약 업체면 과세 시설 공사일 수 있어 먼저 볼 업체로(돌려받을 금액에는 더하지 않음 — 그 업체 목록을 받아 시설로 넣어야 셈) */
   function sumCmp() { const S = st.sums ?? []; if (!S.length) return null; const have = new Map<string, number>(); for (const r of st.rows) if (r.sreg) { const k = `${r.pkey}|${r.sreg}`; have.set(k, (have.get(k) ?? 0) + (r.tax || 0)); }
     const ctrN = new Set<string>(); for (const c of ctx?.cg.rows ?? []) for (const p of c.corps) if (/^\d{10}$/.test(p.no)) ctrN.add(p.no);
@@ -856,7 +857,9 @@ function init(D: Data) {
     const el = $('rf-diff'); if (!el) return;
     const key = (r: CbRow) => [r.d, r.apno ?? '', r.sreg, r.amt, r.tax, (r.desc ?? '').slice(0, 40)].join('|');
     const rows: Record<string, number> = {}; const nm = new Map<string, string>(); for (const r of cbRows) if (r.claim > 0) { const k = key(r); rows[k] = (rows[k] ?? 0) + r.claim; nm.set(k, r.sup); }
-    const cur: RowSnap = { v: 1, at: new Date().toISOString(), build: VAT_BUILD, n: st.rows.length, total, per: Object.fromEntries(per.map(p => [p.k, p.claim])), rows };
+    /* 합계·과세기간별 금액은 화면 머리·분기 서류와 같은 수 — 고친 신고서의 1·2등급 청구 합(claimSplit, 머리 문장이 쓰는 값). 후보 합(④ 결과)도, 청구 줄의 단순 합도 그 수와 다르다(2026-12-08 실자료: 머리와 달라 보이던 것). 그 값이 없을 때만 넘겨받은 후보 합 */
+    const cs = lastClaim; const perR: Record<string, number> = cs ? cs.per : Object.fromEntries(per.map(p => [p.k, p.claim]));
+    const cur: RowSnap = { v: 1, at: new Date().toISOString(), build: VAT_BUILD, n: st.rows.length, total: cs ? cs.now : total, per: perR, rows };
     if (diffPrev === undefined) { try { const j = JSON.parse((await loadBig(DIFF_KEY)) ?? 'null') as RowSnap | null; diffPrev = j && j.v === 1 && j.rows ? j : null; } catch { diffPrev = null; } }
     const prev = diffPrev; const when = (s: string) => s.slice(0, 16).replace('T', ' ');
     const ver = `<span class="note">계산 버전 ${esc(VAT_BUILD)}</span>`;

@@ -63,6 +63,8 @@ export const LAW: Record<string, string> = { act: '법', decree: '시행령', ru
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 export const num = (s: string | undefined | null) => { const v = Number(String(s ?? '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(v) ? v : 0; };
 export const fmt = (n: number) => Math.round(n).toLocaleString('ko-KR');
+/** 계산 버전 — 배포한 커밋 7자리와 빌드한 날(astro.config.mjs vite define). 결과 화면·분기 서류 00·06 에 적어 '어느 계산으로 나온 금액'인지 남긴다(운영자 2026-12-08) */
+export const VAT_BUILD: string = typeof __VAT_BUILD__ === 'string' ? __VAT_BUILD__ : 'dev';
 export const pct = (r: number) => (r * 100).toFixed(2).replace(/\.?0+$/, '') + '%';
 export const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
 

@@ -3,7 +3,7 @@
  *   00 제출 안내(홈택스 경로·기한·붙일 것 점검표) · 01 경정청구서(국세기본법 시행규칙 별지 제16호의2서식) · 02 경정 후 신고서 칸(부가가치세법 시행규칙 별지 제21호서식)
  *   03 공제받지 못할 매입세액 명세서 경정 후(별지 제22호서식) · 04 매입처별 세금계산서합계표 밑자료(별지 제39호서식(1)) · 05 경정청구 사유서 · 06 세금계산서별 근거(엑셀)
  *  새 계산 없음 — 값은 caseCorrDocs(고친 값)·caseQuarters(그 신고기간 매입 건)와 올린 신고서에서 읽은 숫자 그대로. 판정은 참고이며 기관의 판단이 아니다. */
-import { csvSafe, fmt, zipStore, lawUrl, type Data, type Org, type Basis } from './vat_rules';
+import { csvSafe, fmt, zipStore, lawUrl, VAT_BUILD, type Data, type Org, type Basis } from './vat_rules';
 import type { Works } from './vat_works';
 import type { CtrCtx } from './vat_contracts';
 import { corrReason, type CorrDoc } from './vat_diag';
@@ -14,6 +14,8 @@ type Cell = string | number | null | undefined;
 import type { FiledDoc } from './vat_unlock';
 
 export type QFile = { name: string; data: string | Uint8Array };
+/** 사용료 수입과 신고 과세표준의 과세기간별 대조(vat_review salesCmp — 운영자 2026-12-08 평가 6): exp 는 과세 시설 공급가액(실적 또는 세입예산 ÷ 2 ÷ 1.1 어림), filed 는 신고서 과세 매출 공급가액, base 는 과세표준 명세 업종 줄 */
+export type SalesCmp = { k: string; facs: { fac: string; exp: number; src: '실적' | '예산 어림' }[]; exp: number; est: boolean; filed: number | null; base: { code: string; label: string; amt: number }[]; diff: number | null };
 export type QItem = { key: string; folder: string; label: string; c: CorrDoc; q?: QCase };
 
 const won = (v: number | null | undefined) => v == null ? '' : v < 0 ? `△${fmt(-v)}` : fmt(v);
@@ -209,7 +211,7 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
   const A: Cell[][] = []; const st: Record<number, number> = {}; const sec = (t: string) => { st[A.length] = 3; A.push([t]); };
   st[0] = 2; A.push([`${it.label} 경정청구 — 경정 내용과 근거 (${org})`]);
   A.push(['사업자등록번호', bizno(c.reg || reg)], ['신고', `${y}년 제${h}기 ${c.kind}신고`], ['당초 신고서 파일', c.file], ['법정신고기한', koDate(legalDue(y, h, pre))],
-    ['경정청구 기한', `${koDate(cd)}${left >= 0 ? ` (D-${left})` : ' (지남)'}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385)' : ''}`], ['돌려받을 세액(원)', c.delta], ['작성일', today], []);
+    ['경정청구 기한', `${koDate(cd)}${left >= 0 ? ` (D-${left})` : ' (지남)'}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385)' : ''}`], ['돌려받을 세액(원)', c.delta], ['작성일', today], ['계산 버전', VAT_BUILD], []);
   sec('1. 고친 칸(부가가치세 신고서 별지 제21호서식 칸 번호)'); st[A.length] = 1; A.push(['칸', '이름', '당초(원)', '경정 후(원)', '차이(원)']);
   for (const x of c.cells) A.push([`(${x.n})`, x.label, x.before ?? '', x.after ?? '', x.before != null && x.after != null ? x.after - x.before : '']);
   A.push([]); sec('2. 청구 이유(경정청구서 ⑨ · 05 사유서 1번과 같음)'); st[A.length] = 4; A.push([corrReason(c)]); A.push([]);
@@ -237,12 +239,29 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
   for (const k of [...g.evid.keys(), ...g.bin_.keys()]) E.push([k, wOn && k.startsWith('공사내역서_') ? `같은 분기 폴더 ${ATT_DIR} — 경정청구서와 함께 냄(07 증빙 압축파일 04_시설_증빙에도)` : '같은 분기 07 증빙 압축파일(세무서가 요구하면 냄)의 04_시설_증빙']);
   for (const k of ['계약서·준공(기성)검사조서', '준공도면(실별 면적표)', '건축물대장 발급본(정부24·세움터)', '시설 조례 요금표', '사용료 세입 실적과 과세 매출 신고 내역(과세표준 명세)']) E.push([k, '담당 부서 보관 — 세무서가 요청하면 냄']);
   E.push(['당초 신고서 사본', '홈택스 신고내역 출력'], ['경정청구서·신고서 칸·명세서·합계표 밑자료·사유서', '같은 분기 01 PDF']);
+  /* 6. 세무서가 물으면 답할 것·검토 의견(운영자 2026-12-08 — 평가 5): 질문 은행(rules.persuade) 전부를 단계 순으로, 답 초안 옆에 기관 답변·전문가 의견·확인자 칸을 비워 둔다.
+     사전 상담용이 아니다 — 먼저 신청하고(2026-12-07) 세무서가 보완을 요구하거나 물을 때 답하기 위한 것. 해당 없는 질문은 '해당 없음'이라 적으면 된다 */
+  const P = ev.D.rules.persuade; const F: Cell[][] = [['단계', '번호', '세무서가 물을 수 있는 것', '왜 묻나', '근거', '끝내는 증빙', '이 꾸러미에 있는 것', '기관이 준비할 것', '답(초안 — 사실이 다르면 고쳐 적음)', '기관 답변(적기)', '전문가 의견(세무대리인·회계 담당)', '확인자·날짜']]; const fst: Record<number, number> = {};
+  (P?.steps ?? []).forEach((stp, i) => { for (const q of (P?.questions ?? []).filter(q => q.step === i + 1)) { fst[F.length] = 4; F.push([stp, q.id, q.q, q.why, q.basis, q.evid, q.app, q.need, q.answer, '', '', '']); } });
+  if (F.length === 1) F.push(['질문 은행 없음']);
+  F.push([], ['이 시트는 세무서에 내는 것이 아닙니다 — 세무서가 물으면 답하고, 전문가 의견을 받았으면 적어 보관합니다. 먼저 신청하고 증빙은 요구할 때 냅니다(2026-12-07).']);
+  /* 7. 사용료 수입 대조(평가 6) — 이 분기 과세기간의 과세 시설 공급가액(실적 또는 세입예산 어림)과 신고서 과세 매출·과세표준 명세 업종 줄 */
+  const SC = (ev.salesCmp ?? []).find(x => x.k === c.k); const G: Cell[][] = [['구분', '시설·업종', '공급가액(원)', '근거']]; const gst: Record<number, number> = {};
+  if (SC) { for (const f of SC.facs) G.push(['과세 시설 수입', f.fac, f.exp, f.src === '실적' ? '과세기간별 사용료 실적(넣은 값)' : '2026 세입예산 연 수입 ÷ 2 ÷ 1.1 — 어림, 그 기간 실적으로 바꿔 보기']);
+    gst[G.length] = 1; G.push(['과세 시설 수입 합계', '', SC.exp, SC.est ? '어림 포함' : '실적']); G.push([]);
+    for (const b of SC.base) G.push(['신고서 과세표준 명세', `${b.code ? `${b.code} ` : ''}${b.label}`, b.amt, '올린 신고서(예정+확정)']);
+    gst[G.length] = 1; G.push(['신고한 과세 매출 공급가액', '', SC.filed ?? '', SC.filed === null ? '신고서를 읽지 못함' : '신고서 (1)~(4)']);
+    gst[G.length] = 1; G.push(['차이(수입 − 신고)', '', SC.diff ?? '', SC.diff === null ? '' : SC.diff > 0 ? '수입이 신고보다 많음 — 그 시설 사용료가 과세 매출에 다 들어갔는지 세입 결산과 맞춰 보기(세무서가 경정청구를 검토하며 함께 볼 수 있음)' : '신고가 수입 어림 이상 — 매출 쪽 위험 낮음']);
+    G.push([], ['어림은 2026년 세입예산 기준이라 그 과세기간 실제 수입과 다를 수 있습니다 — 「먼저 볼 곳」에서 과세기간별 사용료 실적을 넣으면 그 값으로 바뀝니다. 판정은 참고이며 기관의 판단이 아닙니다.']); }
+  else G.push(['이 과세기간에 견줄 과세 시설 수입 자료 없음(기관 설정 메모의 세입예산서 줄·과세기간별 실적이 없음)']);
   return xlsxBlob([
     { name: '경정 내용', rows: A, widths: [30, 12, 18, 22, 10, 40, 30, 30, 40, 60], style: st, freeze: false },
     { name: '근거 법령', rows: B, widths: [22, 12, 44, 90, 40], style: bst },
     { name: '판례·국세청 회신', rows: C, widths: [16, 28, 36, 70, 40, 24, 90, 40], style: cst },
     ...(D_.length > 1 ? [{ name: '세금계산서별 근거', rows: D_, widths: [11, 26, 11, 26, 14, 44, 14, 12, 30, 26, 14] }] : []),
-    { name: '증빙 목록', rows: E, widths: [60, 50] }]);
+    { name: '증빙 목록', rows: E, widths: [60, 50] },
+    { name: '세무서가 물으면 답할 것', rows: F, widths: [26, 6, 50, 36, 36, 30, 36, 30, 60, 40, 40, 16], style: fst },
+    { name: '사용료 수입 대조', rows: G, widths: [22, 40, 16, 70], style: gst }]);
 }
 
 /* ── 첨부서류 칸·사유서 붙임 — 이 폴더에 실제로 든 것으로(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료) ── */
@@ -262,7 +281,7 @@ function qAttach(it: QItem, has: { nd: boolean; list: boolean; added: boolean; x
   const list = ['당초 신고서 사본(홈택스 신고내역 출력)', '경정 전·후 과세표준 및 세액 — 신고서 칸별(이 파일 02)', ...(has.nd ? ['공제받지 못할 매입세액 명세서 경정 후(이 파일 03)'] : []),
     ...(has.list ? [has.added ? '매입처별 세금계산서합계표 — 당초 신고에 넣지 않았던 세금계산서분(이 파일 04 밑자료로 작성)' : '고친 매입세액의 근거 세금계산서 목록(이 파일 04)'] : []), ...(has.card ? ['신용카드매출전표등 수령명세서 — 지방자치단체구매카드 매입분(이 파일 04b 밑자료로 작성)'] : []), '경정청구 사유서(이 파일 05)',
     ...(attach.length ? [`준공(공사)내역서 — 공종별 집계·분류표와 원본 엑셀 ${attach.length}개(이 폴더 ${ATT_DIR})`] : [])];
-  const later = [...(has.xlsx ? ['경정 내용·근거 법령·판례·국세청 회신(엑셀 06)', `증빙 압축파일(07 — 법령 조문 원문·국세청 회신·판례·건축물대장${attach.length ? '' : '·공사 내역서'}·나라장터 계약 목록)`] : []),
+  const later = [...(has.xlsx ? ['경정 내용·근거 법령·판례·국세청 회신(엑셀 06 — 「세무서가 물으면 답할 것」 시트의 답과 전문가 의견 칸을 채워 보관)', `증빙 압축파일(07 — 법령 조문 원문·국세청 회신·판례·건축물대장${attach.length ? '' : '·공사 내역서'}·나라장터 계약 목록)`] : []),
     ...(/시설/.test(corrReason(it.c)) ? ['그 시설의 과세 근거(조례 요금표·사용료 세입 내역·과세 매출 신고 내역)'] : []), '그 시설 공사·용역의 계약서·준공(기성)검사조서(세무서가 시설 귀속을 물을 때)',
     /* 이 분기에 합계표 보완 줄(원도급사 세금계산서 가운데 올린 지출에 없는 몫 — 하도급 직불)이 있으면 그 까닭을 댈 서류(운영자 2026-12-07 '증빙은 어떻게 해?' → '그렇게 해') */
     ...((it.q?.rows ?? []).some(r => r.claim > 0 && /^매입처별 세금계산서합계표/.test(r.desc ?? '')) ? ['하도급 직불 서류 — 원도급 계약서, 하도급대금 직접지급 합의서·통보서, 기성·준공검사조서, 하수급인 지급 내역의 합이 원도급 기성과 맞는 대조표(원도급사 세금계산서 금액이 그 업체에 지급한 돈보다 큰 까닭을 물을 때 — 계약 부서 보관)'] : [])];
@@ -281,7 +300,7 @@ function guide(it: QItem, org: string, reg: string, today: string, has: { nd: bo
     ...(has.nd ? ['  03 공제받지 못할 매입세액 명세서 경정 후(별지 제22호서식) — 불공제 사유에서 뺀 값'] : []),
     ...(has.list ? [`  04 매입처별 세금계산서합계표 밑자료(별지 제39호서식(1)) — ${has.added ? '신고에 넣지 않았던 세금계산서가 있어 경정청구서와 함께 냅니다(부가가치세법 시행령 제74조 제2호)' : '세금계산서는 당초 신고에 들어 있어 근거 목록으로만'}`] : []),
     ...(has.card ? ['  04b 신용카드매출전표등 수령명세서 밑자료(별지 제16호서식(1)) — 지방자치단체구매카드로 산 지출은 세금계산서가 아니라 그 밖의 공제매입세액 (15)로 공제받으므로 수령명세서를 경정청구서와 함께 냅니다(부가가치세법 제46조 제3항, 시행령 제74조 제2호). 기관(법인) 명의 카드는 합계만 적어도 되어 카드회원번호는 비움(국세청 신고안내 매뉴얼 문답) — 세무서가 요구하면 카드사 이용내역'] : []),
-    '  05 경정청구 사유서 — 청구 이유·고친 칸·근거 법령·붙임 목록(01 PDF 에 들어 있어 홈택스 「증빙서류 첨부」에 01 을 올리면 됨)', ...(attach.length ? [`  ${ATT_DIR}/ — 준공(공사)내역서 ${attach.length}개(함께 냄): ${attach.join(' · ')}`] : []), ...(has.xlsx ? ['  06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일) — 세무서가 요구하면 냄. 시트: 경정 내용(고친 칸·이유·시설별) · 근거 법령(조문 원문) · 판례·국세청 회신(요지·원문) · 세금계산서별 근거 · 증빙 목록', '  07 증빙 압축파일 — 세무서가 요구하면 냄. 같은 근거의 글 파일과 시설 증빙(건축물대장·공사 내역서·나라장터 계약 목록)'] : []), '',
+    '  05 경정청구 사유서 — 청구 이유·고친 칸·근거 법령·붙임 목록(01 PDF 에 들어 있어 홈택스 「증빙서류 첨부」에 01 을 올리면 됨)', ...(attach.length ? [`  ${ATT_DIR}/ — 준공(공사)내역서 ${attach.length}개(함께 냄): ${attach.join(' · ')}`] : []), ...(has.xlsx ? ['  06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일) — 세무서가 요구하면 냄. 시트: 경정 내용(고친 칸·이유·시설별) · 근거 법령(조문 원문) · 판례·국세청 회신(요지·원문) · 세금계산서별 근거 · 증빙 목록 · 세무서가 물으면 답할 것(답변·전문가 의견 칸) · 사용료 수입 대조', '  07 증빙 압축파일 — 세무서가 요구하면 냄. 같은 근거의 글 파일과 시설 증빙(건축물대장·공사 내역서·나라장터 계약 목록)'] : []), '',
     '■ 홈택스로 낼 때(전자 제출)', '  홈택스 → 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름·순서는 홈택스 개편에 따라 다를 수 있음 — 막히면 국세상담센터 126)',
     ...[`${y}년 제${h}기 ${c.kind}신고 당초 내용을 불러옵니다`, '02 의 경정 후 값대로 칸을 고칩니다', ...(has.nd ? ['공제받지 못할 매입세액 명세서를 03 대로 고칩니다'] : []), ...(has.added ? ['매입처별 세금계산서합계표를 04 대로 작성합니다(신고에 넣지 않았던 세금계산서만)'] : []), ...(has.card ? ['그 밖의 공제매입세액 (15) 「작성하기」에서 신용카드매출전표등 수령명세서를 04b 대로 작성합니다'] : []),
       '경정청구 이유를 고르고 05 사유서의 「1. 청구 이유」 문장을 붙여 넣습니다', attach.length ? `「증빙서류 첨부」에 01_경정청구서와_첨부서류(01~05).pdf 와 ${ATT_DIR} 폴더의 파일 ${attach.length}개를 올립니다(06 엑셀·07 증빙은 세무서가 요구하면 그때)` : '「증빙서류 첨부」에 01_경정청구서와_첨부서류(01~05).pdf 하나만 올립니다(06 엑셀·07 증빙은 세무서가 요구하면 그때)', '환급 계좌를 고르고 제출합니다'].map((t, i) => `  ${'①②③④⑤⑥⑦⑧⑨'[i]} ${t}`),
@@ -289,7 +308,7 @@ function guide(it: QItem, org: string, reg: string, today: string, has: { nd: bo
     '■ 서면(세무서 방문·우편)으로 낼 때', `  01_경정청구서와_첨부서류(01~05).pdf 를 인쇄해 1쪽 경정청구서에 서명(직인)하고 관할 세무서${c.office ? `(${c.office})` : ''} 부가가치세과에 냅니다${attach.length ? ` — ${ATT_DIR} 폴더의 준공내역서는 공종별 집계표를 출력하거나 저장매체로 함께` : ''}(06·07 은 요구하면). 처리기간은 2개월입니다(국세기본법 제45조의2 제3항).`, '',
     '■ 붙일 서류 점검(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료)', ...att.list.map(x => `  [ ] ${x}${has.added && /세금계산서합계표/.test(x) ? ' — 경정청구서와 함께 내면 공제되고 합계표 가산세는 없음(부가가치세법 시행령 제74조 제2호, 같은 법 제60조 제7항 제2호 단서·시행령 제108조 제6항)' : ''}`), ...(has.added && checked ? [`  [v] 받는 쪽 번호 확인함 — ${checked}`] : has.added ? [`  [ ] (꼭 확인) 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입, 이 신고기간)에서 04 의 업체 세금계산서가 나오는지 — 우리 사업자등록번호(${reg})로 받은 것만 목록에 나옵니다. 안 나오는 업체(고유번호 등 다른 번호로 받은 것)는 그 몫을 빼야 합니다(수정세금계산서 기한이 지났으면 고칠 수 없음 — 부가가치세법 시행령 제70조 제1항 제6호)`] : ['  ( ) 세금계산서는 당초 신고 (10)에 이미 들어 있어 공급받는자 번호를 따로 확인하지 않아도 됩니다 — 불공제(17)를 공제(18)로 옮기는 것뿐']).flat(), '',
     '■ 세무서가 증빙을 요구하면 그때 내는 것(지금은 붙이지 않음)', ...(att.later ?? []).map(x => `  ( ) ${x}`), '',
-    '■ 이유(사유서 1번과 같음)', `  ${corrReason(c)}`, '', '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다. 돌려받은 세액은 세외수입으로 세입 처리합니다.'].join('\r\n');
+    '■ 이유(사유서 1번과 같음)', `  ${corrReason(c)}`, '', `계산 버전 ${VAT_BUILD} — 화면 결과 아래 「지난 계산과 달라진 것」에서 이 금액이 어느 계산인지 확인할 수 있습니다.`, '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다. 돌려받은 세액은 세외수입으로 세입 처리합니다.'].join('\r\n');
 }
 
 /** 한 분기 폴더의 파일들 — 제출 서류는 한 PDF(01 경정청구서 → 02 신고서 칸 → 03 명세서 → 04 합계표 밑자료 → 05 사유서, 글꼴을 한 번만 넣어 크기를 줄임) */
@@ -322,7 +341,7 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
     01 근거 요약(그 분기에 공제로 옮기는 시설마다 무엇을·왜) · 02 법령 조문 원문(/vat-laws.json — data/guidelines 국가법령정보센터 원문) ·
     03 국세청 회신·판례(rules.yml rulings 요지 + data/vat/rulings 원문) · 04 시설 증빙(예시 설정 evidence 공개 자료, 담당자가 올린 공사 내역서의 공종 분류표).
     새 판정 없음 — 시설 유형·과세 몫·공종 분류는 화면 계산에 쓴 값 그대로. 판정은 참고이며 기관의 판단이 아니다 */
-export type EvidCtx = { D: Data; org: Org | null; laws: { fetched?: string; arts: Record<string, string> } | null; works: Record<string, Works> ; workFiles?: Record<string, { name: string; data: Uint8Array }>; ctr?: CtrCtx | null };
+export type EvidCtx = { D: Data; org: Org | null; laws: { fetched?: string; arts: Record<string, string> } | null; works: Record<string, Works> ; workFiles?: Record<string, { name: string; data: Uint8Array }>; ctr?: CtrCtx | null; salesCmp?: SalesCmp[] };
 const LAWFULL: Record<string, string> = { act: '부가가치세법', decree: '부가가치세법 시행령', rule: '부가가치세법 시행규칙', basic: '국세기본법', special: '조세특례제한법', special_decree: '조세특례제한법 시행령', waste: '폐기물관리법' };
 const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토·형질변경)·기존 건축물 철거 — 공제 안 함(시행령 제80조 제1~3호, 재소비-208)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽·석축 — 토지와 구분되는 구축물인지 확인 전이라 공제 몫에 넣지 않음(시행령 제80조)', civil: '건물 건립의 토목공사 — 토지 관련으로 보아 공제 몫에 넣지 않음(내역서를 다시 올리면 공종별로 다시 나눔)', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
 const SHARED_RULINGS = ['sc-2017du55329', 'tt-2014seo3012', 'nts-2017-1499', 'guide-40-81-6'];
@@ -395,6 +414,6 @@ export function quarterIndex(items: QItem[], org: string, today: string, attach 
   const L = [...items].sort((a, b) => claimDue(...(a.c.k.split('-').map(Number) as [number, number])).localeCompare(claimDue(...(b.c.k.split('-').map(Number) as [number, number]))));
   return [`분기(신고서)별 경정청구 서류 — ${org} (${today})`, '', '신고서 한 장(한 분기)마다 폴더 하나입니다. 경정청구 기한이 가까운 것부터 내세요.', attach ? `먼저 신청하고, 증빙은 세무서가 요구하면 그때 냅니다 — 폴더마다 01 PDF 와 「${ATT_DIR}」 폴더의 준공(공사)내역서(공종 분류의 근거, 있는 분기만)를 내고, 06 엑셀·07 증빙 압축파일은 보관해 두다가 보완 요청이 오면 보냅니다.` : '먼저 신청하고, 증빙은 세무서가 요구하면 그때 냅니다 — 폴더마다 01 PDF 하나만 내고, 06 엑셀·07 증빙 압축파일은 보관해 두다가 보완 요청이 오면 보냅니다.', '같은 과세기간(1~6월·7~12월)의 예정·확정 경정청구서는 기한이 같으니 같은 날 함께 내세요(예정신고분도 확정신고기한부터 5년, 국세청 서면법규과-385).', '',
     ...L.map(it => { const [y, h] = it.c.k.split('-').map(Number); const cd = claimDue(y, h); const left = days(cd, today); return `- ${it.label}: 돌려받을 세액 ${fmt(it.c.delta)}원 · 기한 ${cd}${left >= 0 ? ` (D-${left})` : ' (지남)'} → 폴더 ${it.folder}`; }), '',
-    `합계 ${fmt(items.reduce((s, x) => s + x.c.delta, 0))}원 · ${items.length}건`, '', '판정은 참고이며 기관의 판단이 아닙니다.'].join('\r\n');
+    `합계 ${fmt(items.reduce((s, x) => s + x.c.delta, 0))}원 · ${items.length}건 · 계산 버전 ${VAT_BUILD}`, '', '판정은 참고이며 기관의 판단이 아닙니다.'].join('\r\n');
 }
 

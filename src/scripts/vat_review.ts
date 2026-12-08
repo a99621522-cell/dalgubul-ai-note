@@ -18,6 +18,8 @@ import { applyDefaults } from './vat_ask';
 import { facLawText } from './vat_focus';
 import { startFromLink } from './vat_org';
 import { loadBig, saveBig } from './vat_store';
+import { VAT_BUILD, salesFacility } from './vat_rules';
+import type { SalesCmp } from './vat_quarter';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes, corrReason } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
 import { applyWorks, worksAll, worksFilesAll, worksFileSave, worksRefresh, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
@@ -117,7 +119,8 @@ function init(D: Data) {
   const noInvSum = () => { let n = 0, tax = 0, claim = 0; for (const r of st.rows) { const c = noInvHeld.get(r.id); if (c) { n++; tax += r.tax; claim += c; } } return n ? { n, tax, claim } : null; };
   const pName = (k: string) => { const [y, h] = k.split('-'); return `${y}년 제${h}기(${h === '1' ? '1~6' : '7~12'}월)`; };
   const pInfo = (k: string) => claimPeriod(`${k.split('-')[0]}-${k.split('-')[1] === '1' ? '03' : '09'}-01`)!;
-  const periods = () => [...new Set(st.rows.map(r => r.pkey))].sort();
+  const periods = () => [...new Set(st.rows.map(r => r.pkey))].filter(k => !!k && !!pInfo(k)).sort();   /* 날짜를 못 읽은 건(pkey 없음)은 과세기간 표에서 뺀다 — 2026-12-08 실자료에서 pInfo(null).due 오류 */
+  const noDate = () => st.rows.filter(r => !r.pkey).length;
   const savedRatio = (k: string): number | null => { const fl = getFilings()[`${k}F`]; if (!fl || !fl.groups.length) return null; const T = fl.groups.reduce((s, g) => s + g.taxable, 0), E = fl.groups.reduce((s, g) => s + g.exempt, 0); return T + E ? E / (T + E) : 0; };
   let typeTaxBy = new Map<string, Map<string, number>>();   // 과세기간 → 시설 유형 → 매입 목록 세액(면세로 돌릴 때 상계, 2026-12-02)
   let rowDiags: Diag[] = []; let allDiags: Diag[] = []; let allCorr = new Map<string, CorrDoc[]>();   // 지난 신고 진단(목록 대조) — emit 이 신고서 진단과 합침
@@ -387,12 +390,16 @@ function init(D: Data) {
     const supList = [...sups.values()].sort((a, b) => b.tax - a.tax);
     const supCat = (s: { rows: RvRow[] }) => { const cs = new Set(s.rows.map(r => outs.get(r.id)!.cat)); return cs.size === 1 ? [...cs][0] : 'mixed'; };
     const assigned = supList.filter(s => s.rows.every(r => assignOf(r).a)); const taxAll = supList.reduce((x, s) => x + s.tax, 0), taxAssigned = assigned.reduce((x, s) => x + s.tax, 0);
+    /* 할 일을 세액 상위 50개로 압축(운영자 2026-12-08 — 평가 2): 아직 못 정한 공급자·세부사업 가운데 세액 큰 50개와, 그것이 모두 과세 시설 지출일 때 늘어날 수 있는 상한(경정청구가 되는 과세기간 세액) */
+    const openTax = (rows: RvRow[]) => rows.reduce((n, r) => { const P0 = pInfo(r.pkey); return n + (P0 && P0.due <= today && P0.days >= 0 ? r.tax : 0); }, 0);
+    const topOf = (L: { rows: RvRow[]; tax: number }[]) => { const T = L.slice(0, 50); return { n: T.length, tax: T.reduce((x, s) => x + s.tax, 0), open: T.reduce((x, s) => x + openTax(s.rows), 0), all: L.reduce((x, s) => x + s.tax, 0) }; };
+    const supTop = topOf(supList.filter(s => s.rows.some(r => !assignOf(r).a)));
     const fEff = supFilter === 'todo' && assigned.length === supList.length ? 'all' : supFilter;
     const visible = supList.filter(s => fEff === 'all' || (fEff === 'todo' ? s.rows.some(r => !assignOf(r).a) : s.rows.some(r => ['check', 'noratio'].includes(outs.get(r.id)!.cat))));
     /* ③-1 세부사업별 귀속 — e호조 지출 내역(세부사업·부서·적요가 있는 목록)이면 공급자보다 세부사업 단위가 빠르고 정확하다
      *  (운영자 2026-11-24 보완 요청: 홈택스 목록은 건마다 어느 시설인지 알 수 없고 5년이면 20만 건 — e호조 경정청구 기간 지출 자료로 판단해야). 부가세가 있는 세부사업만, 세액 큰 순 */
     const bizRows = st.rows.filter(r => r.biz); const useBiz = bizRows.length >= st.rows.length * 0.5;
-    let bizTbl = ''; let bizInfo: { n: number; todo: number; hint: number; pct: number } | null = null;
+    let bizTbl = ''; let bizInfo: { n: number; todo: number; hint: number; pct: number; top?: { n: number; tax: number; open: number; all: number } } | null = null;
     if (useBiz) { const bm = new Map<string, { k: string; dept: Set<string>; rows: RvRow[]; tax: number }>(); for (const r of bizRows) { if (!(r.tax > 0)) continue; const b = bm.get(r.biz) ?? { k: r.biz, dept: new Set<string>(), rows: [], tax: 0 }; b.rows.push(r); b.tax += r.tax; if (r.dept) b.dept.add(r.dept); bm.set(r.biz, b); }
       const bl = [...bm.values()].sort((a, b) => b.tax - a.tax); const bTax = bl.reduce((x, b) => x + b.tax, 0);
       const setOf = (b: { k: string }) => st.biz?.[b.k]; const sugg = new Map<string, SupSet | undefined>(); const autoOf = (b: { k: string; rows: RvRow[] }) => { if (!sugg.has(b.k)) { const r0 = b.rows[0]; const m = org ? matchMap(org, b.k, r0.dept) : undefined; const f = !m && org ? matchFacilityName(org, '', b.k, b.k) : undefined; sugg.set(b.k, m ? { fid: m.fid, use: m.use === 'multi' || m.use === 'admin' ? m.use : 'this' } : f ? { fid: f.id, use: 'this' } : undefined); } const a = sugg.get(b.k); return a ? { a, how: '자동' as const } : undefined; };   /* 세부사업 이름만으로 짐작(매핑표 → 시설 이름) */
@@ -402,10 +409,10 @@ function init(D: Data) {
       const ndone = bl.filter(done); const tDone = ndone.reduce((x, b) => x + b.tax, 0);
       const hintTodo = (b: { k: string; rows: RvRow[] }) => hint(b) && !setOf(b);   /* 이름으로 저절로 붙은 것도 확인하라고 보여 준다 */ const fE = bizFilter === 'hint' && !bl.some(hintTodo) ? 'todo' : bizFilter;
       const vis = bl.filter(b => fE === 'all' || (fE === 'todo' ? !done(b) : hintTodo(b)));
-      bizInfo = { n: bl.length, todo: bl.length - ndone.length, hint: bl.filter(hintTodo).length, pct: bTax ? tDone / bTax : 0 };
+      const bizTop = topOf(bl.filter(b => !done(b))); bizInfo = { n: bl.length, todo: bl.length - ndone.length, hint: bl.filter(hintTodo).length, pct: bTax ? tDone / bTax : 0, top: bizTop };
       const zero = st.rows.filter(r => r.src === 'inv' && !(r.tax > 0) && r.amt > 0); const zAmt = zero.reduce((x, r) => x + r.amt, 0);
       bizTbl = `<div class="rv-biz" id="rv-biz-box"><h3>세부사업별로 정하기 <span class="meta">부가세가 있는 세부사업 ${fmt(bl.length)}개 · 세액 ${fmt(bTax)}원</span></h3>
-        <p class="callout info">이 목록에는 e호조의 <strong>세부사업</strong>이 있어 공급자·건마다 정하지 않아도 됩니다. 세부사업 하나에 시설 하나를 고르면 그 사업의 모든 건에 들어갑니다. <strong>돈을 받는 시설(체육·주차·임대·야영 등)과 관련 있어 보이는 사업</strong>을 먼저 보여 드립니다. 나머지는 「남은 사업 모두 면세·행정으로」를 누르면 셈에서 빠집니다(돌려받을 돈이 늘지 않는 쪽 — 나중에 언제든 고칠 수 있습니다).</p>
+        <p class="callout info">이 목록에는 e호조의 <strong>세부사업</strong>이 있어 공급자·건마다 정하지 않아도 됩니다. 세부사업 하나에 시설 하나를 고르면 그 사업의 모든 건에 들어갑니다. <strong>돈을 받는 시설(체육·주차·임대·야영 등)과 관련 있어 보이는 사업</strong>을 먼저 보여 드립니다. 나머지는 「남은 사업 모두 면세·행정으로」를 누르면 셈에서 빠집니다(돌려받을 돈이 늘지 않는 쪽 — 나중에 언제든 고칠 수 있습니다).${bizTop.n ? ` <strong>세액 큰 ${bizTop.n}개만 정해도</strong> 미정 세액 ${fmt(bizTop.all)}원 가운데 ${fmt(bizTop.tax)}원(${pct(bizTop.all ? bizTop.tax / bizTop.all : 0)})이 정해집니다 — 모두 과세 시설 지출이라면 돌려받을 돈이 최대 ${fmt(bizTop.open)}원까지 늘어날 수 있습니다(경정청구 기간 몫, 상한).` : ''}</p>
         <div class="filters" role="group" aria-label="세부사업 거르기">${(['hint', 'todo', 'all'] as const).map(f => `<button type="button" class="chip" data-bf="${f}" aria-pressed="${fE === f}">${f === 'hint' ? `먼저 볼 사업 ${bl.filter(hintTodo).length}` : f === 'todo' ? `미지정 ${bl.length - ndone.length}` : `전체 ${bl.length}`}</button>`).join('')}<span class="note" id="rv-biz-stat">정함 ${fmt(ndone.length)}/${fmt(bl.length)} 사업 · 세액 기준 ${pct(bTax ? tDone / bTax : 0)}</span></div>
         <div class="actions"><label><input type="checkbox" id="rv-bsel-all" /> 보이는 사업 모두 선택</label> ${fidSel(undefined, 'id="rv-bb-fid"')} ${useSel('this', 'id="rv-bb-use"')} <button type="button" class="btn secondary" id="rv-bb-apply">선택한 사업에 적용</button> <button type="button" class="btn secondary" id="rv-bb-rest">남은 사업 모두 면세·행정으로(${fmt(bl.length - ndone.length)}개)</button></div>
         <div class="scroll-x" tabindex="0" role="region" aria-label="표 가로 스크롤"><table class="data-table vat-table" data-stack="off" id="rv-biz"><caption>세부사업별 귀속 — 세액 큰 순. 한 사업에 여러 시설이 섞여 있으면 아래 공급자 표에서 펼쳐 건마다 고칩니다</caption><thead><tr><th scope="col"><span class="sr-only">선택</span></th><th scope="col">세부사업 · 부서</th><th scope="col">건</th><th scope="col">세액</th><th scope="col">시설</th><th scope="col">용도</th><th scope="col">판정</th><th scope="col">청구 후보</th></tr></thead><tbody>${vis.slice(0, bizLimit).map(b => { const set = setOf(b); const au = autoOf(b); const cur = set ?? au?.a; const o0 = outs.get(b.rows[0].id)!; const claim = b.rows.reduce((x, r) => x + outs.get(r.id)!.claim, 0); const ex = [...new Set(b.rows.map(r => r.desc).filter(Boolean))].slice(0, 2).join(' / ');
@@ -471,8 +478,9 @@ function init(D: Data) {
     $<HTMLInputElement>('rv-bsel-all')?.addEventListener('change', e => document.querySelectorAll<HTMLInputElement>('[data-bsel]').forEach(c => { c.checked = (e.target as HTMLInputElement).checked; }));
     $('rv-bb-apply')?.addEventListener('click', () => { const fid = $<HTMLSelectElement>('rv-bb-fid')!.value; const use = $<HTMLSelectElement>('rv-bb-use')!.value as UseK; const keys = [...document.querySelectorAll<HTMLInputElement>('[data-bsel]:checked')].map(c => c.dataset.bsel!); if (!keys.length) { toast('세부사업을 먼저 선택하세요'); return; } if (!fid) { toast('적용할 시설을 고르세요'); return; } const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); for (const k of keys) m[k] = { fid, use }; save(); build(); toast(`세부사업 ${keys.length}개에 적용했습니다`, { label: '세부사업 일괄 지정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
     $('rv-bb-rest')?.addEventListener('click', () => { const bak = JSON.stringify(st.biz ?? {}); const m = (st.biz ??= {}); const g = new Map<string, RvRow[]>(); for (const r of st.rows) if (r.biz && r.tax > 0) { const a = g.get(r.biz) ?? []; a.push(r); g.set(r.biz, a); } let n = 0; for (const [k, rs] of g) { if (m[k] || (org && (matchMap(org, k, rs[0].dept) || matchFacilityName(org, '', k, k)))) continue; m[k] = { fid: 'exempt', use: 'this' }; n++; } if (!n) { toast('남은 세부사업이 없습니다'); return; } save(); build(); toast(`남은 세부사업 ${n}개를 면세·행정으로 두었습니다`, { label: '남은 사업 면세·행정', fn: () => { st.biz = JSON.parse(bak); save(); build(); } }); });
-    emit({ U, total, capTotal, undAll, needDed, bare: bareSum(), noinv: noInvSum(), sumPlus, per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
+    emit({ U, total, capTotal, undAll, needDed, noDate: noDate(), bare: bareSum(), noinv: noInvSum(), sumPlus, per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length, top: supTop }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
     $('rv-stat')!.textContent = `${st.rows.length}건 · ${ps.length}개 과세기간 · 공급자 ${supList.length}곳 · 저장됨(이 브라우저)`;
+    void rowDiff(per.map(p => ({ k: p.k, claim: p.open ? Math.max(0, p.diff ?? 0) : 0 })), total);
     wireInquiry(res);
     document.querySelectorAll<HTMLInputElement>('[data-sales]').forEach(i => { const v = st.sales?.[i.dataset.sales!]; i.value = v ? fmt(v) : ''; i.addEventListener('change', () => { (st.sales ??= {})[i.dataset.sales!] = i.value.trim() === '' ? null : num(i.value); save(); build(); }); });
     document.querySelectorAll<HTMLInputElement>('[data-have]').forEach(c => c.addEventListener('change', () => { const h = (st.have ??= {}); if (c.checked) h[c.dataset.have!] = { ...(h[c.dataset.have!] ?? {}), at: today }; else delete h[c.dataset.have!]; save(); build(); }));
@@ -734,7 +742,7 @@ function init(D: Data) {
     if (!qLast.length) qtrList(); const all = b.id === 'rf-dl-q-all'; const pick = all ? qLast : [qLast[Number(b.dataset.q)]].filter(Boolean); if (!pick.length) return;
     void (async () => { const t0 = b.textContent ?? ''; b.disabled = true; b.textContent = '만드는 중…';
       try { const files: { name: string; data: string | Uint8Array }[] = [];
-        const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll(), workFiles: await worksFilesAll(), ctr: ctx };
+        const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll(), workFiles: await worksFilesAll(), ctr: ctx, salesCmp: salesCmp() };
         if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today, attachWorksOn(ev, org?.org ?? '')) });
         for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today, ev)); }
         const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
@@ -779,7 +787,22 @@ function init(D: Data) {
     return { keys: [...new Set(S.map(d => d.k).filter(Boolean))].sort(), nok: S.filter(d => !d.k).length, sup: S.reduce((n, d) => n + d.rows.length, 0), tax, miss, n: L.length, ctrN: L.filter(x => x.ctr).length, ctrMiss: L.filter(x => x.ctr).reduce((n, x) => n + x.miss, 0), top: L.slice(0, 15) }; }
   /* 6월·12월(과세기간 끝 달) 홈택스 매입 목록을 올린 과세기간 — 홈택스 목록 행(승인번호 있고 세부사업·통계목 없음)의 작성 달로 */
   function edgeKeys() { const K = new Set<string>(); for (const r of st.rows) if (r.apno && !r.biz && !r.mok && /^\d{4}-(06|12)/.test(r.d)) K.add(r.pkey); return [...K].sort(); }
-  function emit(x: Record<string, unknown> | null) { qGen++; cover(); const S = filedSummary(st.fdocs ?? []); const dm = diagAll(); document.dispatchEvent(new CustomEvent('vat-rv-built', { detail: { ...(x ?? { rows: st.rows.length }), sums: sumCmp(), edge: edgeKeys(), salesGap: salesGap(), claim: claimSplit(), baseTypes: (() => { const b = baseTypes(st.fdocs ?? []); return b ? { seen: [...b.seen], known: [...b.known] } : null; })(), diag: diagHtml(D, dm.diags), diags: dm.diags, fsure: dm.fsure, filed: [...S.values()].map(f => ({ k: f.k, deduct: f.deduct, er: f.er, salesSup: f.salesSup, total: f.total, ex5: f.exemptNd, nd2: f.ndReasons[2] ?? null })), audx: (() => { const gp = (D.govs ?? []).find(g => g.name === org?.org); audDet = []; const leaseBy = new Map<string, boolean>(); for (const d of st.fdocs ?? []) { if (!(d.codes?.length || d.base?.length)) continue; const k = `${d.year}-${d.half}`; leaseBy.set(k, !!leaseBy.get(k) || (d.codes ?? []).some(c => /^70/.test(c.code) && !c.zero) || !!leaseAlt([d])); }   /* 임대 업종 매출을 신고한 과세기간(올린 신고서 과세표준 명세) */
+  /* 홈택스 매입 목록(승인번호 있고 세부사업·통계목 없음)을 올린 과세기간 — 그 기간 여섯 달이 모두 있을 때만(운영자 2026-12-08 '니가 제시한거 고쳐' 1: 전 기간 홈택스 목록을 첫 단계에서 요구, 없으면 금액에 「추정」) */
+  function htxKeys() { const M = new Map<string, Set<number>>(); for (const r of st.rows) if (r.apno && !r.biz && !r.mok) { const m = M.get(r.pkey) ?? new Set<number>(); m.add(Number(r.d.slice(5, 7))); M.set(r.pkey, m); } return [...M].filter(([, m]) => m.size >= 6).map(([k]) => k).sort(); }
+  /* 사용료 수입과 신고 과세표준의 과세기간별 대조(운영자 2026-12-08 — 평가 6): 과세 시설마다 그 기간 공급가액 — 과세기간별 실적을 넣었으면 그 값, 아니면 기관 설정 메모의 세입예산 연 수입 ÷ 2 ÷ 1.1(어림) — 과 올린 신고서의 과세 매출 공급가액·과세표준 명세 업종 줄을 나란히. 새 판정 없음 — 세무서가 매출 누락으로 볼 수 있는 기간을 미리 보는 표 */
+  function salesCmp(): SalesCmp[] {
+    if (!org || !(st.fdocs ?? []).length) return []; const S = filedSummary(st.fdocs ?? []); const docs = latestDocs((st.fdocs ?? []) as FiledDoc[]);
+    const rev = (f: OrgFacility) => [...(f.note ?? '').matchAll(/\[세입예산서[^\]]*\][^.]*?([\d,]+)천원/g)].reduce((n, m) => n + Number(m[1].replace(/,/g, '')) * 1000, 0);
+    const out: SalesCmp[] = [];
+    for (const k of [...S.keys()].sort()) { const F = S.get(k)!; const facs: SalesCmp['facs'] = [];
+      for (const f of org.facilities) { if (f.track === false || !salesFacility(D, f) || facilityStatus(D, f) === 'agency') continue; const v = f.pmode ? f.psplit?.[k] : undefined;
+        if (v && v.tax + v.ex > 0) facs.push({ fac: f.name, exp: Math.round(v.tax), src: '실적' }); else { const r = rev(f); if (r > 0) facs.push({ fac: f.name, exp: Math.round(r / 2 / 1.1), src: '예산 어림' }); } }
+      if (!facs.length) continue; facs.sort((a, b) => b.exp - a.exp);
+      const base = new Map<string, { code: string; label: string; amt: number }>(); for (const d of docs) if (`${d.year}-${d.half}` === k) for (const b of d.base ?? []) { const kk = `${b.code}|${b.label}`; const x = base.get(kk) ?? { code: b.code, label: b.label, amt: 0 }; x.amt += b.amt; base.set(kk, x); }
+      const exp = facs.reduce((n, f) => n + f.exp, 0); const filed = F.salesSup ?? null; const est = facs.some(f => f.src === '예산 어림');
+      out.push({ k, facs, exp, est, filed, base: [...base.values()].sort((a, b) => b.amt - a.amt), diff: filed === null ? null : exp - filed }); }
+    return out; }
+  function emit(x: Record<string, unknown> | null) { qGen++; cover(); const S = filedSummary(st.fdocs ?? []); const dm = diagAll(); document.dispatchEvent(new CustomEvent('vat-rv-built', { detail: { ...(x ?? { rows: st.rows.length }), sums: sumCmp(), edge: edgeKeys(), htx: htxKeys(), salesCmp: salesCmp(), build: VAT_BUILD, salesGap: salesGap(), claim: claimSplit(), baseTypes: (() => { const b = baseTypes(st.fdocs ?? []); return b ? { seen: [...b.seen], known: [...b.known] } : null; })(), diag: diagHtml(D, dm.diags), diags: dm.diags, fsure: dm.fsure, filed: [...S.values()].map(f => ({ k: f.k, deduct: f.deduct, er: f.er, salesSup: f.salesSup, total: f.total, ex5: f.exemptNd, nd2: f.ndReasons[2] ?? null })), audx: (() => { const gp = (D.govs ?? []).find(g => g.name === org?.org); audDet = []; const leaseBy = new Map<string, boolean>(); for (const d of st.fdocs ?? []) { if (!(d.codes?.length || d.base?.length)) continue; const k = `${d.year}-${d.half}`; leaseBy.set(k, !!leaseBy.get(k) || (d.codes ?? []).some(c => /^70/.test(c.code) && !c.zero) || !!leaseAlt([d])); }   /* 임대 업종 매출을 신고한 과세기간(올린 신고서 과세표준 명세) */
       const claimed = new Map<string, number>(cbRows.length === st.rows.length ? st.rows.map((r, i) => [r.id, cbRows[i].claim] as [string, number]) : []); const out: Record<string, AudX> = {};   /* 감사 지적 유형을 올린 e호조 지출에서 찾아 금액으로 — 공사 밖에서 돌려받을 돈(2026-12-06 운영자 '달성군이 지적당한 예산이 다른 지자체에도 있으면 반영 … 지금은 대부분 환급액이 공사 중심') */
       for (const c of gp?.audit ?? []) { const R = c.rows; if (!R) continue; const tx = new RegExp(R.text), sp = R.sup ? new RegExp(R.sup) : null, no = R.no ? new RegExp(R.no) : null, mk = R.mok ? new RegExp(R.mok) : null; const isInv = (r: RvRow) => /계산서/.test(r.evk ?? '') && !/세금/.test(r.evk ?? '');   /* 계산서(면세)로 받은 건 */
         const vatOk = (r: RvRow) => r.tax > 0 && (r.tsrc !== 'est' || /세금계산서/.test(r.evk ?? ''));   /* 부가세를 냈다는 근거: 부가세 칸 값 또는 증빙구분 '세금계산서' */
@@ -825,6 +848,36 @@ function init(D: Data) {
       for (const d of st.fdocs ?? []) { const k = `${d.year}-${d.half}`; const x = m.get(k) ?? { k, lease: null, refund: false, nd: 0 }; if (d.codes?.length || d.base?.length) x.lease = !!x.lease || (d.codes ?? []).some(c => /^70/.test(c.code) && !c.zero) || !!leaseAlt([d]); if ((d.due ?? 0) < 0) x.refund = true; m.set(k, x); }
       for (const f of S.values()) { const x = m.get(f.k); if (x) x.nd = (f.exemptNd ?? 0) + (f.ndReasons[2] ?? 0); }
       return [...m.values()].sort((a, b) => a.k.localeCompare(b.k)); })(), filedState: Object.fromEntries(Object.entries(st.filed).map(([k, f]) => [k, { filed: f.filed, deduct: f.deduct }])), ctx: ctx ? { gov: ctx.gov.key, name: ctx.gov.name } : null, addChk: (() => { try { return (st.fdocs ?? []).length ? addChecks(quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2))) : []; } catch { return []; } })() } })); renderConf(); }
+  /* 지난 계산과 달라진 줄(운영자 2026-12-08 — 평가 4 '계산 버전과 바뀐 줄 목록을 앱 안에'): 청구 세액이 있는 건마다 열쇠(작성일자|승인번호|공급자 번호|공급가액|세액|품목 40자)와 청구 세액을 이 브라우저(IndexedDB)에 두고,
+     다음 계산에서 합계·건·과세기간이 달라졋으면 어느 줄이 더해지고·빠지고·바뀌었는지 보이고 CSV 로 받는다. 같은 자료로 같은 결과면 지난 것을 그대로 둔다 — 운영자가 보던 rowdiff 와 같은 열쇠 */
+  const DIFF_KEY = 'vat-review-rows-v1'; type RowSnap = { v: 1; at: string; build: string; n: number; total: number; per: Record<string, number>; rows: Record<string, number> };
+  let diffPrev: RowSnap | null | undefined;
+  async function rowDiff(per: { k: string; claim: number }[], total: number) {
+    const el = $('rf-diff'); if (!el) return;
+    const key = (r: CbRow) => [r.d, r.apno ?? '', r.sreg, r.amt, r.tax, (r.desc ?? '').slice(0, 40)].join('|');
+    const rows: Record<string, number> = {}; const nm = new Map<string, string>(); for (const r of cbRows) if (r.claim > 0) { const k = key(r); rows[k] = (rows[k] ?? 0) + r.claim; nm.set(k, r.sup); }
+    const cur: RowSnap = { v: 1, at: new Date().toISOString(), build: VAT_BUILD, n: st.rows.length, total, per: Object.fromEntries(per.map(p => [p.k, p.claim])), rows };
+    if (diffPrev === undefined) { try { const j = JSON.parse((await loadBig(DIFF_KEY)) ?? 'null') as RowSnap | null; diffPrev = j && j.v === 1 && j.rows ? j : null; } catch { diffPrev = null; } }
+    const prev = diffPrev; const when = (s: string) => s.slice(0, 16).replace('T', ' ');
+    const ver = `<span class="note">계산 버전 ${esc(VAT_BUILD)}</span>`;
+    if (!prev) { el.innerHTML = `<p class="note rf-diff-line" id="rf-diff-line">${ver} · 이번 계산(${when(cur.at)}, 매입 ${fmt(cur.n)}건)을 이 브라우저에 적어 두었습니다 — 다음에 금액이 달라지면 여기에 바뀐 줄이 나옵니다.</p>`; saveBig(DIFF_KEY, JSON.stringify(cur)); diffPrev = cur; return; }
+    const A = Object.entries(cur.rows), B = Object.entries(prev.rows);
+    const same = prev.total === cur.total && A.length === B.length && A.every(([k, v]) => prev.rows[k] === v);
+    if (same) { el.innerHTML = `<p class="note rf-diff-line" id="rf-diff-line">${ver} · 지난 계산(${when(prev.at)}${prev.build !== VAT_BUILD ? `, 버전 ${esc(prev.build)}` : ''})과 금액·줄이 같습니다.</p>`; return; }
+    type Ch = { k: string; a: number; b: number; how: '더함' | '빠짐' | '바뀜' }; const ch: Ch[] = [];
+    for (const [k, v] of A) { const p = prev.rows[k]; if (p == null) ch.push({ k, a: 0, b: v, how: '더함' }); else if (p !== v) ch.push({ k, a: p, b: v, how: '바뀜' }); }
+    for (const [k, v] of B) if (cur.rows[k] == null) ch.push({ k, a: v, b: 0, how: '빠짐' });
+    ch.sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a));
+    const perL = [...new Set([...Object.keys(cur.per), ...Object.keys(prev.per)])].sort().map(k => ({ k, a: prev.per[k] ?? 0, b: cur.per[k] ?? 0 })).filter(x => x.a !== x.b);
+    const sg = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`; const cnt = (h: Ch['how']) => ch.filter(x => x.how === h).length;
+    el.innerHTML = `<details class="vat-more rf-diff" id="rf-diff-box" open><summary>${ver} · <b>지난 계산과 달라진 것</b> — 합계 ${fmt(prev.total)}원 → ${fmt(cur.total)}원(${sg(cur.total - prev.total)}원) · 바뀐 줄 ${fmt(ch.length)}개(더함 ${fmt(cnt('더함'))} · 빠짐 ${fmt(cnt('빠짐'))} · 바뀜 ${fmt(cnt('바뀜'))})</summary>
+      <p class="note">지난 계산 ${when(prev.at)}(매입 ${fmt(prev.n)}건${prev.build !== VAT_BUILD ? ` · 계산 버전 ${esc(prev.build)}` : ''}) → 이번 ${when(cur.at)}(매입 ${fmt(cur.n)}건). 자료를 더 올렸거나 시설·확인 답을 바꿨거나 계산 규칙이 바뀌면 달라집니다 — 어느 쪽인지 아래 줄로 확인하세요.</p>
+      ${perL.length ? `<ul class="meta-list">${perL.map(x => `<li>${esc(pName(x.k))}: ${fmt(x.a)}원 → ${fmt(x.b)}원 (${sg(x.b - x.a)}원)</li>`).join('')}</ul>` : ''}
+      ${ch.length ? `<div class="scroll-x" tabindex="0" role="region" aria-label="표 가로 스크롤"><table class="data-table vat-table" data-stack="off"><caption>바뀐 줄 — 청구 세액 차이 큰 순(앞 30줄, 전부는 CSV)</caption><thead><tr><th scope="col">구분</th><th scope="col">작성일자</th><th scope="col">공급자</th><th scope="col">품목·사업명</th><th scope="col">세액</th><th scope="col">지난 청구</th><th scope="col">이번 청구</th></tr></thead><tbody>${ch.slice(0, 30).map(x => { const [d, , sreg, , tax, desc] = x.k.split('|'); return `<tr><td>${x.how}</td><td>${esc(d)}</td><td>${esc(nm.get(x.k) ?? sreg)}</td><td>${esc(desc)}</td><td>${fmt(Number(tax))}</td><td>${fmt(x.a)}</td><td>${fmt(x.b)}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+      <div class="actions"><button type="button" class="btn secondary" id="rf-diff-csv">바뀐 줄 CSV 받기</button> <button type="button" class="btn secondary" id="rf-diff-keep">이번 계산을 기준으로 삼기</button> <span class="note">기준으로 삼으면 다음 계산부터 이번 결과와 견줍니다</span></div></details>`;
+    $('rf-diff-csv')?.addEventListener('click', () => downloadText(`바뀐_줄_${org?.org ?? ''}_${today}.csv`.replace(/\s+/g, '_'), toCsv([['구분', '작성일자', '승인번호', '공급자', '공급자 사업자번호', '공급가액', '세액', '품목·사업명', '지난 청구 세액', '이번 청구 세액', '차이'], ...ch.map(x => { const [d, apno, sreg, amt, tax, desc] = x.k.split('|'); return [x.how, d, apno, nm.get(x.k) ?? '', sreg, Number(amt), Number(tax), desc, x.a, x.b, x.b - x.a]; })]), 'text/csv;charset=utf-8'));
+    $('rf-diff-keep')?.addEventListener('click', () => { saveBig(DIFF_KEY, JSON.stringify(cur)); diffPrev = cur; const d = $('rf-diff-box'); if (d) d.outerHTML = `<p class="note rf-diff-line" id="rf-diff-line">${ver} · 이번 계산(${when(cur.at)})을 기준으로 삼았습니다.</p>`; });
+  }
   function save() { saveBig(KEY, JSON.stringify({ ...st, saved: new Date().toISOString() })); }
   /* 저장된 결과 화면이 지금 자료·결정·기관 설정과 같은지 — 무엇이든 바뀌면 다시 계산 */
   const snapSig = () => { let conf = ''; try { conf = localStorage.getItem('vat-confirm-v1') ?? ''; } catch { /* */ } const o = getOrg(); return [JSON.stringify(worksAll()).length, st.rows.length, (st.fdocs ?? []).length, JSON.stringify(st.sup).length, JSON.stringify(st.biz ?? {}).length, JSON.stringify(st.filed).length, JSON.stringify(st.sales ?? {}).length, JSON.stringify(st.have ?? {}).length, st.reg, o?.preset_sig ?? '', o?.facilities.length ?? 0, JSON.stringify(o?.facilities ?? []).length, JSON.stringify(o?.map ?? []).length, conf.length].join('|'); };

@@ -322,6 +322,8 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-sum-cells b { font-size: 1.25em; font-variant-numeric: tabular-nums; }
 .rf-sum-cells > div + div b { font-weight: 600; }
 .rf-src { margin: 4px 0 8px; }
+.rf-sum-est { vertical-align: middle; font-size: var(--tiny); margin-left: 8px; } .rf-est-note { margin: 0 0 4px; }
+.rf-diff { margin: 8px 0; } .rf-diff-line { margin: 4px 0 8px; } #rf-sales-tbl tr.rf-hot td, #rf-sales-tbl tr.rf-hot th { background: var(--band, var(--surface)); }
 .rf-sum-h { font-size: 1rem; margin: 12px 0 4px; }
 .rf-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .rf-row { padding: 8px 0; border-bottom: 1px solid var(--line); }

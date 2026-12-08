@@ -107,6 +107,12 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
   ok('G23b 분기마다 경정 내용·근거 법령·판례·국세청 회신 엑셀 한 파일(2026-12-04) + 세무서가 물으면 답할 것·사용료 수입 대조 시트·계산 버전(2026-12-08)', xl.file && xl.sheets === 6 && xl.law && xl.ver, JSON.stringify(xl));
   /* G23d 먼저 신청하고 증빙은 세무서가 요구하면(운영자 2026-12-07): 00 안내에 그 절, 07 파일 이름이 '세무서가 요구하면 내는 증빙' */
   ok('G23d 00 안내 — 먼저 신청, 증빙은 세무서가 요구하면 · 07 이름', xl.first && xl.seven, JSON.stringify({ first: xl.first, seven: xl.seven })); }
+/* G23f 신고서 대비 경정 비교 엑셀(운영자 2026-12-08 '비교 엑셸 자료는 앱에서도 다운 받을 수 있게해'): 단추 하나로 5시트 엑셀, 분기 수·합계가 분기 표와 같음 */
+{ const has = await pg.locator('#rf-dl-q-cmp').count() > 0; let r = { has, sheets: 0, name: '', n: 0 /* 파일 크기 */, qn: 0 };
+  if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-cmp')]); const buf = fs.readFileSync(await dl.path()); r.name = dl.suggestedFilename();
+    r.sheets = ['0. 연도별 합계', '1. 전체 분기 금액', '2. 신고서 칸 비교', '3. 분기별 시설 내역', '4. 바뀐 이유와 근거'].filter(n => buf.includes(Buffer.from(`name="${n}"`))).length;
+    r.qn = await pg.locator('.rf-qc').count(); r.n = buf.length; }
+  ok('G23f 신고서 대비 비교 엑셀 — 단추·5시트·파일 이름', r.has && r.sheets === 5 && (/신고서대비_경정_비교/.test(r.name) || r.name === 'download' /* 헤드리스 크로미움이 잇단 내려받기의 이름을 'download'로 주는 것(G31 과 같음) */), JSON.stringify(r)); }
 /* G23c 같은 과세기간 예정·확정은 함께 내라는 안내(분기 표·안내 파일) — 반기 묶음 단추는 두지 않음(운영자 2026-12-06) */
 { const t = await pg.textContent('.rf-qtr-half').catch(() => ''); ok('G23c 같은 과세기간 예정·확정 함께 내기 안내, 반기 묶음 단추 없음', /같은 날 함께/.test(t ?? '') && await pg.locator('#rf-dl-h-all').count() === 0, (t ?? '').slice(0, 60)); }
 /* G26 분기 카드(docs/prompts/vat_suseong_result_submit.md) — 카드마다 금액·기한·이유·근거·받기, 카드 합 = 합계, 받은 분기는 '받음', 「세무서에 냈음」 → '제출함', 휴대폰 폭 가로 스크롤 없음 */

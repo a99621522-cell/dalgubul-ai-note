@@ -458,6 +458,74 @@ async function evidZip(it: QItem, org: string, ev: EvidCtx, g0?: Gathered): Prom
 }
 
 /** 분기 목록 요약(맨 위 파일) */
+/** 신고서 대비 경정 비교 엑셀 — 운영자 지시 2026-12-08 '비교 엑셸 자료는 앱에서도 다운 받을 수 있게해'(보고로 낸 비교표와 같은 짜임).
+ *  0 연도별 합계 · 1 전체 분기 금액 · 2 신고서 칸 비교(당초 → 경정 후, 바뀐 칸과 제22호 명세서 줄) · 3 분기별 시설 내역(청구·뺌·카드) · 4 바뀐 이유와 근거(올린 자료에서 뽑음).
+ *  새 계산 없음 — 분기 서류 02·03 과 같은 값(filingRows·ndRows). 판정은 참고이며 기관의 판단이 아니다 */
+export function compareXlsx(items: QItem[], org: string, today: string): Blob {
+  const L = [...items].sort((a, b) => a.c.k.localeCompare(b.c.k) || months(a.c, a.q)[0] - months(b.c, b.q)[0]);
+  const per = (it: QItem) => { const [y, h] = it.c.k.split('-').map(Number); const [f, t] = months(it.c, it.q); return `${y}년 제${h}기 ${it.c.kind}(${f}~${t}월)`; };
+  const qlab = (it: QItem) => { const [f, t] = months(it.c, it.q); return `${it.c.k.slice(0, 4)}-${qName(f, t)}`; };
+  const pct = (s?: number) => s == null || s >= 1 ? '전액(과세 전용)' : `${Math.round(s * 1000) / 10}%`;
+  const R = L.map(it => ({ it, F: filingRows(it.c, it.q?.d, it.q), N: ndRows(it.c, it.q?.d, it.q?.split.cutAmt ?? null, fullMoved(it.q)) }));
+  const buy = (F: ReturnType<typeof filingRows>, n: number) => F.buys.find(x => x.n === n);
+  const tot = L.reduce((s, x) => s + x.c.delta, 0); const cardTot = L.reduce((s, x) => s + (x.q?.split.card ?? 0), 0);
+  /* 0. 연도별 합계 */
+  const Y = new Map<string, { n: number; amt: number; card: number }>();
+  for (const it of L) { const y = it.c.k.slice(0, 4); const o = Y.get(y) ?? { n: 0, amt: 0, card: 0 }; o.n++; o.amt += it.c.delta; o.card += it.q?.split.card ?? 0; Y.set(y, o); }
+  const A: Cell[][] = [['연도', '분기(신고서) 수', '돌려받을 세액(원)', '그 가운데 카드 (15)(원)']]; for (const [y, o] of [...Y].sort((a, b) => a[0].localeCompare(b[0]))) A.push([`${y}년`, o.n, o.amt, o.card]);
+  const ast: Record<number, number> = { [A.length]: 1 }; A.push(['합계', L.length, tot, cardTot]); A.push([], [`${org} · ${today} 작성 · 계산 버전 ${VAT_BUILD} — 판정은 참고이며 기관의 판단이 아닙니다.`]);
+  /* 1. 전체 분기 금액 */
+  const B: Cell[][] = [['분기', '과세기간(신고서)', '돌려받을 세액(원)', '(17) 당초 불공제 세액', '(17) 경정 후 불공제 세액', '(18) 당초 공제 세액', '(18) 경정 후 공제 세액', '그 가운데 카드 (15)', '경정청구 기한', '주된 시설(세액 큰 순 3개)']];
+  for (const { it, F } of R) { const c17 = buy(F, 17), c18 = buy(F, 18); const top = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((a, b) => b.claim - a.claim).slice(0, 3);
+    B.push([qlab(it), per(it), it.c.delta, c17?.t0 ?? '', c17?.t1 ?? '', c18?.t0 ?? '', c18?.t1 ?? '', it.q?.split.card ?? 0, claimDue(...(it.c.k.split('-').map(Number) as [number, number])), top.map(f => `${f.fac.replace(/\(.*$/, '').trim()} ${fmt(f.claim)}`).join(' / ')]); }
+  const bst: Record<number, number> = { [B.length]: 1 }; B.push(['합계', `${L.length}건`, tot, '', '', '', '', cardTot, '', '']);
+  /* 2. 신고서 칸 비교 — 바뀐 칸만(당초 = 올린 신고서 숫자, 경정 후 = 분기 서류 02·03 과 같은 값) */
+  const C: Cell[][] = [['분기', '과세기간(신고서)', '서식', '칸', '당초 공급가액(또는 매수)', '당초 세액', '경정 후 공급가액(또는 매수)', '경정 후 세액', '공급가액(매수) 증감', '세액 증감', '왜 바뀌나']];
+  const dif = (a: number | null, b: number | null) => a != null && b != null ? b - a : '';
+  const why21: Record<number, string> = { 10: '당초 신고에 넣지 않았던 세금계산서를 더함(공급가액·세액 전부)', 15: '지방자치단체구매카드로 산 지출 — 신용카드매출전표등 수령명세서로 공제', 16: '(10)~(15) 합계', 17: '과세 시설에 쓴 매입세액을 불공제에서 뺌(새로 더한 세금계산서의 면세 몫은 안분해 더함)', 18: '(16) − (17) — 돌려받을 세액' };
+  for (const { it, F, N } of R) { const sp = it.q?.split;
+    for (const x of [...F.sales, ...F.buys]) { if (x.a0 === x.a1 && x.t0 === x.t1) continue; C.push([qlab(it), per(it), '신고서(별지 제21호서식)', cellName(x.n, x.label), x.a0 ?? '', x.t0 ?? '', x.a1 ?? '', x.t1 ?? '', dif(x.a0, x.a1), dif(x.t0, x.t1), why21[x.n] ?? '']); }
+    if (F.pay0 !== F.pay1) C.push([qlab(it), per(it), '신고서(별지 제21호서식)', '납부(환급)세액 = (9) − (18)', '', F.pay0 ?? '', '', F.pay1 ?? '', '', dif(F.pay0, F.pay1), '매입세액 공제가 늘어 그만큼 돌려받음']);
+    for (const r of N) { if (r.t0 === r.t1 && r.n0 === r.n1) continue; C.push([qlab(it), per(it), '공제받지 못할 매입세액 명세서(별지 제22호서식)', `${r.label}(매수·세액)`, r.n0 ?? '', r.t0 ?? '', r.n1 ?? '', r.t1 ?? '', dif(r.n0, r.n1), dif(r.t0, r.t1), '세액을 전부 공제로 옮긴 세금계산서만 매수에서 뺌 — 과세 몫만 옮긴 것은 불공제에 남으므로 매수 그대로']); }
+    if (sp && sp.addNd > 0) C.push([qlab(it), per(it), '공제받지 못할 매입세액 명세서 3-1 안분', '⑭ 불공제 매입세액(당초 신고에 없던 세금계산서의 면세 몫)', '', 0, '', sp.addNd, '', sp.addNd, '새로 더한 세금계산서 가운데 함께 쓰는 시설 몫을 사용 면적 비율로 안분해 (17)에 더함(시행령 제81조 제4항)']); }
+  /* 3. 분기별 시설 내역 */
+  const D: Cell[][] = [['분기', '과세기간(신고서)', '시설', '건수(세금계산서·업체)', '이 분기 지출 세액(원)', '공제로 옮기는 세액(원)', '과세 몫', '판정', '처리']];
+  for (const it of L) { const q = it.q; if (!q) continue;
+    for (const f of q.facs.filter(x => x.claim > 0).sort((a, b) => b.claim - a.claim)) D.push([qlab(it), per(it), f.fac, f.n || '', f.tax, f.claim, pct(f.share), f.label, '청구 — (17)에서 빼 (18)로']);
+    for (const x of q.held) D.push([qlab(it), per(it), x.fac, x.n || '', x.tax, 0, '', `이번 청구에서 뺌: ${x.why}`, `뺌(공제 몫이면 ${fmt(x.amt)}원)`]);
+    if (q.split.card > 0) D.push([qlab(it), per(it), '(카드 — 위 시설 금액에 포함) 신용카드매출전표등 수령명세서', bySup(q, true).length || '', '', q.split.card, '', '지방자치단체구매카드 지출', '(15) 그 밖의 공제매입세액로 공제']); }
+  /* 4. 바뀐 이유와 근거 — 올린 자료에서 뽑음(시설 이름·비율은 설정·지출 줄의 값 그대로) */
+  const nds = new Map<number, number>(); for (const it of L) for (const [n, x] of Object.entries(it.q?.d.nd?.reasons ?? {})) if (x?.tax && Number(n) >= 1 && Number(n) <= 8) nds.set(Number(n), (nds.get(Number(n)) ?? 0) + x.tax);   /* ⑨ 합계 줄은 사유가 아님 */
+  const ndNames = [...nds].sort((a, b) => b[1] - a[1]).map(([n]) => ND.find(x => x[0] === n)?.[1] ?? `사유 ${n}`);
+  const allZero18 = R.every(({ F }) => !(buy(F, 18)?.t0));
+  const facAll = new Map<string, { share: number[]; n: number; claim: number; label: string }>();
+  for (const it of L) for (const f of it.q?.facs ?? []) { if (f.claim <= 0) continue; const o = facAll.get(f.fac) ?? { share: [], n: 0, claim: 0, label: f.label }; o.share.push(f.share ?? 1); o.n++; o.claim += f.claim; facAll.set(f.fac, o); }
+  const full = [...facAll].filter(([, o]) => o.share.every(s => s >= 1)).sort((a, b) => b[1].claim - a[1].claim);
+  const mixed = [...facAll].filter(([, o]) => o.share.some(s => s < 1)).sort((a, b) => b[1].claim - a[1].claim);
+  const rng = (a: number[]) => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? pct(lo) : `${pct(lo)}~${pct(hi)}(과세기간별)`; };
+  const works = mixed.filter(([f, o]) => /공종|내역서|조성|건립|신축/.test(f + o.label));
+  const added = R.filter(({ it }) => (it.q?.split.add ?? 0) > 0);
+  const heldAll = new Map<string, { why: string; n: number; tax: number }>(); for (const it of L) for (const x of it.q?.held ?? []) { const o = heldAll.get(x.fac) ?? { why: x.why, n: 0, tax: 0 }; o.n++; o.tax += x.tax; heldAll.set(x.fac, o); }
+  const E: Cell[][] = [['항목', '어떻게 달라지나(이유)', '근거']];
+  E.push(['당초 신고의 모습', `매입세액을 (17) 공제받지 못할 매입세액에 넣고 제22호 명세서에는 ${ndNames.length ? ndNames.join(' · ') : '불공제 사유'}로 적음${allZero18 ? ' — (18) 공제받는 매입세액은 모든 분기 0' : ''}.`, '부가가치세법 제39조 제1항, 별지 제22호서식']);
+  E.push(['경정의 뼈대', '사용료를 부가가치세 포함으로 받아 과세 매출로 신고하는 시설에 쓴 매입세액을 불공제 사유에서 빼 (18) 공제받는 매입세액으로 옮김. 매출 쪽 칸과 가산세는 당초 그대로.', '부가가치세법 제38조(과세사업 매입세액 공제), 제26조 제1항 제18호·시행령 제46조 제3호(지자체 과세 사업), 국세기본법 제45조의2(경정청구)']);
+  if (full.length) E.push(['과세 전용 시설 — 전액 공제(실지귀속)', full.map(([f, o]) => `${f}(${o.n}개 분기, ${fmt(o.claim)}원)`).join(' · '), '부가가치세법 제40조, 집행기준 40-81-6 제1호']);
+  if (mixed.length) E.push(['과세·면세가 섞인 시설 — 사용 면적 비율로 안분', mixed.map(([f, o]) => `${f} ${rng(o.share)}(${o.n}개 분기, ${fmt(o.claim)}원)`).join(' · '), '부가가치세법 시행령 제81조 제4항(공급가액이 없을 때 사용 면적 비율), 대법원 2017두55329']);
+  if (works.length) E.push(['조성·건립 공사비 — 준공(공사)내역서 공종으로 나눔', `${works.map(([f]) => f).join(' · ')}: 토지 조성 공종(부지 정지·절토·성토·옹벽)은 공제 안 함, 건물·시설물 공종은 과세 면적 비율. 내역서는 분기 서류의 「${ATT_DIR}」 폴더에 함께 냄.`, '부가가치세법 시행령 제80조 제1~3호, 재소비 46015-208, 시행령 제81조 제4항']);
+  if (cardTot > 0) E.push(['카드 지출', `지방자치단체구매카드로 산 지출(${R.filter(({ it }) => (it.q?.split.card ?? 0) > 0).length}개 분기, ${fmt(cardTot)}원)은 세금계산서가 아니라 (15) 그 밖의 공제매입세액(신용카드매출전표등 수령명세서)으로 — (16) 합계도 그만큼 증가.`, '부가가치세법 제46조 제3항, 시행령 제88조 제5항, 별지 제16호서식(1)']);
+  E.push(['제22호 명세서 매수', '세액을 전부 공제로 옮긴 세금계산서만 매수에서 빼고, 과세 몫만 옮긴 세금계산서는 불공제에 남으므로 매수 그대로. 공급가액은 (17)에서 뺀 금액을 사유별 세액 감소에 비례해 나눔.', '별지 제22호서식 작성 방법']);
+  if (added.length) E.push(['당초 신고에 없던 세금계산서를 더한 분기', added.map(({ it }) => `${per(it)}: (10)·(16)에 ${fmt(it.q!.split.addFull)}원 더하고 함께 쓰는 시설 몫 ${fmt(it.q!.split.addNd)}원은 3-1 안분으로 (17)에 더함 — 매입처별 세금계산서합계표 밑자료(04)를 함께 냄`).join(' / '), '부가가치세법 시행령 제74조 제2호(경정청구와 함께 내는 합계표), 제81조 제4항']);
+  if (heldAll.size) E.push(['넣지 않은 것(지출은 있으나 이번 청구에서 뺀 시설)', [...heldAll].map(([f, o]) => `${f}(${o.n}개 분기, 지출 세액 ${fmt(o.tax)}원): ${o.why}`).join(' / '), '부가가치세법 제39조 제1항 제7호(면세사업등 관련), 제38조']);
+  E.push(['확인', `돌려받을 세액 합계 ${fmt(tot)}원 · ${L.length}개 분기 · 계산 버전 ${VAT_BUILD}. 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다.`, '']);
+  const est: Record<number, number> = {}; for (let i = 1; i < E.length; i++) est[i] = 4;
+  return xlsxBlob([
+    { name: '0. 연도별 합계', rows: A, widths: [12, 16, 20, 20], style: ast },
+    { name: '1. 전체 분기 금액', rows: B, widths: [11, 26, 18, 18, 18, 16, 18, 14, 12, 70], style: bst },
+    { name: '2. 신고서 칸 비교', rows: C, widths: [11, 24, 30, 46, 20, 16, 20, 16, 18, 16, 60] },
+    { name: '3. 분기별 시설 내역', rows: D, widths: [11, 24, 58, 12, 16, 18, 16, 40, 30] },
+    { name: '4. 바뀐 이유와 근거', rows: E, widths: [30, 110, 60], style: est }]);
+}
+
 export function quarterIndex(items: QItem[], org: string, today: string, attach = false): string {
   const L = [...items].sort((a, b) => claimDue(...(a.c.k.split('-').map(Number) as [number, number])).localeCompare(claimDue(...(b.c.k.split('-').map(Number) as [number, number]))));
   return [`분기(신고서)별 경정청구 서류 — ${org} (${today})`, '', '신고서 한 장(한 분기)마다 폴더 하나입니다. 경정청구 기한이 가까운 것부터 내세요.', attach ? `먼저 신청하고, 증빙은 세무서가 요구하면 그때 냅니다 — 폴더마다 01 PDF 와 「${ATT_DIR}」 폴더의 준공(공사)내역서(공종 분류의 근거, 있는 분기만)를 내고, 06 엑셀·07 증빙 압축파일은 보관해 두다가 보완 요청이 오면 보냅니다.` : '먼저 신청하고, 증빙은 세무서가 요구하면 그때 냅니다 — 폴더마다 01 PDF 하나만 내고, 06 엑셀·07 증빙 압축파일은 보관해 두다가 보완 요청이 오면 보냅니다.', '같은 과세기간(1~6월·7~12월)의 예정·확정 경정청구서는 기한이 같으니 같은 날 함께 내세요(예정신고분도 확정신고기한부터 5년, 국세청 서면법규과-385).', '',

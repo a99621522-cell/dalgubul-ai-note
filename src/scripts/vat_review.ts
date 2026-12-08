@@ -10,7 +10,7 @@ import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, inSpans, bizStatusOf, ctrMoney, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, caseQuarters, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
-import { quarterItems, quarterFiles, quarterIndex, addChecks, attachWorksOn, type QItem } from './vat_quarter';
+import { quarterItems, quarterFiles, quarterIndex, compareXlsx, addChecks, attachWorksOn, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
 import { xlsxBlob, csvRows } from './xlsx_write';
@@ -773,10 +773,10 @@ function init(D: Data) {
           <p class="note"><span class="rf-k">청구 이유(경정청구서 ⑨ 칸 그대로)</span> ${esc(corrReason(it.c))}</p></details></li>`; };
     el.innerHTML = `<div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}</p>
         <div class="rf-qtr-sort" role="radiogroup" aria-label="분기 순서"><label><input type="radio" name="rf-qsort" value="due"${qSort === 'due' ? ' checked' : ''} /> 기한 급한 순</label> <label><input type="radio" name="rf-qsort" value="amt"${qSort === 'amt' ? ' checked' : ''} /> 금액 큰 순</label></div>
-        <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button></div>
+        <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button> <button type="button" class="btn ghost" id="rf-dl-q-cmp" title="신고한 신고서와 경정 후를 분기별로 견준 표 — 연도별 합계·분기 금액·칸 비교·시설 내역·이유와 근거">신고서 대비 비교 엑셀</button></div>
       <p class="note rf-qtr-half">같은 과세기간(1~6월·7~12월)의 예정·확정 경정청구서(돌려받기 신청)는 기한이 같으니 같은 날 함께 내세요(예정신고분도 확정신고기한부터 5년, 국세청 서면법규과-385) — 「기한 급한 순」이면 두 분기가 나란히 나옵니다.</p>
       <ol class="rf-qc-l">${order.map(card).join('')}</ol>
-      <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV</li><li><b>06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일)</b> — 고친 칸·이유·시설별 내역 · 조문 원문 · 판례·회신 요지와 원문 · 세금계산서별 근거 · 증빙 목록</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li></ol></details>
+      <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>00b 신고서 대비 경정 비교(엑셀, 모든 분기 묶음에만)</b> — 연도별 합계·분기 금액·신고서 칸 당초→경정·시설 내역·바뀐 이유와 근거</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV</li><li><b>06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일)</b> — 고친 칸·이유·시설별 내역 · 조문 원문 · 판례·회신 요지와 원문 · 세금계산서별 근거 · 증빙 목록</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li></ol></details>
       <details class="vat-more rf-qtr-how"><summary>세무서에 내는 법</summary><ul class="meta-list"><li><b>홈택스</b> — 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름은 화면에서 확인). 01 PDF 첫 쪽 경정청구서의 칸 값을 옮겨 적고, 01 PDF 와 「첨부_준공내역서」 폴더의 준공(공사)내역서(있는 분기만)를 '증빙서류'로 붙입니다(용량이 넘치면 사유서 쪽부터). 06 엑셀·07 증빙은 세무서가 요구하면 그때.</li><li><b>서면</b> — 01 PDF 를 인쇄해 경정청구서에 기관장 직인 → 관할 세무서 민원실에 01 과 준공내역서(공종별 집계표 출력 또는 저장매체)를 함께 냅니다. 06·07 은 요구하면.</li><li>낸 뒤 카드의 「낸 날」을 적으면 그 분기는 '제출함'으로 아래로 내려갑니다(이 브라우저에만 저장). 돌려받은 돈은 세입으로 처리합니다(정부합동감사에서 납부잔액·환급금을 보관한 것이 지적된 사례가 있음).</li></ul></details>
       <p class="note muted">서식은 지금 판입니다. 한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`;
     el.querySelectorAll<HTMLInputElement>('input[name=rf-qsort]').forEach(r => r.addEventListener('change', () => { qSort = r.value as 'due' | 'amt'; qtrList(); }));
@@ -797,10 +797,14 @@ function init(D: Data) {
       try { const files: { name: string; data: string | Uint8Array }[] = [];
         const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll(), workFiles: await worksFilesAll(), ctr: ctx, salesCmp: salesCmp() };
         if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today, attachWorksOn(ev, org?.org ?? '')) });
+        if (all) files.push({ name: '00b_신고서대비_경정_비교.xlsx', data: new Uint8Array(await compareXlsx(pick, org?.org ?? '', today).arrayBuffer()) });   /* 운영자 2026-12-08 '비교 엑셸 자료는 앱에서도' — 모든 분기 묶음에도 같은 파일 */
         for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today, ev)); }
         const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
         downloadBlob(`${name}.zip`.replace(/\s+/g, '_'), zipStore(files)); for (const it of pick) sentPut(it.key, { got: today }); setTimeout(qtrList, 0); toast(all ? `${pick.length}개 분기 서류를 내려받았습니다` : `${pick[0].label} 서류를 내려받았습니다`);
       } catch { toast('서류를 만들지 못했습니다 — 「고친 신고서 받기」로 받으세요'); } finally { b.disabled = false; b.textContent = t0; } })(); });
+  /* 신고서 대비 경정 비교 엑셀(운영자 2026-12-08 '비교 엑셸 자료는 앱에서도 다운 받을 수 있게해') — 분기 묶음의 00b 와 같은 파일을 따로 */
+  document.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('#rf-dl-q-cmp')) return; if (!qLast.length) qtrList(); if (!qLast.length) { toast('이번에 청구할 분기가 없어 비교표를 만들 수 없습니다'); return; }
+    try { downloadBlob(`신고서대비_경정_비교_${org?.org ?? ''}_${today}.xlsx`.replace(/\s+/g, '_'), compareXlsx(qLast, org?.org ?? '', today)); toast(`${qLast.length}개 분기의 신고서 대비 비교표를 내려받았습니다`); } catch { toast('비교표를 만들지 못했습니다'); } });
   document.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('#rf-dl-form-pdf')) return;
     void (async () => { try { const b = await claimFormPdf(claimMap(), org?.org ?? '', org?.reg_no ?? ''); if (!b) { toast('신고서 숫자로 고칠 값이 있을 때 경정청구서를 채웁니다'); return; }
       const { downloadPdf } = await import('./pdf'); downloadPdf(`경정청구서_별지제16호의2_${org?.org ?? ''}_${today}`.replace(/\s+/g, '_'), b); } catch { toast('PDF 를 만들지 못했습니다 — 「보기·인쇄」에서 PDF로 저장하세요'); } })(); });

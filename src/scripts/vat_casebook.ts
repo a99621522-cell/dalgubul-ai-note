@@ -63,7 +63,8 @@ function buildCases(D: Data, o: CbIn, pick?: (g: Grade) => boolean): { cases: Ca
     return [...m.values()].sort((a, b) => b.claim - a.claim); }
   /* 등급 고르기(세무서 설득 꾸러미 '먼저 낼 묶음' = 1·2등급) — 고른 쟁점의 시설만 남기고 돌려받을 몫을 그 합으로 */
   if (pick) for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue; const all = issuesOf(D, o, c, facsOf, docs); const sel = all.filter(i => pick(i.grade)); const g = sel.reduce((n, i) => n + i.amt, 0);
-    c.held = all.filter(i => !pick(i.grade)).map(i => { const R = c.rows.filter(r => r.claim > 0 && r.fac === i.fac); return { fac: i.fac, grade: i.grade, n: R.length, tax: R.reduce((n, r) => n + r.tax, 0), amt: i.amt, why: i.why }; });
+    /* 건수·세액은 그 시설의 청구 몫이 있는 줄 전부(수정세금계산서의 음수 줄도) — 공제 몫은 비례 배분한 쟁점 금액이 아니라 그 시설 줄의 공제 몫 합(2026-12-08 2024년 제2기 확정 재검토: 음수 줄이 빠져 건수·세액이 실제보다 크게 적히던 것) */
+    c.held = all.filter(i => !pick(i.grade)).map(i => { const R = c.rows.filter(r => r.claim !== 0 && r.fac === i.fac); return { fac: i.fac, grade: i.grade, n: R.length, tax: R.reduce((n, r) => n + r.tax, 0), amt: R.reduce((n, r) => n + r.claim, 0), why: i.why }; });
     if (c.mode === 'corr') { if (!g) { c.gain = 0; c.corr = undefined; c.mode = 'none'; } continue; }
     const keep = new Set(sel.map(i => i.fac)); c.gainAmt = c.gainAmt != null && c.gain ? Math.round(c.gainAmt * g / c.gain) : c.gainAmt; c.gain = g;
     c.rows = c.rows.filter(r => !r.claim || keep.has(r.fac)); Object.assign(c, cardPart(c.rows, c.d, c.gain)); if (c.est) c.est = { ...c.est, amt: g, byFac: c.est.byFac.filter(x => keep.has(x.fac)) }; }

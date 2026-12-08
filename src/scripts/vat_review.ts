@@ -91,7 +91,8 @@ function init(D: Data) {
      지출 줄은 세부사업으로 시설이 정해지므로 남긴다. 2026-12-07 수성구 실자료: 6월·12월 목록을 올리자 같은 세금계산서가 두 번 들어가(날짜·적요가 달라 rowKey 로는 못 걸러) 청구가 부풀던 것. 올리는 순서와 무관하게 더한 뒤마다 한 번 */
   const isBare = (r: RvRow) => r.src === 'inv' && !r.biz && !r.dept && !r.manual;
   function dedupeBare(): number {
-    const full = st.rows.filter(r => !isBare(r)), bare = st.rows.filter(isBare); if (!bare.length || !full.length) return 0;
+    /* 계산이 만든 보완 줄(syn — 합계표와 올린 지출의 차이)은 짝의 상대가 아니다: 합계표를 올린 뒤 생긴 보완 줄의 세액이 바로 그 빠진 세금계산서의 세액이라, 나중에 올린 홈택스 목록의 그 줄이 보완 줄과 짝지어져 지워지고 보완 줄은 다음 계산에서 사라져 세금계산서가 통째로 없어지던 것(2026-12-08 2023년 제2기 확정 재검토: 12월 관급자재 세금계산서가 사라지고 그 세액이 공사 시설 보완 줄로 남음) */
+    const full = st.rows.filter(r => !isBare(r) && !r.syn), bare = st.rows.filter(isBare); if (!bare.length || !full.length) return 0;
     const byA = new Map<string, RvRow>(); const byS = new Map<string, RvRow[]>(); for (const r of full) { if (r.apno) byA.set(r.apno.toLowerCase(), r); const k = supKey(r); const L = byS.get(k); if (L) L.push(r); else byS.set(k, [r]); }
     const used = new Set<string>(), drop = new Set<string>(); const day = (d: string) => Date.parse(d) || 0; const W = 240 * 864e5; const t = (r: RvRow) => Math.round(r.tax);
     const near = (r: RvRow, b: RvRow) => Math.abs(day(r.d) - day(b.d)) <= W || (!!r.dpay && Math.abs(day(r.dpay) - day(b.d)) <= W);

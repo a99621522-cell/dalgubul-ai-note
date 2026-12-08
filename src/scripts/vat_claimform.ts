@@ -240,7 +240,9 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     trow(['칸·항목', '당초', '경정 후'], true); (rows.length ? rows : [['(고친 칸 없음)', '', '']]).forEach(r => trow(r)); y -= 5 * MM;
     para('3. 근거 법령', 11.5, true); y -= 1 * MM; reasonLaws(c).forEach(x => para(`- ${x}`, 10, false, 4 * MM)); y -= 4 * MM;
     para('4. 붙임', 11.5, true); y -= 1 * MM; (att ? att.list : attachList(c)).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM));
-    if (att?.later?.length) { y -= 2 * MM; para(`※ 아래 자료는 세무서가 증빙을 요구하면 그때 냅니다: ${att.later.join(' · ')}`, 9.5, false, 4 * MM); } y -= 6 * MM;
+    /* 사유서가 한 쪽을 넘겨 ※ 줄 한두 줄만 다음 쪽에 남던 것(2026-12-08 2021년 제2기 예정 재검토) → 괄호 속 설명은 떼고 파일 번호만(자세한 목록은 00 안내) */
+    const brief = (x: string) => x.replace(/\(((?:엑셀 )?\d\d[a-z]?) — [^()]*\)$/, '($1)').replace(/\((?!(?:엑셀 )?\d\d[a-z]?\))[^()]*\)$/, '');
+    if (att?.later?.length) { y -= 2 * MM; para(`※ 아래 자료는 세무서가 증빙을 요구하면 그때 냅니다(자세한 목록은 이 폴더 00 안내): ${att.later.map(brief).join(' · ')}`, 9.5, false, 4 * MM); } y -= 6 * MM;
     if (!office) para('이 사유서는 지난 신고서(와 매입 목록)를 다시 계산한 결과입니다. 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다.', 8.5, false, 0, MUTED);
   }
   return kit ? null : await K.save();

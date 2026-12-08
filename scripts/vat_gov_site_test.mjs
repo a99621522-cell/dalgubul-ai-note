@@ -249,14 +249,20 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'subsidy_refund')) { await pg.
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 /* G39 사용료 수입 실적표 올리기 → 과세기간별 과세·면세 공급가액(psplit) 자동 입력(2026-12-08 운영자 '체육시설 사용료 수입 실적은 반영했어?') — 과세기간별 비율 시설(period_split)이 없는 지자체는 건너뜀 */
 { await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500);
-  const pf = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); const f = (o?.facilities ?? []).find(x => x.pmode && x.track !== false); if (!f) return null; const tok = s => (s ?? '').replace(/\(.*?\)/g, ' ').split(/[·,\s/]+/).filter(t => t.length >= 2 && !/^(사용료|임대료|대관료|입장료|이용료|과세|면세|등)$/.test(t))[0] ?? ''; return { id: f.id, name: f.name, base: f.name.split('(')[0].trim(), tx: tok(f.plabel?.tax), ex: tok(f.plabel?.ex) }; });
+  const pf = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); const f = (o?.facilities ?? []).find(x => x.pmode && x.track !== false); if (!f) return null; const tok = s => (s ?? '').replace(/\(.*?\)/g, ' ').split(/[·,\s/]+/).filter(t => t.length >= 2 && !/^(사용료|임대료|대관료|입장료|이용료|과세|면세|등)$/.test(t))[0] ?? ''; const g = (o?.facilities ?? []).find(x => !x.pmode && !x.sub && !x.works && x.parking !== 'common' && x.track !== false && x.type === 'sports' && x.name.split('(')[0].trim().length >= 4); return { id: f.id, name: f.name, base: f.name.split('(')[0].trim(), tx: tok(f.plabel?.tax), ex: tok(f.plabel?.ex), g: g ? { id: g.id, base: g.name.split('(')[0].trim() } : null }; });
   if (pf) { const y0 = new Date().getFullYear() - 2;
-    const C = '체육시설별 사용료 수입 실적\n,' + [y0, y0 + 1].map(y => `${y}년`).join(',') + ',비고\n' + `${pf.base}(${pf.tx})_과세,11000000,22000000,\n${pf.base}(${pf.ex})_면세,30000000,30000000,\n시험다른시설(수영장)_과세,5000000,5000000,\n`;
+    /* 과세기간별 비율 시설이 아닌 과세 시설 줄(이름 한 글자 오타)은 연간 실적(feeYears)으로 — 사용료 수입 대조에 씀(2026-12-08 '사용료 수입 대조 시트도 연도별 실적으로 바꿔') */
+    const gb = pf.g ? pf.g.base.slice(0, -1) + (pf.g.base.endsWith('장') ? '잠' : '장') : '';
+    const C = '체육시설별 사용료 수입 실적\n,' + [y0, y0 + 1].map(y => `${y}년`).join(',') + ',비고\n' + `${pf.base}(${pf.tx})_과세,11000000,22000000,\n${pf.base}(${pf.ex})_면세,30000000,30000000,\n시험다른시설(수영장)_과세,5000000,5000000,\n${pf.g ? `${gb}(시험)_과세,7700000,8800000,\n` : ''}`;
     await pg.setInputFiles('#rf-all-file', [{ name: '체육시설_사용료_수입_실적.csv', mimeType: 'text/csv', buffer: Buffer.from('﻿' + C) }]); await pg.waitForTimeout(3500);
     const ps = await pg.evaluate(id => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); return (o?.facilities ?? []).find(x => x.id === id)?.psplit ?? null; }, pf.id);
     const li = await pg.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')).filter(t => /실적표/.test(t)).join(' | '));
     const k1 = `${y0}-1`, k2 = `${y0 + 1}-2`, v1 = ps?.[k1], v2 = ps?.[k2];
     ok('G39 사용료 수입 실적표 → 과세기간별 공급가액(연간 ÷ 2, 과세 줄은 ÷ 1.1, 이름표로 과세·면세 자리)', !!v1 && v1.tax === Math.round(11000000 / 1.1 / 2) && v1.ex === 15000000 && !!v2 && v2.tax === Math.round(22000000 / 1.1 / 2) && v2.ex === 15000000 && /과세기간별 과세·면세 공급가액으로 넣음/.test(li) && /쓰지 않은 줄 1개/.test(li), JSON.stringify({ pf, ps, li }).slice(0, 500)); }
+  if (pf) { const y0 = new Date().getFullYear() - 2;
+    const fy = await pg.evaluate(ids => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); return ids.map(id => (o?.facilities ?? []).find(x => x.id === id)?.feeYears ?? null); }, [pf.id, pf.g?.id ?? '']);
+    const a = fy[0]?.[String(y0)], b = fy[1]?.[String(y0)], b2 = fy[1]?.[String(y0 + 1)];
+    ok('G39b 실적표 연간 실적(feeYears) — 비율 시설(과세 ÷ 1.1·면세)과 그 밖의 과세 시설(이름 한 글자 오타도 같은 시설로) — 사용료 수입 대조에 씀', !!a && a.tax === Math.round(11000000 / 1.1) && a.ex === 30000000 && (!pf.g || (!!b && b.tax === 7000000 && !!b2 && b2.tax === 8000000)), JSON.stringify({ g: pf.g, fy }).slice(0, 400)); }
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();

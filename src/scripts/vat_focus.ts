@@ -119,7 +119,7 @@ function periodBox(f: OrgFacility): string {
  *  세부 이름을 예시 설정 이름표(plabel.tax/ex)의 낱말과 맞춰 과세·면세 자리를 정하고(기관이 과세로 신고해 온 줄이라도 법령 판단이 면세인 세부는 면세 자리),
  *  없으면 표의 _과세/_면세 표시. 연간 값을 반으로 나눠 그해 두 과세기간에 넣고, 부가세를 붙여 신고한 줄(_과세)은 1.1 로 나눠 공급가액으로(적게 잡는 쪽).
  *  값은 기관 설정(브라우저 localStorage)에만 남는다 — 저장소·서버로 나가지 않는다. 새 판정 규칙 없음(periodShare 가 쓰는 비율만 채움). */
-export function importFeeSheet(org: Org | null, rows: string[][], today = new Date()): { hits: { name: string; years: number[]; n: number }[]; skipped: string[] } | null {
+export function importFeeSheet(org: Org | null, rows: string[][], today = new Date()): { hits: { name: string; years: number[]; n: number }[]; annual: { name: string; years: number[] }[]; skipped: string[] } | null {
   if (!org) return null;
   const yr = (c: string) => c.match(/((?:19|20)\d{2})\s*년/);
   const hi = rows.findIndex(r => r.filter(c => yr(c ?? '')).length >= 2); if (hi < 0) return null;
@@ -129,13 +129,25 @@ export function importFeeSheet(org: Org | null, rows: string[][], today = new Da
   const toks = (label: string) => label.replace(/\(.*?\)/g, ' ').split(/[·,\s/]+/).map(norm).filter(t => t.length >= 2 && !GEN.test(t));
   const fit = (t: string, sub: string) => t.includes(sub) || sub.includes(t) || (sub.length >= 3 && t.endsWith(sub.slice(-3)));
   const pm = org.facilities.filter(f => f.pmode && f.track !== false);
+  /* 연간 실적은 과세기간별 비율 시설이 아니어도 남긴다(사용료 수입 대조 — 운영자 2026-12-08 '사용료 수입 대조 시트도 연도별 실적으로 바꿔'): 이름 묶음의 본 시설만(split 으로 갈라진 전용 몫·건립공사 묶음은 빼고), 한 글자 오타(진반골→진밭골)는 같은 길이에 한 글자 차이면 같은 것으로 */
+  /* 이름 맞추기는 점수로(2026-12-08 분기 서류 재검토 — 수성구민운동장의 별칭 '구민운동장'이 '고산구민운동장' 줄까지 끌어가 2024~2026년 과세기간 비율이 틀리던 것):
+     3 같은 이름 · 2 같은 길이에 한 글자 차이(진반골→진밭골) · 1 한쪽이 다른 쪽을 품음 — 가장 높은 시설 하나만, 같은 점수면 먼저 적힌 시설 */
+  const score = (a: string, b: string) => a.length < 2 || b.length < 2 ? 0 : a === b ? 3 : a.length === b.length && a.length >= 5 && [...a].filter((ch, i) => ch !== b[i]).length <= 1 ? 2 : a.includes(b) || b.includes(a) ? 1 : 0;
+  const facScore = (f: OrgFacility, base: string) => Math.max(0, ...[f.name, ...(f.alias ?? [])].map(a => score(base, norm(a.split('(')[0]))));
+  const main = org.facilities.filter(f => f.track !== false && !f.sub && !f.works);   /* parking:'common'(지출 줄 이름 일치에 안 쓰는 본 시설 — 고산구민운동장·진밭골 생활체육센터)도 수입 실적은 그 시설 것 */
+  const best = (base: string): OrgFacility | undefined => { let b: OrgFacility | undefined; let bs = 0; for (const f of [...pm, ...main.filter(x => !x.pmode)]) { const sc = facScore(f, base); if (sc > bs) { bs = sc; b = f; } } return b; };
+  const ann = new Map<string, { f: OrgFacility; y: Record<number, { tax: number; ex: number }> }>();
   const acc = new Map<string, { f: OrgFacility; y: Record<number, { tax: number; ex: number }>; n: number }>(); const skipped: string[] = [];
   for (const r of rows.slice(hi + 1)) { const name = (r[0] ?? '').trim(); if (!name || /^[※*]|^합\s*계/.test(name)) continue;
     const m = name.match(/^(.*?)(?:\(([^)]*)\))?\s*(?:[_\s]+)?(과세|면세)?\s*$/); if (!m) continue;
     const base = norm(m[1]), sub = norm(m[2] ?? ''); const tag = m[3];
-    const f = pm.find(x => [x.name, ...(x.alias ?? [])].some(a => { const n = norm(a.split('(')[0]); return n.length >= 2 && (base === n || base.includes(n) || n.includes(base)); }));
-    if (!f) { if (tag) skipped.push(name); continue; }
-    const side: 'tax' | 'ex' | null = f.plabel && sub && toks(f.plabel.ex).some(t => fit(t, sub)) ? 'ex' : f.plabel && sub && toks(f.plabel.tax).some(t => fit(t, sub)) ? 'tax' : tag === '과세' ? 'tax' : tag === '면세' ? 'ex' : null;
+    const hit = best(base); const f = hit?.pmode ? hit : undefined;
+    const side: 'tax' | 'ex' | null = !f ? (tag === '과세' ? 'tax' : tag === '면세' ? 'ex' : null) : f.plabel && sub && toks(f.plabel.ex).some(t => fit(t, sub)) ? 'ex' : f.plabel && sub && toks(f.plabel.tax).some(t => fit(t, sub)) ? 'tax' : tag === '과세' ? 'tax' : tag === '면세' ? 'ex' : null;
+    /* 연간 실적 — 본 시설 하나에(과세기간별 비율 시설이면 그 시설, 아니면 이름이 맞는 첫 본 시설). 칸이 비어 있으면 그 해는 모름(0 이 적혀 있으면 0) */
+    const af = hit;
+    if (af && side) { const a = ann.get(af.id) ?? { f: af, y: {} }; ann.set(af.id, a);
+      for (const [ci, y] of years) { const raw = String(r[ci] ?? '').trim(); if (!raw) continue; const v = Number(raw.replace(/[^\d.-]/g, '')); if (!Number.isFinite(v)) continue; const o = a.y[y] ?? { tax: 0, ex: 0 }; o[side] += v > 0 && tag === '과세' ? v / 1.1 : Math.max(0, v); a.y[y] = o; } }
+    if (!f) { if (tag && !af) skipped.push(name); continue; }
     if (!side) { skipped.push(name); continue; }
     const a = acc.get(f.id) ?? { f, y: {}, n: 0 }; acc.set(f.id, a); a.n++;
     for (const [ci, y] of years) { const v = Number(String(r[ci] ?? '').replace(/[^\d.-]/g, '')); if (!(v > 0)) continue; const amt = tag === '과세' ? v / 1.1 : v; const o = a.y[y] ?? { tax: 0, ex: 0 }; o[side] += amt; a.y[y] = o; } }
@@ -145,8 +157,10 @@ export function importFeeSheet(org: Org | null, rows: string[][], today = new Da
       for (const h of [1, 2]) { const p = claimPeriod(`${y}-${h === 1 ? '03' : '09'}-01`, today); const end = new Date(y, h === 1 ? 6 : 12, 1); if (!p || p.days < 0 || end > today) continue; ps[p.key] = { tax: Math.round(o.tax / 2), ex: Math.round(o.ex / 2) }; put = true; }
       if (put) ys.push(y); }
     if (!ys.length) continue; a.f.psplit = ps; a.f.note = `${a.f.note ?? ''} [사용료 수입 실적표 ${ymd(today)}] ${ys[0]}~${ys[ys.length - 1]}년 연간 실적 ÷ 2 로 ${Object.keys(ps).length}개 과세기간 입력(과세 줄은 부가세를 뺀 공급가액)`.trim(); hits.push({ name: a.f.name, years: ys, n: a.n }); }
-  if (hits.length) setOrg(org);
-  return { hits, skipped };
+  const annual: { name: string; years: number[] }[] = [];
+  for (const a of ann.values()) { const ys = Object.keys(a.y).map(Number).sort(); if (!ys.length) continue; const fy = { ...(a.f.feeYears ?? {}) }; for (const y of ys) fy[String(y)] = { tax: Math.round(a.y[y].tax), ex: Math.round(a.y[y].ex) }; a.f.feeYears = fy; annual.push({ name: a.f.name, years: ys }); }
+  if (hits.length || annual.length) setOrg(org);
+  return { hits, annual, skipped };
 }
 
 /** 재계산(시행령 제83조) — 취득 과세기간 비율로 공제한 공사·설비를, 뒤 과세기간 비율이 5%p 이상 바뀐 기간마다 다시 셈. 청구 금액에 넣지 않고 보이기만 */

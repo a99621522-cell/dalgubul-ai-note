@@ -86,7 +86,7 @@ export async function startFromLink(D: Data): Promise<boolean> {
   const known = (D.presets ?? []).some(p => p.key === key) || (D.govs ?? []).some(g => g.key === key) || (await loadGovs()).some(g => g.key === key); if (!known) return false;
   const org = await makeOrg(D, key); if (sig) org.preset_sig = sig;
   if (old) { const o = old as Org & Record<string, unknown>, n = org as Org & Record<string, unknown>; for (const k of ['map', 'filing', 'agent_org', 'agent_days', 'dept']) if (o[k] !== undefined) n[k] = o[k];
-    const byName = new Map(org.facilities.map(f => [f.name, f.id])); const idMap = new Map<string, string>(); for (const f of old.facilities ?? []) { const nid = byName.get(f.name); if (nid) idMap.set(f.id, nid); const nf = nid ? org.facilities.find(x => x.id === nid) : undefined; if (nf?.pmode && f.psplit) nf.psplit = f.psplit; }   /* 넣어 둔 과세기간별 공급가액은 새 예시 설정에도 옮긴다 */
+    const byName = new Map(org.facilities.map(f => [f.name, f.id])); const idMap = new Map<string, string>(); for (const f of old.facilities ?? []) { const nid = byName.get(f.name); if (nid) idMap.set(f.id, nid); const nf = nid ? org.facilities.find(x => x.id === nid) : undefined; if (nf?.pmode && f.psplit) nf.psplit = f.psplit; if (nf && f.feeYears) nf.feeYears = f.feeYears; }   /* 넣어 둔 과세기간별 공급가액은 새 예시 설정에도 옮긴다 */
     { const t = await loadBig('vat-review-v1'); if (t) await saveBigNow('vat-review-v1', t.replace(/"fid":"([^"]+)"/g, (m, id) => idMap.has(id) ? `"fid":"${idMap.get(id)}"` : m)); }
     try { sessionStorage.setItem('vat-org-renewed', String(org.facilities.length)); } catch { /* */ } }
   setOrg(org); try { localStorage.setItem('vat-gov', key); } catch { /* */ } return true;

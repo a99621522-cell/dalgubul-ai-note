@@ -227,6 +227,7 @@ function init(D: Data) {
           if (ext === 'pdf' || ext === 'txt') { const tx = await readFiledText(f); const docs = parseFiledText(tx, f.name); if (docs.length) { filed.push(...docs); fileLi(f.name, '신고서', esc([...new Set(docs.map(d => `${d.year}년 제${d.half}기 ${d.kind}`))].join(', ')), true); continue; } if (ext === 'pdf') { fails.push(`${f.name}(신고서 칸을 못 찾음)`); fileLi(f.name, '못 읽음', whyNotFiled(tx), false); continue; } }
           const t = await readTableFile(f); const cd = isCard(t); (cd ? card : inv).push(t); fileLi(f.name, cd ? '카드 매입' : '매입 목록', '', true);
         } catch (e) { fails.push(`${f.name}(${(e as Error).message})`); fileLi(f.name, '못 읽음', `${esc((e as Error).message)} — 신고서 PDF·한글(HWPX·HWP)·엑셀(xlsx·xls)·CSV 만 읽습니다`, false); } }
+      try {   /* 파일을 다 읽은 뒤의 계산에서 오류가 나면 안내 글이 「N/N … 읽는 중…」에 멈춘 채 남아 담당자가 '조회 불가'로 보고했다(2026-12-07 수성구 3차 회신 — e호조 2021년 2기 텍스트의 밀린 줄 오류, 같은 날 고침). 오류 글을 보이고 콘솔에 남긴다 */
       if (worksN) { applyWorks(org); toast(`공사 내역서 ${worksN}개로 본공사의 공종을 나눠 청구에 반영했습니다`); }
       if (feeN) toast(`사용료 수입 실적표로 시설 ${feeN}곳의 과세기간별 과세·면세 공급가액을 넣어 청구에 반영했습니다`);
       const nR0 = [...inv, ...card].reduce((x, t) => x + Math.max(0, t.rows.length - 1), 0); if (nR0 > 0) msg.classList.add('rf-busy');   /* 지출을 정리하기 전의 계산(신고서만)에서는 분기 금액을 만들지 않는다 — 계산이 두 번 돌아 화면이 멈췄다(2026-12-04) */
@@ -239,7 +240,8 @@ function init(D: Data) {
       const ks = [...new Set(filed.map(d => `${d.year}년 제${d.half}기`))];
       msg.classList.remove('rf-busy'); msg.innerHTML = `파일 ${fs.length}개 — 신고서 <b>${filed.length}</b>건${ks.length ? `(${esc(ks.join(', '))})` : ''} · 매입 세금계산서 목록 <b>${inv.length}</b>개 · 사업용 카드 <b>${card.length}</b>개 → 매입 ${fmt(st.rows.length - n0)}건 더함${!st.rows.length && filed.length ? ' — 매입 목록이 없어 조달청 나라장터 계약을 매입 자료로 썼습니다' : ''}${fails.length ? ` · 못 읽음: ${esc(fails.join(', '))}` : ''}. <a href="#rf-go3">결과 보기 ↓</a>`;
       if (($('rf-qtr') as HTMLDetailsElement | null)?.open) setTimeout(qtrList, 0);
-      if (filed.length || st.rows.length > n0) document.getElementById('rf-go3')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+      if (filed.length || st.rows.length > n0) document.getElementById('rf-go3')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } catch (e) { console.error(e); msg.classList.remove('rf-busy'); msg.innerHTML = `파일은 읽었지만 계산하는 중에 오류가 났습니다 — <code>${esc(String((e as Error)?.message ?? e)).slice(0, 160)}</code>. 화면을 새로 고친 뒤 다시 올려 보시고, 그래도 같으면 올린 파일 이름과 이 글을 그대로 알려 주세요(파일은 이 브라우저 밖으로 나가지 않습니다).`; } };
     $<HTMLInputElement>('rf-all-file')!.addEventListener('change', e => void handle([...((e.target as HTMLInputElement).files ?? [])]));
     /* 붙여넣기 → 표 파일처럼(문서보안 잠금 엑셀은 그 PC 의 엑셀에서 복사하면 글자로 나온다 — 운영자 2026-11-25 'Pldh 파일도 올릴 수 있게해') */
     const takePaste = (t: string) => { if (!org) return false; const lines = t.split(/\r?\n/).filter(l => l.trim()); if (lines.length < 2 || !lines.slice(0, 20).some(l => l.includes('\t'))) return false; const name = `붙여넣은 표 ${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.tsv`; void handle([new File([t], name, { type: 'text/tab-separated-values' })]); return true; };

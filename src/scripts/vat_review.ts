@@ -357,6 +357,9 @@ function init(D: Data) {
     /* 부가세 칸이 빈 '전자세금계산서' 지출 줄(e호조 전체 지출 텍스트 — 공급가액 칸에 부가세가 든 지급액만 적힘, 2026-12-08 2022년 제2기 확정 재검토)은 그 업체가 같은 과세기간 매입처별 세금계산서합계표에 있을 때만 지급액을 1.1로 나눠 공급가액·세액으로 가른다(세금계산서 세액은 공급가액의 10%).
        홈택스 목록이 있는 달(6월·12월)은 짝지은 홈택스 줄의 값을 가져오므로 여기 오지 않고, 합계표에 없는 업체는 그대로(세액 0 — 청구 안 함). 업체·과세기간 합계가 합계표를 넘으면 아래 합계표 한도가 깎는다 */
     for (const r of st.rows) if (r.src === 'inv' && !r.syn && r.tsrc === 'est' && r.tax === 0 && r.amt > 0 && r.sreg && /세금계산서/.test(r.evk ?? '') && HT.has(`${r.pkey}|${r.sreg}`)) { const tx = Math.round(r.amt - r.amt / 1.1); if (tx > 0) { r.amt -= tx; r.tax = tx; } }
+    /* 1.1 로 가른 세액은 반올림 자리에서 세금계산서와 1원 다를 수 있다 — 그 업체·과세기간의 세액 합이 합계표를 '가른 줄 수' 이하의 원 단위로 넘으면 가른 줄에서 그만큼 뺀다(세액 1원 → 공급가액). 합계표는 세무서가 가진 세액이라 1원도 넘지 않게(2026-12-08 2025년 제2기 예정 재검토: 전기공사 기성금을 가른 줄 + 홈택스 12월 줄 = 합계표 + 1원) */
+    { const est = new Map<string, RvRow[]>(); const tot = new Map<string, number>(); for (const r of st.rows) { if (r.src !== 'inv' || r.syn || !r.sreg) continue; const kk = `${r.pkey}|${r.sreg}`; tot.set(kk, (tot.get(kk) ?? 0) + r.tax); if (r.tsrc === 'est' && r.tax > 0 && /세금계산서/.test(r.evk ?? '')) { const a = est.get(kk); if (a) a.push(r); else est.set(kk, [r]); } }
+      for (const [kk, R] of est) { const h = HT.get(kk); if (h === undefined) continue; let over = (tot.get(kk) ?? 0) - h; if (over <= 0 || over > R.length) continue; for (const r of R.sort((a, b) => b.tax - a.tax)) { if (over <= 0) break; r.tax -= 1; r.amt += 1; over -= 1; } } }
     /* 합계표 한도(2026-12-07 재검토 4차): 같은 업체·과세기간의 올린 세액이 합계표 세액보다 크면 같은 세금계산서가 두 번 들어간 것 — 홈택스 목록 줄(세금계산서 전체)과, 그 세금계산서를 e호조가 일부만 지급한 줄(하도급 직불: 원도급사에 자기 몫만 — 세액이 달라 금액으로 짝지어지지 않음, 승인번호도 없거나 달랐음).
        홈택스 줄과 ±60일 안에 있고 세액이 더 작은 지출 줄을 날짜 가까운 순으로 '중복'(dup)으로 표시해, 그 업체의 세액이 합계표를 넘지 않게 한다. 2022년 1기 성도토건·2023년 2기 원양종합건설이 두 배로 세어지던 것. 합계표가 없는 과세기간은 손대지 않음 */
     /* 업체·과세기간별 행 묶음을 한 번만 만든다 — 전에는 합계표 열쇠(수만 개)마다 전체 행(10만 건)을 걸러 수 분을 멈췄다(2026-12-08 담당자 PC '페이지가 응답하지 않습니다') */

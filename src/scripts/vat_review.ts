@@ -348,6 +348,12 @@ function init(D: Data) {
   function build0() { bizG.clear();
     st.rows = st.rows.filter(r => !r.syn); for (const r of st.rows) delete r.dup;
     const SM = st.sums ?? []; const hasK = new Set(SM.map(d => d.k).filter(Boolean)); const HT = new Map<string, number>(); for (const d of SM) for (const x of d.rows) if (x.sreg) HT.set(`${d.k}|${x.sreg}`, (HT.get(`${d.k}|${x.sreg}`) ?? 0) + x.tax);
+    /* 카드 줄로 읽었지만 세금계산서인 거래(2026-12-08 2025년 제1기 예정 재검토): e호조 증빙구분이 '지방자치단체구매카드'라 카드 줄이 됐는데, 같은 업체·과세기간의 매입처별 세금계산서합계표 매수·세액이 '세금계산서 줄 + 그 업체 카드 줄 전부'와 똑같으면 그 카드 줄은 세금계산서가 발급돼 합계표에 든 거래다.
+       세금계산서를 받은 거래는 신용카드매출전표등 수령명세서로 공제하지 않으므로(법 제46조 제3항) 세금계산서 줄로 돌린다 — (14)·(15)칸이 아니라 (10)·(17)칸에서 움직임. 매수와 세액이 둘 다 맞을 때만 — 한 업체에서 카드로도 세금계산서로도 사는 흔한 경우는 어느 카드 줄이 세금계산서인지 알 수 없어 손대지 않는다 */
+    { const HTn = new Map<string, number>(); for (const d of SM) for (const x of d.rows) if (x.sreg) HTn.set(`${d.k}|${x.sreg}`, (HTn.get(`${d.k}|${x.sreg}`) ?? 0) + (x.n || 0));
+      const g = new Map<string, { inv: RvRow[]; card: RvRow[] }>(); for (const r of st.rows) { if (r.syn || !r.sreg || (r.src !== 'inv' && r.src !== 'card')) continue; const kk = `${r.pkey}|${r.sreg}`; if (!HT.has(kk)) continue; let a = g.get(kk); if (!a) { a = { inv: [], card: [] }; g.set(kk, a); } (r.src === 'card' ? a.card : a.inv).push(r); }
+      const sum = (R: RvRow[]) => R.reduce((s, r) => s + r.tax, 0);
+      for (const [kk, a] of g) { if (!a.card.length) continue; const n = HTn.get(kk) ?? 0; if (n && a.inv.length + a.card.length === n && Math.abs(sum(a.inv) + sum(a.card) - (HT.get(kk) ?? 0)) <= 1) for (const r of a.card) r.src = 'inv'; } }
     /* 부가세 칸이 빈 '전자세금계산서' 지출 줄(e호조 전체 지출 텍스트 — 공급가액 칸에 부가세가 든 지급액만 적힘, 2026-12-08 2022년 제2기 확정 재검토)은 그 업체가 같은 과세기간 매입처별 세금계산서합계표에 있을 때만 지급액을 1.1로 나눠 공급가액·세액으로 가른다(세금계산서 세액은 공급가액의 10%).
        홈택스 목록이 있는 달(6월·12월)은 짝지은 홈택스 줄의 값을 가져오므로 여기 오지 않고, 합계표에 없는 업체는 그대로(세액 0 — 청구 안 함). 업체·과세기간 합계가 합계표를 넘으면 아래 합계표 한도가 깎는다 */
     for (const r of st.rows) if (r.src === 'inv' && !r.syn && r.tsrc === 'est' && r.tax === 0 && r.amt > 0 && r.sreg && /세금계산서/.test(r.evk ?? '') && HT.has(`${r.pkey}|${r.sreg}`)) { const tx = Math.round(r.amt - r.amt / 1.1); if (tx > 0) { r.amt -= tx; r.tax = tx; } }

@@ -35,7 +35,9 @@ export type CbIn = { subOf?: Record<string, string> /* 하위 시설(예시 설�
 export type Conf = { fac?: Record<string, { seats?: 'yes' | 'no' | 'taxed' | 'split'; lessons?: 'yes' | 'no' | 'split'; sales?: 'yes' | 'no'; unreported?: string[] }>; apport?: 'supply' | 'other'; g3?: 'together' | 'later'; at?: string };   /* revByFac: 시설 이름 → 세입예산 연 수입(원, 기관 설정 메모의 세입예산서 줄) */   /* corr: 신고서 숫자만으로 고친 값(진단의 안분 재계산 등) */
 const short = (n: string) => n.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
 /** 신고서별 고친 신고서 → 국세청 경정청구서 서식(vat_claimform claimFormPdf)·사유서에 그대로 넣는 값. 열쇠 'YYYY-H|0(예정)·1(확정)' 순서가 PDF 쪽 순서 */
-export type Case = { d: FiledDoc; k: string; pre: boolean; nextFin: boolean; name: string; rows: CbRow[]; listTax: number; should: number; gainAmt: number | null; gain: number; cardG: number; cardAmt: number; est?: CbCand; due: string; cdue: string; left: number; mode: 'list' | 'cand' | 'corr' | 'none'; sheet: string; corr?: CorrDoc };
+/* 등급 고르기에서 뺀 시설(이 분기 지출 줄은 있으나 이번 청구에 넣지 않은 것 — 사용료 매출을 신고하지 않은 과세기간·관람석 확인 등) — 서류(00 안내·06 시설별 내역·근거 요약)에 '뺀 시설'로 적어, 금액이 왜 작은지 서류만 보고 알 수 있게(2026-12-08 2024년 제1기 예정 재검토: 2024년 사용료 매출 미신고 시설의 지출이 아무 설명 없이 빠져 있던 것) */
+export type Held = { fac: string; grade: Grade; n: number; tax: number; amt: number; why: string };
+export type Case = { d: FiledDoc; k: string; pre: boolean; nextFin: boolean; name: string; rows: CbRow[]; listTax: number; should: number; gainAmt: number | null; gain: number; cardG: number; cardAmt: number; est?: CbCand; due: string; cdue: string; left: number; mode: 'list' | 'cand' | 'corr' | 'none'; sheet: string; corr?: CorrDoc; held?: Held[] };
 type FacSum = { fac: string; type?: string; share?: number; n: number; tax: number; claim: number; label: string };
 function buildCases(D: Data, o: CbIn, pick?: (g: Grade) => boolean): { cases: Case[]; docs: FiledDoc[]; facsOf: (c: Case) => FacSum[] } {
   void D; const docs = latestDocs(o.docs).sort((a, b) => a.year - b.year || a.half - b.half || a.from - b.from);
@@ -60,7 +62,8 @@ function buildCases(D: Data, o: CbIn, pick?: (g: Grade) => boolean): { cases: Ca
     else if (c.est) { const tot = c.est.byFac.reduce((n, x) => n + x.est, 0) || 1; for (const x of c.est.byFac) m.set(x.fac, { fac: x.fac, type: x.type, share: x.share, n: 0, tax: x.est, claim: Math.round(c.est.amt * x.est / tot), label: '나라장터 계약 어림' + (typeof x.share === 'number' && x.share < 1 ? `(과세 몫 ${Math.round(x.share * 100)}% 반영)` : '') }); }
     return [...m.values()].sort((a, b) => b.claim - a.claim); }
   /* 등급 고르기(세무서 설득 꾸러미 '먼저 낼 묶음' = 1·2등급) — 고른 쟁점의 시설만 남기고 돌려받을 몫을 그 합으로 */
-  if (pick) for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue; const sel = issuesOf(D, o, c, facsOf, docs).filter(i => pick(i.grade)); const g = sel.reduce((n, i) => n + i.amt, 0);
+  if (pick) for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue; const all = issuesOf(D, o, c, facsOf, docs); const sel = all.filter(i => pick(i.grade)); const g = sel.reduce((n, i) => n + i.amt, 0);
+    c.held = all.filter(i => !pick(i.grade)).map(i => { const R = c.rows.filter(r => r.claim > 0 && r.fac === i.fac); return { fac: i.fac, grade: i.grade, n: R.length, tax: R.reduce((n, r) => n + r.tax, 0), amt: i.amt, why: i.why }; });
     if (c.mode === 'corr') { if (!g) { c.gain = 0; c.corr = undefined; c.mode = 'none'; } continue; }
     const keep = new Set(sel.map(i => i.fac)); c.gainAmt = c.gainAmt != null && c.gain ? Math.round(c.gainAmt * g / c.gain) : c.gainAmt; c.gain = g;
     c.rows = c.rows.filter(r => !r.claim || keep.has(r.fac)); Object.assign(c, cardPart(c.rows, c.d, c.gain)); if (c.est) c.est = { ...c.est, amt: g, byFac: c.est.byFac.filter(x => keep.has(x.fac)) }; }
@@ -183,11 +186,11 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
 }
 
 /** 신고서(분기)마다 그 신고의 원본 신고서·이번에 공제로 옮기는 매입 건·시설 합계 — caseCorrDocs 와 같은 열쇠('YYYY-H|0예정·1확정')·같은 등급 고르기(분기별 경정청구 서류, 2026-12-03) */
-export type QCase = { d: FiledDoc; k: string; pre: boolean; name: string; rows: CbRow[]; facs: { fac: string; type?: string; share?: number; n: number; tax: number; claim: number; label: string }[]; due: string; cdue: string; left: number; mode: Case['mode']; listTax: number; split: Split };
+export type QCase = { d: FiledDoc; k: string; pre: boolean; name: string; rows: CbRow[]; facs: { fac: string; type?: string; share?: number; n: number; tax: number; claim: number; label: string }[]; held: Held[]; due: string; cdue: string; left: number; mode: Case['mode']; listTax: number; split: Split };
 export function caseQuarters(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Map<string, QCase> {
   const out = new Map<string, QCase>(); const { cases, facsOf } = buildCases(D, o, pick);
   for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue;
-    out.set(`${c.k}|${c.pre ? 0 : 1}`, { d: c.d, k: c.k, pre: c.pre, name: c.name, rows: c.rows.filter(r => r.claim !== 0) /* 음수 줄(수정세금계산서)도 — gain 은 음수를 뺀 값이라 04 밑자료·06 근거 합이 청구 금액과 같아야 함(2026-12-07 실자료 대조에서 한 분기의 04 밑자료가 청구 금액보다 컸던 까닭) */, facs: facsOf(c).map(f => ({ fac: f.fac, type: f.type, share: f.share, n: f.n, tax: f.tax, claim: f.claim, label: f.label })), due: c.due, cdue: c.cdue, left: c.left, mode: c.mode, listTax: c.listTax, split: splitGain(c.d, c.gain, c.gainAmt, c) }); }
+    out.set(`${c.k}|${c.pre ? 0 : 1}`, { d: c.d, k: c.k, pre: c.pre, name: c.name, rows: c.rows.filter(r => r.claim !== 0) /* 음수 줄(수정세금계산서)도 — gain 은 음수를 뺀 값이라 04 밑자료·06 근거 합이 청구 금액과 같아야 함(2026-12-07 실자료 대조에서 한 분기의 04 밑자료가 청구 금액보다 컸던 까닭) */, facs: facsOf(c).map(f => ({ fac: f.fac, type: f.type, share: f.share, n: f.n, tax: f.tax, claim: f.claim, label: f.label })), held: c.held ?? [], due: c.due, cdue: c.cdue, left: c.left, mode: c.mode, listTax: c.listTax, split: splitGain(c.d, c.gain, c.gainAmt, c) }); }
   return out;
 }
 

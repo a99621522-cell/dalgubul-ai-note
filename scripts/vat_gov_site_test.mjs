@@ -64,7 +64,7 @@ if ((D.govs?.[0]?.focus ?? []).length) {
     } }
   /* G18 근거 없는 비율 정리(2026-12-02): 과세기간별 시설은 예시 설정의 수입 이름을 칸 머리에, 면적을 모르는 시설은 '면적 넣기 전 — 청구하지 않음', 위탁 예정 시설은 표시 */
   { const o = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-org-v1') || '{}')); const ft = await pg.evaluate(() => { const d = document.getElementById('rf-focus'); return d ? d.textContent.replace(/\s+/g, ' ') : ''; });
-    const pl = (o.facilities ?? []).filter(f => f.pmode && f.plabel); const z = (o.facilities ?? []).filter(f => f.share === 0 && !Object.values(f.answers ?? {}).some(x => !x.auto)); const en = (o.facilities ?? []).filter(f => f.entrust_plan);
+    const pl = (o.facilities ?? []).filter(f => f.pmode && f.plabel); const z = (o.facilities ?? []).filter(f => f.share === 0 && !f.confirmed?.area && !Object.values(f.answers ?? {}).some(x => !x.auto));   /* 기관이 '사용료 없음'으로 확인해 0 으로 둔 시설(confirmed.area)은 면적 칸이 아니라 확인 문장 — 2026-12-08 수성유원지 */ const en = (o.facilities ?? []).filter(f => f.entrust_plan);
     const shown = (f) => ft.includes(f.name);
     const okPl = pl.filter(shown).every(f => ft.includes(f.plabel.tax)); const okZ = !z.some(shown) || /면적 넣기 전 — 청구하지 않음/.test(ft); const okE = !en.some(shown) || /위탁 예정/.test(ft);
     ok('G18 과세기간별 수입 이름·면적 넣기 전 청구 안 함·위탁 예정 표시', okPl && okZ && okE, `plabel ${pl.length} · share0 ${z.length} · 위탁 ${en.length}`); }
@@ -230,27 +230,33 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'subsidy_refund')) { await pg.
   const [d2] = n2 ? await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), b2.click({ timeout: 10000 }).catch(() => {})]) : [null];
   const p2 = d2 ? await d2.path().catch(() => null) : null; const z2 = p2 ? fs.readFileSync(p2) : null;
   ok('G31 보조사업 부가세 정산 요청 서류 zip(공문·지급 명세)', !!z2 && /정산요청/.test(d2.suggestedFilename()) && z2.includes(Buffer.from('01_정산요청_공문')) && z2.includes(Buffer.from('02_지급_명세.xlsx')), `단추 ${n2} · ${d2 ? d2.suggestedFilename() : '받기 없음'}`); }
-/* G38 세부사업 표(예시 설정에 직영 과세 시설이 없는 지자체는 '받음' 쪽을 건너뜀) — 조례·규칙·누리집·세입예산서로 과세·면세가 정해진 시설에 붙은 사업은 확인 없이 확정, 돈 안 받는 이름은 면세·행정, 담당자 물음은 「받음·안 받음·모름」 하나, 부서별 확인표 엑셀 내보내기·올리기(2026-12-08 운영자 '1 2 4로 고쳐'·'조례나 규칙 해당 시설 홈페이지 등에 사용료 등이 있으면 확인 없이 자동 확정') */
+/* G38 세부사업 표 — 묻는 줄 없음: 조례·규칙·누리집·세입예산서로 사용료를 받는 것이 확인된 시설에 붙은 사업만 청구, 그 밖(돈 안 받는 시설·어느 시설인지 모르는 사업)은 모두 면세·행정으로 셈에서 뺌. 받음·안 받음·모름 단추·부서별 확인표 없음(2026-12-08 운영자 '이게 필요해?'·'부서별 확인표 받기는 필요 없는 것 같은데'·'돈 받는 사업 거의 없는 것 같은데'·'니가 제시한 사업 중 이용료 받는 사업이 없어'). 예시 설정에 직영 과세 시설이 없는 지자체는 '돈 받는' 쪽을 건너뜀 */
 { await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500);
   const fac = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); const f = (o?.facilities ?? []).find(x => ['sports', 'lodging', 'lease'].includes(x.type) && x.run === 'direct' && !x.sub && x.track !== false); return f ? { id: f.id, name: f.name, short: f.name.split('(')[0].trim() } : null; });
   const kPay = `${fac?.short ?? '시험'} 운영관리`, kNo = '시험1동 행정복지센터 이전', kAsk = '시험마을 다목적 대관홀 조성';
   const C = '순번,상호,사업자번호,지출액,공급가액,부가세,지출결의일자,회계구분,세부사업,통계목,부서명,적요,증빙구분\n' + [[kPay, '체육진흥과', '시설 보수'], [kNo, '행정지원과', '청사 공사'], [kAsk, '문화관광과', '조성공사']].map((r, i) => `${i + 1},시험업체${i},12345678${i}0,11000000,10000000,1000000,2024-0${i + 4}-15,일반회계,${r[0]},401-01 시설비,${r[1]},${r[2]},전자세금계산서`).join('\n');
   await pg.setInputFiles('#rf-all-file', [{ name: 'ehojo_g38.csv', mimeType: 'text/csv', buffer: Buffer.from(C) }]); await pg.waitForTimeout(4000);
-  const openAll = () => pg.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await openAll();   /* 전용 사이트는 ③ 표가 「검토·고치기」 펼침 안에 있어 열어야 누를 수 있다 */
-  const row = async (k) => pg.evaluate(k => { const tr = [...document.querySelectorAll('#rv-biz tr[data-bk]')].find(t => t.dataset.bk === k); if (!tr) return null; return { chip: tr.querySelector('.vbadge')?.textContent ?? '', on: tr.querySelector('[data-yn][aria-pressed="true"]')?.dataset.yn ?? '', sel: tr.querySelector('[data-bz-fid]')?.value ?? '' }; }, k);
-  const askN = await pg.locator('[data-bf="hint"]').textContent().catch(() => ''); await pg.click('[data-bf="all"]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400); await openAll();
+  const openAll = () => pg.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await openAll();   /* 전용 사이트는 ③ 표가 「검토·고치기」 펼침 안에 있어 열어야 보인다 */
+  const row = async (k) => pg.evaluate(k => { const tr = [...document.querySelectorAll('#rv-biz tr[data-bk]')].find(t => t.dataset.bk === k); if (!tr) return null; const td = tr.querySelectorAll('td'); return { chip: tr.querySelector('.vbadge')?.textContent ?? '', fac: td[3]?.firstChild?.textContent?.trim() ?? '', sel: tr.querySelector('[data-bz-fid]')?.value ?? '', claim: td[5]?.textContent ?? '' }; }, k);
+  const nPayRows = await pg.$$eval('#rv-biz tr[data-bk]', trs => trs.length);   /* 기본 거르기 = 돈 받는 시설만 */
+  const noAsk = await pg.evaluate(() => !document.querySelector('[data-yn],[data-yn-k],#rv-biz-xlsx,#rv-bb-pay,#rv-bb-nopay,#rv-bb-rest') && !/답할 것|받습니까|확인표/.test(document.querySelector('#rv-biz-box')?.textContent ?? ''));
+  await pg.evaluate(() => document.querySelector('[data-bf="all"]')?.click()); await pg.waitForTimeout(500); await openAll();
   const rPay = await row(kPay), rNo = await row(kNo), rAsk = await row(kAsk);
-  await pg.click(`[data-yn-k="${kAsk}"][data-yn="nopay"]`, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(700); await openAll();
   const biz1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}').biz || {});
-  ok('G38 세부사업 표 — 정해진 시설은 확인 없이 확정 · 돈 안 받는 이름은 면세·행정 · 답할 것만 물음(받음·안 받음·모름)', !!rPay && (fac ? /확인 없이/.test(rPay.chip) && rPay.on === 'pay' && rPay.sel === fac.id : rPay.chip === '' && rPay.on === '') && !!rNo && /면세·행정/.test(rNo.chip) && rNo.on === 'nopay' && !!rAsk && /답할 것/.test(rAsk.chip) && rAsk.on === '' && /답할 사업 1/.test(askN) && biz1[kAsk]?.fid === 'exempt', JSON.stringify({ fac: fac?.name, rPay, rNo, rAsk, askN, b: biz1[kAsk] }));
-  await pg.click('[data-bf="all"]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(400); await openAll();
-  const [dx] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }).catch(() => null), pg.click('#rv-biz-xlsx', { timeout: 8000 }).catch(() => {})]);
-  const px = dx ? await dx.path().catch(() => null) : null; const xb = px ? fs.readFileSync(px) : null;
-  ok('G38b 부서별 확인표 엑셀 — 부서 시트·답 칸', !!xb && /확인표/.test(dx.suggestedFilename()) && xb.includes(Buffer.from('받습니까')) && xb.includes(Buffer.from('작성 방법')), dx ? dx.suggestedFilename() : 'download 없음');
-  const csv = '세부사업,건,세액(원),지출 예,앱이 붙인 시설,앱 판단,답: 이 시설에서 사용료·입장료·주차요금·임대료를 받습니까? (받음 / 안 받음 / 모름),받으면 — 어느 시설(이름),비고(부서 메모)\n' + `${kAsk},1,1000000,,,확인 필요,받음,${fac?.name ?? ''},\n${kNo},1,1000000,,,,안 받음,,\n`;
-  await pg.setInputFiles('#rf-all-file', [{ name: '세부사업_확인표_시험.csv', mimeType: 'text/csv', buffer: Buffer.from('﻿' + csv) }]); await pg.waitForTimeout(3000);
-  const biz2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}').biz || {}); const li38 = await pg.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')).filter(t => /확인표/.test(t)).join(' | '));
-  ok('G38c 부서별 확인표 올리기 — 받음(시설 이름) → 그 시설 · 안 받음 → 면세·행정', (fac ? biz2[kAsk]?.fid === fac.id : /못 찾은 받음 1건/.test(li38)) && biz2[kNo]?.fid === 'exempt' && /부서별 확인표/.test(li38), JSON.stringify({ a: biz2[kAsk], n: biz2[kNo], li38 }));
+  ok('G38 세부사업 표 — 돈 받는 시설(정해진 것)만 청구 · 돈 안 받는 시설·모르는 사업은 면세·행정 · 묻는 줄·확인표 없음', nPayRows === (fac ? 1 : 0) && noAsk && !!rPay && (fac ? /확인 없이 넣음/.test(rPay.chip) && rPay.sel === fac.id && rPay.claim !== '0' : /면세·행정/.test(rPay.chip)) && !!rNo && /면세·행정/.test(rNo.chip) && rNo.claim === '0' && !!rAsk && /면세·행정/.test(rAsk.chip) && rAsk.fac === '면세·행정' && rAsk.claim === '0' && !biz1[kAsk] && !biz1[kNo], JSON.stringify({ fac: fac?.name, nPayRows, noAsk, rPay, rNo, rAsk, b: biz1 }));
+  const todo = await pg.evaluate(() => document.querySelector('#rf-mytodo')?.textContent?.replace(/\s+/g, ' ') ?? '');
+  ok('G38b 담당자가 할 일 — 확인·정하기 항목 없음(받기 → 홈택스 신청 → 세입 처리)', !/시설 정하기|확인 질문|세무서에 내기 전 확인|받는 쪽 번호 확인|증빙 확인|정산 확인|부서별 확인표/.test(todo) && (!todo || /홈택스/.test(todo)), todo.slice(0, 400));
+  await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
+/* G39 사용료 수입 실적표 올리기 → 과세기간별 과세·면세 공급가액(psplit) 자동 입력(2026-12-08 운영자 '체육시설 사용료 수입 실적은 반영했어?') — 과세기간별 비율 시설(period_split)이 없는 지자체는 건너뜀 */
+{ await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500);
+  const pf = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); const f = (o?.facilities ?? []).find(x => x.pmode && x.track !== false); if (!f) return null; const tok = s => (s ?? '').replace(/\(.*?\)/g, ' ').split(/[·,\s/]+/).filter(t => t.length >= 2 && !/^(사용료|임대료|대관료|입장료|이용료|과세|면세|등)$/.test(t))[0] ?? ''; return { id: f.id, name: f.name, base: f.name.split('(')[0].trim(), tx: tok(f.plabel?.tax), ex: tok(f.plabel?.ex) }; });
+  if (pf) { const y0 = new Date().getFullYear() - 2;
+    const C = '체육시설별 사용료 수입 실적\n,' + [y0, y0 + 1].map(y => `${y}년`).join(',') + ',비고\n' + `${pf.base}(${pf.tx})_과세,11000000,22000000,\n${pf.base}(${pf.ex})_면세,30000000,30000000,\n시험다른시설(수영장)_과세,5000000,5000000,\n`;
+    await pg.setInputFiles('#rf-all-file', [{ name: '체육시설_사용료_수입_실적.csv', mimeType: 'text/csv', buffer: Buffer.from('﻿' + C) }]); await pg.waitForTimeout(3500);
+    const ps = await pg.evaluate(id => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); return (o?.facilities ?? []).find(x => x.id === id)?.psplit ?? null; }, pf.id);
+    const li = await pg.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')).filter(t => /실적표/.test(t)).join(' | '));
+    const k1 = `${y0}-1`, k2 = `${y0 + 1}-2`, v1 = ps?.[k1], v2 = ps?.[k2];
+    ok('G39 사용료 수입 실적표 → 과세기간별 공급가액(연간 ÷ 2, 과세 줄은 ÷ 1.1, 이름표로 과세·면세 자리)', !!v1 && v1.tax === Math.round(11000000 / 1.1 / 2) && v1.ex === 15000000 && !!v2 && v2.tax === Math.round(22000000 / 1.1 / 2) && v2.ex === 15000000 && /과세기간별 과세·면세 공급가액으로 넣음/.test(li) && /쓰지 않은 줄 1개/.test(li), JSON.stringify({ pf, ps, li }).slice(0, 500)); }
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();

@@ -501,10 +501,11 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
     const li = await p6.$$eval('#rf-all-list li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ')));
     const rows0 = await p6.$$eval('#rv-biz tbody tr[data-bk]', trs => trs.map(t => [t.dataset.bk, t.querySelector('[data-bz-fid]').value]));
     const zero = await p6.locator('#rv-biz-box').textContent();
-    const go = await p6.locator('#rf-biz-go').count(); await p6.click('#rf-biz-go a'); await p6.waitForTimeout(300);
-    await p6.click('[data-bf="all"]'); await p6.waitForTimeout(300); await p6.click('#rv-bb-rest'); await p6.waitForTimeout(600);
+    await p6.evaluate(() => { const d = document.getElementById('rf-files'); if (d) d.open = true; }); await p6.waitForTimeout(300);   /* 2026-12-08: '세부사업 정하기' 할 일(#rf-biz-go)은 없앴다(담당자가 확인할 일 없음) — 표는 「파일별로 보기」 안 */
+    await p6.click('[data-bf="all"]'); await p6.waitForTimeout(400);   /* 2026-12-08: 남은 사업은 묻지 않고 처음부터 면세·행정(저장 없이) — 단추 없음 */
     const st9 = await p6.evaluate(() => JSON.parse(localStorage.getItem('vat-review-v1') || '{}').biz || {});
-    ok('U9 e호조 세부사업 표(시설 이름 일치 → 시험체육센터)·부가세 0 안내·남은 사업 면세·행정·DRM 안내', rows0.length === 1 && rows0[0][0] === '시험체육센터 운영관리' && rows0[0][1] === 'f1' && /부가세가 0원으로 적힌 전자세금계산서 지출 1건/.test(zero) && st9['동행정 지원']?.fid === 'exempt' && st9['구정 홍보']?.fid === 'exempt' && !st9['시험체육센터 운영관리'] && li.some(t => /문서보안\(DRM\)/.test(t)) && li.some(t => /ehojo_expense\.csv/.test(t)), JSON.stringify({ rows0, st9, li }).slice(0, 600));
+    const chips9 = await p6.$$eval('#rv-biz tbody tr[data-bk]', trs => Object.fromEntries(trs.map(t => [t.dataset.bk, t.querySelector('.vbadge')?.textContent ?? ''])));
+    ok('U9 e호조 세부사업 표(시설 이름 일치 → 시험체육센터)·부가세 0 안내·남은 사업 면세·행정·DRM 안내', rows0.length === 1 && rows0[0][0] === '시험체육센터 운영관리' && rows0[0][1] === 'f1' && /부가세가 0원으로 적힌 전자세금계산서 지출 1건/.test(zero) && /면세·행정/.test(chips9['동행정 지원'] ?? '') && /면세·행정/.test(chips9['구정 홍보'] ?? '') && /확인 없이 넣음/.test(chips9['시험체육센터 운영관리'] ?? '') && !st9['동행정 지원'] && !st9['시험체육센터 운영관리'] && li.some(t => /문서보안\(DRM\)/.test(t)) && li.some(t => /ehojo_expense\.csv/.test(t)), JSON.stringify({ rows0, st9, chips9, li }).slice(0, 700));
     /* U10 문서보안 잠금 엑셀은 엑셀에서 복사해 화면에 Ctrl+V — 파일을 놓은 것과 같이 읽음 */
     await p6.evaluate(() => { localStorage.removeItem('vat-review-v1'); }); await p6.reload(); await p6.waitForSelector('#rf-all-file', { state: 'attached' });
     const tsv = fs.readFileSync(fx('ehojo_expense.csv'), 'utf-8').split('\n').map(l => l.split(',').join('\t')).join('\n');
@@ -533,11 +534,11 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
   const amt = Number(T(await p3.locator('#rf-amt').textContent()).replace(/[^\d]/g, '')); const tot = Number(T(await p3.locator('#rv-total').textContent()).replace(/[^\d]/g, ''));
   ok('S6 금액 띠 = 지금 계산된 금액(있어야 할 공제 2,600,000 − 신고 1,000,000 = 1,600,000) · 첫 금액까지 행동 ≤ 5', amt === tot && amt === 1600000 && acts <= 5, `띠 ${amt} 결과 ${tot} 행동 ${acts}`);
   const todo = await p3.$$eval('#rf-todo li', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ').trim()));
-  ok('S7 할 일 목록 — 금액 큰 순, 기한 D-day, 못 정한 공급자 1곳', todo.length >= 2 && todo.some(t => /D-\d+/.test(t)) && todo.some(t => /시설을 못 정한 공급자 1곳/.test(t)), todo.join(' / ').slice(0, 300));
+  ok('S7 할 일 목록 — 금액 큰 순, 기한 D-day(「시설을 못 정한 공급자」 항목은 2026-12-08 운영자 \'확인해야 할 일 없애\'로 없앰)', todo.length >= 1 && todo.some(t => /D-\d+/.test(t)) && !todo.some(t => /못 정한 공급자/.test(t)), todo.join(' / ').slice(0, 300));
   /* 2026-11-05 운영자 '어떤 항목을 어떻게 해야 되는지 이유는 나와야 공무원이 납득' — 할 일·계약 줄마다 왜·할 일·근거 조문 */
   const whyTodo = await p3.$$eval('#rf-todo .rf-todo > li', ls => ls.map(l => [!!l.querySelector('.rf-why'), /왜/.test(l.textContent), l.querySelectorAll('.rf-why a[href*="law.go.kr"]').length]));
   const whyCtr = await p3.$$eval('#rf-why .rf-why-list > li', ls => ls.map(l => [/왜/.test(l.textContent), /할 일/.test(l.textContent), /공급자/.test(l.textContent), l.querySelectorAll('.rf-why a[href*="law.go.kr"]').length]));
-  ok('S10 할 일 줄마다 왜·근거 조문, 계약 줄마다 왜·할 일(공급자 번호로 찾기)·근거', whyTodo.length >= 2 && whyTodo.every(([b, w, n]) => b && w && n >= 1) && whyCtr.length >= 1 && whyCtr.every(([w, h, c, n]) => w && h && c && n >= 1), JSON.stringify({ whyTodo, whyCtr }).slice(0, 300));
+  ok('S10 할 일 줄마다 왜·근거 조문, 계약 줄마다 왜·할 일(공급자 번호로 찾기)·근거', whyTodo.length >= 1 && whyTodo.every(([b, w, n]) => b && w && n >= 1) && whyCtr.length >= 1 && whyCtr.every(([w, h, c, n]) => w && h && c && n >= 1), JSON.stringify({ whyTodo, whyCtr }).slice(0, 300));
   /* 2026-11-05 운영자 '과거 신고할 때 무엇이 잘못되었는지·어떻게 고치면·고친 내용과 효과' — 과세기간별 진단 카드 */
   const dg = await p3.$$eval('#rf-diag details.rf-dg', ds => ds.map(d => ({ id: d.id, open: d.open, sum: d.querySelector('summary').textContent.replace(/\s+/g, ' '), cells: [...d.querySelectorAll('table tbody tr')].map(tr => [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim())), items: [...d.querySelectorAll('.rf-dg-list > li')].map(li => [li.querySelector('.rf-dg-t').textContent.replace(/\s+/g, ' '), /무엇이/.test(li.textContent), /고치기/.test(li.textContent), li.querySelectorAll('a[href*="law.go.kr"]').length, li.querySelectorAll('.rf-cases li').length]) })));
   const d24 = dg.find(d => d.id === 'rf-dg-2024-2'); const r18 = d24?.cells.find(c => c[0] === '(18)');
@@ -696,7 +697,7 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
 { const { ehojoTsv } = await import('./fixtures/hometax/ux3_ehojo.mjs'); const FX3 = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ux3');
   const c3 = await browser.newContext({ viewport: { width: 1920, height: 1080 }, acceptDownloads: true }); const p3x = await c3.newPage(); p3x.on('pageerror', e => errs.push('R3: ' + e));
   await p3x.goto(base + '/vat/review/?gov=suseong'); await p3x.waitForSelector('#rf-all-file', { state: 'attached', timeout: 20000 }); await p3x.waitForTimeout(2000);
-  const r1 = await p3x.evaluate(() => ({ focusOpen: !!document.getElementById('rf-focus')?.open, strong: [...document.querySelectorAll('main .btn:not(.secondary):not(.link-btn)')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0).length, chars: document.querySelector('main').innerText.replace(/\s+/g, ' ').length - (document.getElementById('rf-news')?.innerText.replace(/\s+/g, ' ').length ?? 0) }));   /* '바뀐 것' 알림은 처음 한 번만 펼쳐지고 「확인했어요」 뒤 접힘 — 첫 화면 글자 수에서 뺌(2026-12-03) */
+  const r1 = await p3x.evaluate(() => ({ focusOpen: !!document.getElementById('rf-focus')?.open, strong: [...document.querySelectorAll('main .btn:not(.secondary):not(.link-btn)')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height > 0).length, chars: document.querySelector('main').innerText.replace(/\s+/g, ' ').length - (document.getElementById('rf-news')?.innerText.replace(/\s+/g, ' ').length ?? 0) - (document.getElementById('rf-need')?.innerText.replace(/\s+/g, ' ').length ?? 0) }));   /* '바뀐 것' 알림은 처음 한 번만 펼쳐지고 「확인했어요」 뒤 접힘 — 첫 화면 글자 수에서 뺌(2026-12-03). 담당자가 올릴 자료 목록(#rf-need, govs.yml upload — 운영자 2026-12-04 '수성구청에서 준 자료를 올리라고 해야지')도 자료 종류만큼 길어지는 안내라 뺌(2026-12-08) */
   ok('R3-1 첫 화면 — 먼저 볼 곳 접힘·강조 단추 1개·글자 1,300 이하(before 3,469)', !r1.focusOpen && r1.strong <= 1 && r1.chars <= 1300, JSON.stringify(r1));
   await p3x.setInputFiles('#rf-all-file', fs.readdirSync(FX3).sort().map(f => path.join(FX3, f))); await p3x.waitForTimeout(4000);
   const t3 = ehojoTsv(30000); await p3x.evaluate(t => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); }, t3);

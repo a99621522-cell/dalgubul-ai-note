@@ -110,8 +110,43 @@ function openPeriods(today = new Date()): string[] { const out: string[] = []; f
 function periodBox(f: OrgFacility): string {
   const L = f.plabel ?? { tax: '공연·행사 대관료 등', ex: '경기·운동 사용료 등' };
   const rows = openPeriods().map(k => { const v = f.psplit?.[k]; const r = v && v.tax + v.ex > 0 ? `${Math.round(v.tax / (v.tax + v.ex) * 1000) / 10}%` : '—';
-    return `<tr><th scope="row">${esc(k.replace('-', '년 제'))}기</th><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-tax="${k}" value="${v ? v.tax : ''}" aria-label="${esc(k)} 과세 공급가액(천원)"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-ex="${k}" value="${v ? v.ex : ''}" aria-label="${esc(k)} 면세 공급가액(천원)"></td><td>${r}</td></tr>`; }).join('');
-  return `<details class="vat-more rf-period" data-fid="${esc(f.id)}"><summary>과세기간별 공급가액 넣기 <span class="meta">세입 실적·대장, 천원</span></summary><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">과세 — ${esc(L.tax)}</th><th scope="col">면세 — ${esc(L.ex)}</th><th scope="col">과세 몫</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">비운 과세기간은 청구하지 않습니다. 돈을 받지 않은 사용(기관이 주최한 행사 등)은 넣지 않습니다.</p><button type="button" class="btn secondary" data-ps-go>이 값으로 다시 계산</button> <span class="note" data-ps-msg role="status"></span></details>`;
+    return `<tr><th scope="row">${esc(k.replace('-', '년 제'))}기</th><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-tax="${k}" value="${v ? v.tax : ''}" aria-label="${esc(k)} 과세 공급가액(원)"></td><td><input type="number" min="0" step="1" inputmode="numeric" data-ps-ex="${k}" value="${v ? v.ex : ''}" aria-label="${esc(k)} 면세 공급가액(원)"></td><td>${r}</td></tr>`; }).join('');
+  return `<details class="vat-more rf-period" data-fid="${esc(f.id)}"><summary>과세기간별 공급가액 넣기 <span class="meta">세입 실적·대장, 원 — 사용료 수입 실적표 엑셀을 「올리기」에 놓으면 저절로 채워짐</span></summary><div class="scroll-x"><table class="data-table" data-stack="off"><thead><tr><th scope="col">과세기간</th><th scope="col">과세 — ${esc(L.tax)}</th><th scope="col">면세 — ${esc(L.ex)}</th><th scope="col">과세 몫</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">비운 과세기간은 청구하지 않습니다. 돈을 받지 않은 사용(기관이 주최한 행사 등)은 넣지 않습니다.</p><button type="button" class="btn secondary" data-ps-go>이 값으로 다시 계산</button> <span class="note" data-ps-msg role="status"></span></details>`;
+}
+
+/** 사용료 수입 실적표 → 과세기간별 공급가액(운영자 2026-12-08 '체육시설 사용료 수입 실적은 반영했어?').
+ *  기관(체육진흥과 등)이 주는 표: 첫 칸 '시설(세부)_과세|면세', 머리 줄에 '2021년 … 2026년', 칸은 연간 수입. 과세기간별 비율(pmode) 시설만 받는다 —
+ *  세부 이름을 예시 설정 이름표(plabel.tax/ex)의 낱말과 맞춰 과세·면세 자리를 정하고(기관이 과세로 신고해 온 줄이라도 법령 판단이 면세인 세부는 면세 자리),
+ *  없으면 표의 _과세/_면세 표시. 연간 값을 반으로 나눠 그해 두 과세기간에 넣고, 부가세를 붙여 신고한 줄(_과세)은 1.1 로 나눠 공급가액으로(적게 잡는 쪽).
+ *  값은 기관 설정(브라우저 localStorage)에만 남는다 — 저장소·서버로 나가지 않는다. 새 판정 규칙 없음(periodShare 가 쓰는 비율만 채움). */
+export function importFeeSheet(org: Org | null, rows: string[][], today = new Date()): { hits: { name: string; years: number[]; n: number }[]; skipped: string[] } | null {
+  if (!org) return null;
+  const yr = (c: string) => c.match(/((?:19|20)\d{2})\s*년/);
+  const hi = rows.findIndex(r => r.filter(c => yr(c ?? '')).length >= 2); if (hi < 0) return null;
+  const years: [number, number][] = []; rows[hi].forEach((c, i) => { const m = yr(c ?? ''); if (m) years.push([i, Number(m[1])]); });
+  const norm = (x: string) => x.replace(/[\s()·_\-—,.]/g, '');
+  const GEN = /^(사용료|임대료|대관료|입장료|이용료|과세|면세|등|있는|경기장|관람석)$/;
+  const toks = (label: string) => label.replace(/\(.*?\)/g, ' ').split(/[·,\s/]+/).map(norm).filter(t => t.length >= 2 && !GEN.test(t));
+  const fit = (t: string, sub: string) => t.includes(sub) || sub.includes(t) || (sub.length >= 3 && t.endsWith(sub.slice(-3)));
+  const pm = org.facilities.filter(f => f.pmode && f.track !== false);
+  const acc = new Map<string, { f: OrgFacility; y: Record<number, { tax: number; ex: number }>; n: number }>(); const skipped: string[] = [];
+  for (const r of rows.slice(hi + 1)) { const name = (r[0] ?? '').trim(); if (!name || /^[※*]|^합\s*계/.test(name)) continue;
+    const m = name.match(/^(.*?)(?:\(([^)]*)\))?\s*(?:[_\s]+)?(과세|면세)?\s*$/); if (!m) continue;
+    const base = norm(m[1]), sub = norm(m[2] ?? ''); const tag = m[3];
+    const f = pm.find(x => [x.name, ...(x.alias ?? [])].some(a => { const n = norm(a.split('(')[0]); return n.length >= 2 && (base === n || base.includes(n) || n.includes(base)); }));
+    if (!f) { if (tag) skipped.push(name); continue; }
+    const side: 'tax' | 'ex' | null = f.plabel && sub && toks(f.plabel.ex).some(t => fit(t, sub)) ? 'ex' : f.plabel && sub && toks(f.plabel.tax).some(t => fit(t, sub)) ? 'tax' : tag === '과세' ? 'tax' : tag === '면세' ? 'ex' : null;
+    if (!side) { skipped.push(name); continue; }
+    const a = acc.get(f.id) ?? { f, y: {}, n: 0 }; acc.set(f.id, a); a.n++;
+    for (const [ci, y] of years) { const v = Number(String(r[ci] ?? '').replace(/[^\d.-]/g, '')); if (!(v > 0)) continue; const amt = tag === '과세' ? v / 1.1 : v; const o = a.y[y] ?? { tax: 0, ex: 0 }; o[side] += amt; a.y[y] = o; } }
+  const hits: { name: string; years: number[]; n: number }[] = [];
+  for (const a of acc.values()) { const ps = { ...(a.f.psplit ?? {}) }; const ys: number[] = [];
+    for (const y of Object.keys(a.y).map(Number).sort()) { const o = a.y[y]; if (!(o.tax + o.ex > 0)) continue; let put = false;
+      for (const h of [1, 2]) { const p = claimPeriod(`${y}-${h === 1 ? '03' : '09'}-01`, today); const end = new Date(y, h === 1 ? 6 : 12, 1); if (!p || p.days < 0 || end > today) continue; ps[p.key] = { tax: Math.round(o.tax / 2), ex: Math.round(o.ex / 2) }; put = true; }
+      if (put) ys.push(y); }
+    if (!ys.length) continue; a.f.psplit = ps; a.f.note = `${a.f.note ?? ''} [사용료 수입 실적표 ${ymd(today)}] ${ys[0]}~${ys[ys.length - 1]}년 연간 실적 ÷ 2 로 ${Object.keys(ps).length}개 과세기간 입력(과세 줄은 부가세를 뺀 공급가액)`.trim(); hits.push({ name: a.f.name, years: ys, n: a.n }); }
+  if (hits.length) setOrg(org);
+  return { hits, skipped };
 }
 
 /** 재계산(시행령 제83조) — 취득 과세기간 비율로 공제한 공사·설비를, 뒤 과세기간 비율이 5%p 이상 바뀐 기간마다 다시 셈. 청구 금액에 넣지 않고 보이기만 */

@@ -142,32 +142,32 @@ export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, o
       pg.drawRectangle({ x: x2, y: y - 10 * MM, width: 22 * MM, height: 10 * MM, borderColor: INK, borderWidth: 0.6 });
       ['처리기간', '2개월'].forEach((t, i) => text(pg, t, { x: x2 + (22 * MM - width(t, 8.5)) / 2, y: y - 4 * MM - i * 4 * MM, size: 8.5 })); y -= 12 * MM; }
     const R = 57.5;
-    const y1 = y; row([{ w: 9, segs: [{ t: '' }] }, th('① 성 명', 30), { w: R, segs: c.rep ? v(headTitle(orgName) ? `${headTitle(orgName)} ${c.rep}` : c.rep) : headTitle(orgName) ? [...v(headTitle(orgName)), { t: '  (성명)', size: 7.5, hint: true }] : hint('기관장 성명') }, th('② 주민등록번호', 32), { w: R, segs: hint('(기관은 적지 않음)') }], 9 * MM, 1.4);
-    row([{ w: 9, segs: [{ t: '' }] }, th('④ 주소(거소) 또는 영업소', 30), { w: R, segs: c.addr ? [{ t: c.addr, size: 8.5, bold: true }] : hint('기관 소재지') }, th('③ 사업자등록번호', 32), { w: R, segs: reg ? v(reg) : hint('신고서의 사업자등록번호') }], 9 * MM);
-    row([{ w: 9, segs: [{ t: '' }] }, th('⑥ 상 호', 30), { w: R, segs: v(orgName) }, th('⑤ 전화번호', 32), { w: R, segs: c.tel ? v(c.tel) : hint('담당 부서 전화') }], 9 * MM);
+    const y1 = y; row([{ w: 9, segs: [{ t: '' }] }, th('① 성 명', 30), { w: R, segs: c.rep ? v(headTitle(orgName) ? `${headTitle(orgName)} ${c.rep}` : c.rep) : headTitle(orgName) ? [...v(headTitle(orgName)), { t: '  (성명)', size: 7.5, hint: true }] : hint('기관장 성명') }, th('② 주민등록번호', 32), { w: R, segs: hint('(기관은 적지 않음)') }], 8.5 * MM, 1.4);
+    row([{ w: 9, segs: [{ t: '' }] }, th('④ 주소(거소) 또는 영업소', 30), { w: R, segs: c.addr ? [{ t: c.addr, size: 8.5, bold: true }] : hint('기관 소재지') }, th('③ 사업자등록번호', 32), { w: R, segs: reg ? v(reg) : hint('신고서의 사업자등록번호') }], 8.5 * MM);
+    row([{ w: 9, segs: [{ t: '' }] }, th('⑥ 상 호', 30), { w: R, segs: v(orgName) }, th('⑤ 전화번호', 32), { w: R, segs: c.tel ? v(c.tel) : hint('담당 부서 전화') }], 8.5 * MM);
     { const hh = y1 - y; pg.drawRectangle({ x: X0, y, width: 9 * MM, height: hh, color: K.rgb(1, 1, 1), borderColor: INK, borderWidth: 0.6 });
       const ch = [...'청구인']; let yy = y + hh / 2 + ch.length * 6 - 9; ch.forEach(t => { text(pg, t, { x: X0 + (9 * MM - width(t, 9.5)) / 2, y: yy, size: 9.5 }); yy -= 12; }); }
     y -= 2 * MM;
     row([{ ...th('신 고 내 용', 186, 'c') }], 7 * MM, 1.4);
-    row([th('⑦ 법정신고일', 32), { w: 61, segs: v(dueDate(yr, hf, c.kind)) }, th('⑧ 최초신고일', 32), { w: 61, segs: c.filedOn ? v(koDate(c.filedOn)) : hint('홈택스 신고내역의 접수일') }]);
+    row([th('⑦ 법정신고일', 32), { w: 61, segs: v(dueDate(yr, hf, c.kind)) }, th('⑧ 최초신고일', 32), { w: 61, segs: c.filedOn ? v(koDate(c.filedOn)) : hint('홈택스 신고내역의 접수일') }], 7.5 * MM);
     row([th('⑨ 결정(경정) 청구이유', 32), { w: 154, segs: [{ t: corrReason(c), size: 8.5 }, { t: office ? `과세기간: ${P}` : `과세기간: ${P} · 신고서 파일 ${c.file}`, size: 7.5, hint: true }] }], 14 * MM);
     y -= 2 * MM;
     row([th('구 분', 46, 'c'), th('최 초 신 고', 70, 'c'), th('결 정(경 정) 청 구', 70, 'c')], 7 * MM, 1.4);
-    const num = (n: string, label: string, a: string, b: string, hn = '') => row([th(`${n} ${label}`, 46), { w: 70, segs: a ? v(a) : [{ t: '' }], align: 'r' }, { w: 70, segs: [...(b ? v(b) : []), ...(hn ? hint(hn) : [])].length ? [...(b ? v(b) : []), ...(hn ? hint(hn) : [])] : [{ t: '' }], align: 'r' }], 9 * MM);
+    const num = (n: string, label: string, a: string, b: string, hn = '') => row([th(`${n} ${label}`, 46), { w: 70, segs: a ? v(a) : [{ t: '' }], align: 'r' }, { w: 70, segs: [...(b ? v(b) : []), ...(hn ? hint(hn) : [])].length ? [...(b ? v(b) : []), ...(hn ? hint(hn) : [])] : [{ t: '' }], align: 'r' }], 8 * MM);
     num('⑩', '세 목', '부가가치세', '부가가치세');
     num('⑪', '과세표준금액', won(c.tb), won(c.tb), c.tb == null ? '신고서 (9) 합계 금액' : '');
     num('⑫', '산출세액', won(c.payBefore), won(c.payAfter), '납부(환급)세액 = 매출세액 − 공제 매입세액');
     num('⑬', '가산세액', won(c.pen), won(c.pen), c.pen == null ? '신고서 가산세액 계(당초와 같음)' : '당초와 같음');
     num('⑭', '공제 및 감면세액', won(credit), won(credit), credit == null ? '신고서 경감·공제세액 등(당초와 같음)' : '⑫ + ⑬ − ⑮ (당초와 같음)');
     num('⑮', '납부할 세액', won(c.due), c.due == null ? '' : won(c.due - c.delta), c.due == null ? `신고서 차감·가감하여 납부할 세액 − ${fmt(c.delta)}` : '');
-    row([th('⑯ 국세환급금 계좌신고', 46), { w: 140, segs: [{ t: '거래은행             은행           지점    계좌번호 ' }, { t: '(비워 두면 국세환급금 통지서로 — 계좌는 홈택스 화면에서)', size: 7, hint: true }] }], 9 * MM);
-    row([th('⑰ 환급받을 세액', 46), { w: 140, segs: [{ t: `${fmt(c.delta)} 원`, size: 12, bold: true }], align: 'r' }], 10 * MM, 1.4);
+    row([th('⑯ 국세환급금 계좌신고', 46), { w: 140, segs: [{ t: '거래은행             은행           지점    계좌번호 ' }, { t: '(비워 두면 국세환급금 통지서로 — 계좌는 홈택스 화면에서)', size: 7, hint: true }] }], 8 * MM);
+    row([th('⑰ 환급받을 세액', 46), { w: 140, segs: [{ t: `${fmt(c.delta)} 원`, size: 12, bold: true }], align: 'r' }], 9 * MM, 1.4);
     y -= 2 * MM;
-    row([{ w: 186, segs: [{ t: '「국세기본법」 제45조의2, 같은 법 시행령 제25조의3, 「소득세법」 제118조의15 및 같은 법 시행령 제178조의11에 따라 위와 같이 청구합니다.' }] }], 12 * MM);
-    { const top = y; row([{ w: 186, segs: [{ t: todayKo() }, { t: ' ' }, { t: `청구인  ${signer(orgName, c.rep)}            (서명 또는 인)` }], align: 'r' }], 20 * MM); void top; }
+    row([{ w: 186, segs: [{ t: '「국세기본법」 제45조의2, 같은 법 시행령 제25조의3, 「소득세법」 제118조의15 및 같은 법 시행령 제178조의11에 따라 위와 같이 청구합니다.' }] }], 10 * MM);
+    { const top = y; row([{ w: 186, segs: [{ t: todayKo() }, { t: ' ' }, { t: `청구인  ${signer(orgName, c.rep)}            (서명 또는 인)` }], align: 'r' }], 16 * MM); void top; }
     row([{ w: 186, segs: c.office ? [{ t: `${c.office} 세무서장 귀하`, size: 12 }] : [{ t: '관할', size: 8, hint: true }, { t: '세무서장 귀하', size: 12 }] }], 12 * MM);
     y -= 2 * MM;
-    row([th('첨부서류', 30), { w: 130, segs: [{ t: att ? att.form : `결정(경정)청구 사유 증명자료 — 최초 신고서 사본, 고친 신고서·명세서(붙임 엑셀 또는 사유서 2항), 공제받지 못할 매입세액 명세서(고친 값)${c.parts.length ? ', 공통매입세액 안분·정산 계산 근거' : ''}`, size: 8.5 }] }, { w: 26, segs: [{ t: '수수료' }, { t: '없음' }], align: 'c' }], 14 * MM);
+    row([th('첨부서류', 30), { w: 130, segs: [{ t: att ? att.form : `결정(경정)청구 사유 증명자료 — 최초 신고서 사본, 고친 신고서·명세서(붙임 엑셀 또는 사유서 2항), 공제받지 못할 매입세액 명세서(고친 값)${c.parts.length ? ', 공통매입세액 안분·정산 계산 근거' : ''}`, size: 8 }] }, { w: 26, segs: [{ t: '수수료' }, { t: '없음' }], align: 'c' }], 12 * MM);
     if (!office) text(pg, `${location.host} · 판정은 참고이며 기관의 판단이 아닙니다`, { x: X0, y: 7 * MM, size: 7, color: MUTED });
   }
   if (!office) {
@@ -197,7 +197,8 @@ export function reasonLaws(c: CorrDoc): string[] {
     const full = `${pre} ${m[2].replace(/\s+/g, ' ')}`; if (!/^국세기본법 제45조의2/.test(full) && !out.includes(full)) out.push(full); }
   if (c.parts.some(p => p.sec === '안분') && !out.some(x => /시행령 제81조/.test(x))) out.push('부가가치세법 시행령 제81조(공통매입세액의 안분 계산)');
   if (c.parts.some(p => /정산/.test(p.sec)) && !out.some(x => /시행령 제82조/.test(x))) out.push('부가가치세법 시행령 제82조(공통매입세액의 정산)');
-  return out;
+  /* 같은 조문의 항·호가 따로 있으면 조 단위 줄은 빼기(제38조 제1항 제1호 와 제38조 가 둘 다 적히던 것, 2026-12-08) */
+  return out.filter(x => !out.some(y => y !== x && y.startsWith(x + ' ')));
 }
 const claimDue = (y: number, h: number) => h === 1 ? `${y + 5}-07-25` : `${y + 6}-01-25`;
 export function attachList(c: CorrDoc): string[] {

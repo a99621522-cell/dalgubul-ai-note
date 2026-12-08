@@ -201,7 +201,12 @@ const ART_USE: Record<string, string> = {
   'decree|제80조': '토지 관련 매입세액 — 토지 조성 공사 등은 공제하지 않음',
   'decree|제81조': '공통매입세액 안분 계산 — 공급가액 비율, 공급가액이 없으면 매입가액·예정공급가액·예정사용면적 비율',
   'decree|제82조': '공통매입세액 정산 — 예정사용면적 등으로 나눈 것을 확정된 비율로 다시 계산',
+  'act|제26조': '국가·지방자치단체가 공급하는 재화·용역의 면세(제1항 제19호) — 그 범위를 시행령 제46조가 정함',
+  'act|제46조': '신용카드매출전표등 수령명세서를 낸 매입세액의 공제(제3항) — 지방자치단체구매카드 매입분을 (15)에 더하는 근거',
+  'act|제49조': '확정신고 — 예정신고 때 빠진 매입세액은 확정신고에 넣음(제1항 단서, 예정신고분 경정청구 기한 다툼 때 대안)',
 };
+/** 이 경정에 쓰는 까닭(ART_USE)이 있는 조문만 06 근거 법령 시트·07 조문 파일·05 목록에 넣는다 — 시설 유형 분류용 조문(시행규칙 제35조 국군 관계자, 영 제41조 주택 임대, 영 제3조 용역의 범위, 영 제65조 임대 공급가액)이 까닭 없이 섞여 세무서가 되물을 수 있던 것(2026-12-08 실자료 재검토) */
+const artUsed = (b: Basis) => `${b.law}|${b.art}` in ART_USE;
 const MAXC = 32000;
 const cut = (t: string) => t.length > MAXC ? `${t.slice(0, MAXC)}\n…(엑셀 칸 글자 수 한도로 줄임 — 같은 분기 07 근거자료 압축파일에 전문)` : t;
 const rulKind = (no: string) => /조심|심사|심판/.test(no) ? '조세심판·심사례' : /대법원|고등법원|지방법원|\d{2,4}\s*(두|누|구합|구단|다)\s*\d/.test(no) ? '판례' : '국세청·기획재정부 회신';
@@ -285,7 +290,11 @@ function qAttach(it: QItem, has: { nd: boolean; list: boolean; added: boolean; x
     ...(/시설/.test(corrReason(it.c)) ? ['그 시설의 과세 근거(조례 요금표·사용료 세입 내역·과세 매출 신고 내역)'] : []), '그 시설 공사·용역의 계약서·준공(기성)검사조서(세무서가 시설 귀속을 물을 때)',
     /* 이 분기에 합계표 보완 줄(원도급사 세금계산서 가운데 올린 지출에 없는 몫 — 하도급 직불)이 있으면 그 까닭을 댈 서류(운영자 2026-12-07 '증빙은 어떻게 해?' → '그렇게 해') */
     ...((it.q?.rows ?? []).some(r => r.claim > 0 && /^매입처별 세금계산서합계표/.test(r.desc ?? '')) ? ['하도급 직불 서류 — 원도급 계약서, 하도급대금 직접지급 합의서·통보서, 기성·준공검사조서, 하수급인 지급 내역의 합이 원도급 기성과 맞는 대조표(원도급사 세금계산서 금액이 그 업체에 지급한 돈보다 큰 까닭을 물을 때 — 계약 부서 보관)'] : [])];
-  return { list, later, form: `결정(경정)청구 사유 증명자료 — ${list.map(x => x.replace(/\(이 파일 (\d\d[a-z]?)[^)]*\)/, '($1)') /* 04b 도 그대로(2026-12-07 재검토 — 수령명세서가 (04)로 적히던 것) */.replace(/ — 공종별 집계·분류표와 원본 엑셀 \d+개\(이 폴더 [^)]*\)/, '(공종 분류표·원본)')).join(', ')}` };
+  /* 서식의 첨부서류 칸은 한 줄 높이(14mm)라 목록 전체를 넣으면 쪽 아래로 넘쳐 글이 잘린다(2026-12-08 실자료 재검토 — 2022년 제2기 확정 1쪽) → 칸에는 짧은 이름만, 자세한 목록은 05 사유서 4. 붙임 */
+  const shortN = (x: string) => x.replace(/^당초 신고서 사본.*$/, '당초 신고서 사본').replace(/^경정 전·후 과세표준 및 세액.*\(이 파일 (\d\d[a-z]?)\)$/, '경정 전·후 과세표준·세액($1)').replace(/^공제받지 못할 매입세액 명세서 경정 후.*\(이 파일 (\d\d[a-z]?)\)$/, '불공제 명세서 경정 후($1)')
+    .replace(/^매입처별 세금계산서합계표.*\(이 파일 (\d\d[a-z]?)[^)]*\)$/, '매입처별 세금계산서합계표($1)').replace(/^고친 매입세액의 근거 세금계산서 목록\(이 파일 (\d\d[a-z]?)\)$/, '세금계산서 목록($1)').replace(/^신용카드매출전표등 수령명세서.*\(이 파일 (\d\d[a-z]?)[^)]*\)$/, '신용카드매출전표등 수령명세서($1)')
+    .replace(/^경정청구 사유서\(이 파일 (\d\d[a-z]?)\)$/, '경정청구 사유서($1)').replace(/^준공\(공사\)내역서 — .*$/, '준공(공사)내역서(공종 분류표·원본)');
+  return { list, later, form: `결정(경정)청구 사유 증명자료 — ${list.map(shortN).join(', ')} (자세한 목록은 사유서 4. 붙임)` };
 }
 
 /* ── 00 제출 안내 ── */
@@ -354,7 +363,7 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
   const [y, h] = it.c.k.split('-').map(Number); const cd = claimDue(y, h);
   const arts: Basis[] = [{ law: 'basic', art: '제45조의2' }, { law: 'act', art: '제38조' }, { law: 'act', art: '제39조' }, { law: 'decree', art: '제46조' }];
   const rul: string[] = []; const evid = new Map<string, string>(); const bin_ = new Map<string, Uint8Array>(); let shared = false, works = false; const facs: FacRow[] = [];
-  const addArt = (b: Basis) => { const a = (b.art.match(/^제\d+조(의\d+)?/) ?? [b.art])[0]; if (!arts.some(x => x.law === b.law && x.art === a)) arts.push({ law: b.law, art: a }); };
+  const addArt = (b: Basis) => { const a = (b.art.match(/^제\d+조(의\d+)?/) ?? [b.art])[0]; if (artUsed({ law: b.law, art: a }) && !arts.some(x => x.law === b.law && x.art === a)) arts.push({ law: b.law, art: a }); };
   const L: string[] = [`${it.label} — 경정청구 근거 요약 (${org})`, '', `돌려받을 세액: ${fmt(amt)}원 · 경정청구 기한: ${koDate(cd)}`, '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 담당 부서가 확인합니다.'];
   for (const f of it.q?.facs ?? []) {
     const of = ev.org?.facilities.find(x => x.name === f.fac); const pf = pre?.facilities.find(x => x.name === f.fac); const parent = pre?.facilities.find(x => (x.split ?? []).some(s => s.to === f.fac));

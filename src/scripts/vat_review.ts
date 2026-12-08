@@ -100,7 +100,9 @@ function init(D: Data) {
     const totEq = (r: RvRow, b: RvRow) => Math.round(r.amt + r.tax) === Math.round(b.amt + b.tax);   /* 지출 줄 총액(세액 0이면 공급가액 칸이 총액) = 홈택스 줄 공급가액+세액 */
     const adopt = (r: RvRow, b: RvRow) => { if (r.d !== b.d && b.d) { if (!r.dpay) r.dpay = r.d; r.d = b.d; r.pkey = claimPeriod(b.d)?.key ?? r.pkey; } if (!r.apno && b.apno) r.apno = b.apno; if ((!r.tax || r.tsrc === 'est') && b.tax > 0 && totEq(r, b)) { r.amt = b.amt; r.tax = b.tax; r.tsrc = 'col'; } };   /* 1.1로 나눠 짐작한 세액(est)도 총액이 같으면 홈택스 줄의 정확한 값으로 */
     /* 승인번호가 둘 다 있는데 다르면 다른 세금계산서 — 세액이 같아도 짝짓지 않는다(2026-12-08 2022년 제1기 확정 재검토: 상·하반기 같은 금액의 안전점검 용역 — 6월 지출 줄이 12월 홈택스 줄을 물려받아 다음 과세기간으로 옮겨 가고 6월 세금계산서는 남던 것) */
-    const diffAp = (r: RvRow, b: RvRow) => !!r.apno && !!b.apno && r.apno.toLowerCase() !== b.apno.toLowerCase();
+    /* 다만 지출 줄이 적은 승인번호가 홈택스 목록에서 취소(수정세금계산서 음수 줄과 짝지어 둘 다 뺌)된 번호면, 그 지출은 다시 발급된 세금계산서로 치른 것 — 번호가 달라도 짝의 상대(2026-12-08 2025년 제2기 예정 재검토: 당초 발급 → 다음 날 취소·재발급, e호조는 당초 번호를 적어 재발급 줄이 홈택스 전용 줄로 남아 야영장 지출이 두 번 세어짐) */
+    const cancelledAp = new Set<string>();
+    const diffAp = (r: RvRow, b: RvRow) => !!r.apno && !!b.apno && r.apno.toLowerCase() !== b.apno.toLowerCase() && !cancelledAp.has(r.apno.toLowerCase());
     /* 부가세 칸이 빈 지출 줄(세액 0, 공급가액 칸에 총액)은 총액이 홈택스 줄의 공급가액+세액과 같으면 같은 세금계산서 — 세액을 홈택스 줄에서 받는다 */
     const tot0 = (r: RvRow, b: RvRow) => (t(r) === 0 || r.tsrc === 'est') && totEq(r, b);
     const same1 = (r: RvRow, b: RvRow) => t(r) === t(b) || tot0(r, b);
@@ -108,7 +110,7 @@ function init(D: Data) {
     const same1n = (r: RvRow, b: RvRow) => same1(r, b) || Math.abs(t(r) - t(b)) <= 1;
     /* 홈택스 목록의 수정세금계산서(세액 음수) 줄은 같은 공급자·같은 절대값 세액의 양수 줄(±60일 — 홈택스 줄 먼저, 없으면 지출 줄)과 짝지어 둘 다 뺀다 — 2026-12-07 수성구 6·12월 목록 501줄(당초 발급 → 같은 날 취소 → 다시 발급: 셋 다 남아 두 배로 세어지던 것) */
     for (const n of bare.filter(b => t(b) < 0)) { if (drop.has(n.id)) continue; const W2 = 60 * 864e5; const same = (r: RvRow) => r.id !== n.id && !drop.has(r.id) && r.src === 'inv' && supKey(r) === supKey(n) && t(r) === -t(n) && Math.abs(day(r.d) - day(n.d)) <= W2;
-      const c = bare.find(same) ?? full.find(same); if (c) { drop.add(c.id); drop.add(n.id); } }
+      const c = bare.find(same) ?? full.find(same); if (c) { drop.add(c.id); drop.add(n.id); if (c.apno) cancelledAp.add(c.apno.toLowerCase()); } }
     const sorted = [...bare].sort((x, y) => y.tax - x.tax);
     /* 1) 승인번호가 같은 줄 2) 세액(또는 총액)이 같고 45일 안의 줄 — 넓은 창(240일)보다 먼저 짝지어, 같은 금액의 다른 세금계산서가 먼 지출 줄을 먼저 가져가지 않게 */
     for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue; const a = b.apno ? byA.get(b.apno.toLowerCase()) : undefined; if (a && supKey(a) === supKey(b) && !used.has(a.id)) { used.add(a.id); adopt(a, b); drop.add(b.id); } }   /* 같은 공급자일 때만 — 번호가 같아도 공급자가 다르면 입력 오류 */
@@ -287,7 +289,9 @@ function init(D: Data) {
   const OFFICE_RE = /메모리카드|데스크탑|노트북|모니터|키보드|마우스|USB|외장하드|프린터|복합기|토너|복사용지|사무용품|문구/i;
   const assignOf = (r: RvRow): { a: SupSet | undefined; how: '직접' | '세부사업' | '공급자' | '자동' | '' } => { const x = assignOf0(r); if (x.how === '직접') return x; const a = splitOf(x.a, r); const fn = a && org ? org.facilities.find(f => f.id === a.fid)?.name ?? '' : ''; if (a && /건립|조성|신축|건설/.test(`${fn} ${r.biz ?? ''}`) && OFFICE_RE.test(r.desc)) return { a: BIZ_NOFAC, how: '자동' }; return { ...x, a }; };   /* 시설 이름(…건립공사)이나 세부사업 이름(…조성)에 건립·조성이 있으면 공사 중인 사업 */
   /* 합계표 보완 줄(syn 'sum')은 만들 때 정한 시설(같은 과세기간 그 업체 공사 지급 줄의 시설 — 공종을 나눈 본공사 등)을 그대로 — 적요가 합계표 설명문이라 split 정규식에 안 맞아 본 시설 비율로 떨어지던 것(2026-12-08 2022년 제1기 확정 재검토) */
-  const assignOf0 = (r: RvRow): { a: SupSet | undefined; how: '직접' | '세부사업' | '공급자' | '자동' | '' } => (r.manual || r.syn === 'sum') && r.fid ? { a: { fid: r.fid, use: r.use ?? 'this', what: r.what, cw: r.cw }, how: '직접' } : r.biz && st.biz?.[r.biz] ? { a: st.biz[r.biz], how: '세부사업' } : r.biz && bizGuess(r) ? { a: bizGuess(r), how: '자동' } : st.sup[supKey(r)] ? { a: st.sup[supKey(r)], how: '공급자' } : r.biz && org ? { a: BIZ_NOFAC, how: '자동' } : (() => { const a = auto(r); return { a, how: a ? '자동' : '' as const }; })();   /* 세부사업이 있는데 어느 시설에도 안 맞으면 면세·행정 — 담당자에게 묻지 않는다(운영자 2026-12-08 '돈 받는 사업 거의 없는 것 같은데'·'확인해야 할 일 없애') */
+  /* 세부사업 이름이 어느 시설에도 안 맞아도 적요(품목·사업명)가 시설 이름을 말하면 그 시설 — 세부사업 '산림휴양시설 관리'·'공공디자인 진흥'으로 산 '진밭골 야영장 …' 325건이 면세·행정으로 떨어져 과세 숙박시설(야영장)의 매입세액이 통째로 빠지고, 홈택스 줄만 야영장으로 붙어 한 건이 두 번 세어졌음(2026-12-08 2025년 제2기 예정 재검토). 담당자에게 묻지 않는 것은 그대로 — 적요에 이름이 없으면 면세·행정. 업체 이름으로는 붙이지 않음(auto 와 같은 이유) */
+  const descFac = (r: RvRow): SupSet | undefined => { if (!org || /민방위/.test(r.desc)) return undefined; const f = matchFacilityName(org, r.desc); return f ? { fid: f.id, use: 'this' } : undefined; };
+  const assignOf0 = (r: RvRow): { a: SupSet | undefined; how: '직접' | '세부사업' | '공급자' | '자동' | '' } => (r.manual || r.syn === 'sum') && r.fid ? { a: { fid: r.fid, use: r.use ?? 'this', what: r.what, cw: r.cw }, how: '직접' } : r.biz && st.biz?.[r.biz] ? { a: st.biz[r.biz], how: '세부사업' } : r.biz && bizGuess(r) ? { a: bizGuess(r), how: '자동' } : st.sup[supKey(r)] ? { a: st.sup[supKey(r)], how: '공급자' } : r.biz && org ? { a: descFac(r) ?? BIZ_NOFAC, how: '자동' } : (() => { const a = auto(r); return { a, how: a ? '자동' : '' as const }; })();   /* 세부사업이 있는데 어느 시설에도 안 맞으면 면세·행정 — 담당자에게 묻지 않는다(운영자 2026-12-08 '돈 받는 사업 거의 없는 것 같은데'·'확인해야 할 일 없애') */
   const BIZ_NOFAC: SupSet = { fid: 'exempt', use: 'this' };
   const cwOf = (r: RvRow, a: SupSet | undefined) => { const pick = a?.cw; return pick === 'no' ? undefined : isCw(pick) ? pick : guessCw(`${r.desc} ${r.biz}`); };
   const judgeRow = (r: RvRow): RowOut => {

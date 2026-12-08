@@ -45,7 +45,11 @@ function ctrSplit(org: Org, a: Asg, nm: string): Asg {
 export const ctrPeriod = (c: Ctr) => claimPeriod(c.date)?.key ?? '';
 /** 금차 계약금액 먼저 — 장기계속·계속비는 총계약금액이 차수 계약마다 되풀이되어 더하면 몇 배가 된다(2026-11-05 달성군) */
 export const ctrMoney = (c: Ctr) => c.amt || c.tot;
-export type CtrCtx = { gov: GovMeta; cg: CGov; rows: { ck: string; span: string; c: Ctr; p: string; a: Asg | undefined; how: CtrAsg['how']; via?: CtrAsg['via']; cw?: string; taxable: boolean; likely: boolean; est: number }[]; biz: Map<string, { a: Asg; nm: string; nms: string[]; n: number }> };
+export type CtrCtx = { gov: GovMeta; cg: CGov; rows: { ck: string; span: string; c: Ctr; p: string; a: Asg | undefined; how: CtrAsg['how']; via?: CtrAsg['via']; cw?: string; taxable: boolean; likely: boolean; est: number }[]; biz: Map<string, { a: Asg; nm: string; nms: string[]; n: number; spans: [string, string][] }> };
+/** 계약이 세금계산서를 낼 수 있는 날짜 구간 — 계약일 60일 전부터 끝나는 날(없으면 계약일 2년 뒤) 1년 뒤까지. 업체 번호로 시설에 붙일 때 그 구간 밖의 세금계산서는 다른 사업 것으로 본다
+ *  (2026-12-08 2022년 제1기 확정 재검토: 2025년 관급자재 계약 업체의 2022년 세금계산서 — 다른 건물 자재 — 가 품목 이름이 같다는 이유로 그 시설에 붙던 것) */
+export function ctrSpan(c: Ctr): [string, string] { const day = 86400000; const d0 = +new Date(c.date); const fin = c.fin; const d1 = fin && +new Date(fin) > d0 ? +new Date(fin) : d0 + 730 * day; const iso = (t: number) => new Date(t).toISOString().slice(0, 10); return [iso(d0 - 60 * day), iso(d1 + 365 * day)]; }
+export const inSpans = (d: string, spans: [string, string][]) => !d || spans.some(([a, b]) => d >= a && d <= b);
 /** 공사·용역의 세액 어림을 계약일 ~ 끝나는 날(fin) 사이 과세기간(1~6월·7~12월)에 날수대로 나눈다 — 기성·준공 세금계산서가 기간 내내 나오므로(2026-11-05 달성군 교육문화복지센터 건립공사 641일이 계약일 기간 하나로 몰려 경정청구 기한 밖으로 빠지던 것) */
 function spread(date: string, fin: string | undefined, est: number): { p: string; est: number }[] {
   const p0 = claimPeriod(date)?.key ?? ''; if (!fin || fin <= date) return [{ p: p0, est }];
@@ -67,9 +71,9 @@ export async function contractsCtx(D: Data, org: Org | null): Promise<CtrCtx | n
     const sh = !pm && f && typeof f.share === 'number' && a?.use === 'this' ? f.share : 1; const est = exemptCorp ? 0 : Math.floor(ctrMoney(c) * 10 / 110 * (taxable ? sh : 1)); const parts = spread(c.date, c.fin, est).map(x => pm ? { p: x.p, est: Math.floor(x.est * (periodShare(f!, x.p) ?? 0)) } : x); const span = parts.length > 1 ? `${parts[0].p}~${parts[parts.length - 1].p}` : '';
     return parts.map(x => ({ ck: ctrKey(c), span, c, p: x.p, a, how, via, cw, taxable, likely, est: x.est })); }).flat();
   /* 업체 등록번호 → 시설: 그 업체의 시설이 붙은 계약이 모두 같은 시설일 때만(여러 시설과 계약한 업체는 사람이 고른다) */
-  const by = new Map<string, { a: Asg; nm: string; nms: string[]; n: number; bad: boolean }>();
-  const seenCk = new Set<string>(); for (const r of rows) { if (!r.a || r.a.fid === 'none' || seenCk.has(r.ck)) continue; seenCk.add(r.ck); for (const p of r.c.corps) { if (!/^\d{10}$/.test(p.no)) continue; const cur = by.get(p.no); if (!cur) by.set(p.no, { a: r.a, nm: r.c.nm, nms: [r.c.nm], n: 1, bad: false }); else { cur.n++; cur.nms.push(r.c.nm); if (cur.a.fid !== r.a.fid || cur.a.use !== r.a.use) cur.bad = true; } } }
-  const biz = new Map<string, { a: Asg; nm: string; nms: string[]; n: number }>(); for (const [k, v] of by) if (!v.bad) biz.set(k, { a: v.a, nm: v.nm, nms: v.nms, n: v.n });
+  const by = new Map<string, { a: Asg; nm: string; nms: string[]; n: number; bad: boolean; spans: [string, string][] }>();
+  const seenCk = new Set<string>(); for (const r of rows) { if (!r.a || r.a.fid === 'none' || seenCk.has(r.ck)) continue; seenCk.add(r.ck); for (const p of r.c.corps) { if (!/^\d{10}$/.test(p.no)) continue; const cur = by.get(p.no); if (!cur) by.set(p.no, { a: r.a, nm: r.c.nm, nms: [r.c.nm], n: 1, bad: false, spans: [ctrSpan(r.c)] }); else { cur.n++; cur.nms.push(r.c.nm); cur.spans.push(ctrSpan(r.c)); if (cur.a.fid !== r.a.fid || cur.a.use !== r.a.use) cur.bad = true; } } }
+  const biz = new Map<string, { a: Asg; nm: string; nms: string[]; n: number; spans: [string, string][] }>(); for (const [k, v] of by) if (!v.bad) biz.set(k, { a: v.a, nm: v.nm, nms: v.nms, n: v.n, spans: v.spans });
   return { gov, cg, rows, biz };
 }
 /** 업체 번호로 그 업체의 계약 시설에 붙여도 되는 품목인가 — 같은 업체가 여러 사업을 하므로(2026-11-24 수성구청 실물: 한 시설과만 계약이 이어진 업체의

@@ -119,6 +119,10 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 tst = "IS"
         if tst:
             ctx = tst
+        if DEBUG and len(got) < 30:
+            hs = [re.sub(r"\s+", "", N.clean((re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I) or [""])[0]))[:14] for tr in trs[:6]]
+            c1 = [N.clean(c)[:16] for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", trs[min(3, len(trs) - 1)] if trs else "", re.S | re.I)]
+            print(f"  [표] tst={tst} ctx={ctx} 줄{len(trs)} {hs} | {c1}", flush=True)
         if ctx not in ("BS", "IS", "CF"):
             continue
         for tr in trs:
@@ -139,6 +143,7 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
     return got
 
 
+DEBUG = "--debug" in sys.argv
 OV_OUT = ROOT / "data/dart/audit_overview.csv"
 OV_DROP = re.compile(r"주주|지분|소유|대표이사|대표자|이사회|%|퍼센트|주식수|보통주|우선주|자본금|발행")
 
@@ -147,6 +152,9 @@ def overview_from_audit(xml: str) -> str:
     """감사보고서 주석 1 '일반사항(회사의 개요)'에서 설립·소재지·사업 내용 문장만(주주·지분·대표 문장은 뺀다 — 개인 이름이 섞임)."""
     text = re.sub(r"\s+", " ", N.unescape(re.sub(r"<[^>]+>", " ", xml)))
     m = re.search(r"(?:1\.|1\)|Ⅰ\.)?\s*(?:일\s*반\s*사\s*항|회\s*사\s*의\s*개\s*요|당\s*사\s*의\s*개\s*요)", text[len(text) // 5:])
+    if DEBUG:
+        for mm in re.finditer(r"일\s*반\s*사\s*항|회\s*사\s*의\s*개\s*요", text):
+            print("  [개요]", mm.start(), len(text), text[mm.start(): mm.start() + 160], flush=True)
     if not m:
         return ""
     st = len(text) // 5 + m.end()

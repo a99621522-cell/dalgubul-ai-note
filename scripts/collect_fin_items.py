@@ -147,6 +147,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             if key == "법인세비용" and "수익" in head and "비용" not in head:   # '법인세수익' 양수 = 수익
                 cur, prev = -cur, (-prev if prev is not None else None)
             got[key] = (cur * unit, prev * unit if prev is not None else None)
+        if DEBUG and got:
+            print(f"  [표값] ctx={ctx} 과목{len(got)} " + " ".join(f"{k}={v[0]}" for k, v in list(got.items())[:12]), flush=True)
     # 같은 재무제표로 읽힌 표가 여럿이면 과목을 많이 맞춘 표(본 재무제표)부터 — 재무제표 앞에 실린 작은 주석 표
     # (지분법 적용 효과·오류 수정 표의 자산총계·자본총계 줄)를 먼저 집던 것(2026-12-09 우성파워텍·올소테크)
     got = {}
@@ -176,7 +178,7 @@ def score(x: dict) -> int:
     near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
     n = len(x)
     c = lambda k: x[k][0]
-    if all(k in x for k in ("유동자산", "비유동자산", "자산총계")) and near(c("유동자산") + c("비유동자산") + (c("매각예정자산") if "매각예정자산" in x else 0), c("자산총계")):
+    if all(k in x for k in ("유동자산", "비유동자산", "자산총계")) and (near(c("유동자산") + c("비유동자산"), c("자산총계")) or near(c("유동자산") + c("비유동자산") + (c("매각예정자산") if "매각예정자산" in x else 0), c("자산총계"))):
         n += 100
     if all(k in x for k in ("부채총계", "자본총계", "자산총계")) and near(c("부채총계") + c("자본총계"), c("자산총계")):
         n += 100
@@ -304,7 +306,8 @@ def fix_signs(rows: dict) -> int:
         v = lambda k: int(x[k]["value"])
         for key, ref in (("매출총이익", lambda: v("매출액") - v("매출원가")),
                          ("영업이익", lambda: v("매출총이익") - v("판매비와관리비")),
-                         ("당기순이익", lambda: v("법인세비용차감전순이익") - v("법인세비용"))):
+                         ("당기순이익", lambda: v("법인세비용차감전순이익") - v("법인세비용")),
+                         ("법인세비용", lambda: v("법인세비용차감전순이익") - v("당기순이익"))):   # 법인세 수익(환급)을 괄호 없이 적은 보고서 — 비용은 양수, 수익은 음수
             try:
                 if key not in x:
                     continue

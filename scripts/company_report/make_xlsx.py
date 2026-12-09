@@ -352,7 +352,7 @@ def main() -> int:
             chk = []   # 합계 대조 — 맞지 않으면 원문을 볼 것(값은 고치지 않는다)
             near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
             g = d.get
-            if all(k in d for k in ("유동자산", "비유동자산", "자산총계")) and not near(g("유동자산") + g("비유동자산") + (g("매각예정자산") if "매각예정자산" in d else 0), g("자산총계")):
+            if all(k in d for k in ("유동자산", "비유동자산", "자산총계")) and not near(g("유동자산") + g("비유동자산"), g("자산총계")) and not near(g("유동자산") + g("비유동자산") + (g("매각예정자산") or 0), g("자산총계")):   # 매각예정자산은 유동자산 안(상장 XBRL)일 때와 따로(대구백화점)일 때가 있다
                 chk.append("유동+비유동(+매각예정) ≠ 자산총계")
             if all(k in d for k in ("부채총계", "자본총계", "자산총계")) and not near(g("부채총계") + g("자본총계"), g("자산총계")):
                 chk.append("부채+자본 ≠ 자산총계")

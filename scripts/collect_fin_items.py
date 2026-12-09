@@ -138,7 +138,7 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 continue
             cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
             if key in LOSS and "손실" in head and "이익" not in head:
-                cur, prev = -abs(cur), (-abs(prev) if prev is not None else None)
+                cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
             got[key] = (cur * unit, prev * unit if prev is not None else None)
     if len(got) < 15:
         items_from_text(xml, got)
@@ -217,7 +217,7 @@ def items_from_text(xml: str, got: dict) -> None:
                     cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) >= 2 else (n[0], None)
                     hd = "".join(lab[-3:])
                     if key in LOSS and "손실" in hd and "이익" not in hd:
-                        cur, prev = -abs(cur), (-abs(prev) if prev is not None else None)
+                        cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
                     got[key] = (cur * unit, prev * unit if prev is not None else None)
                 lab, amts = [], []
             elif amts:

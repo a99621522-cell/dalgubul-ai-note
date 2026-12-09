@@ -99,7 +99,10 @@ jobs:
           [ -n "$M" ] || { echo "전국 파일 없음"; exit 1; }
           echo "main=$M kicox=$K"
           before=$(tail -n +2 scripts/data/dalseong_companies.csv | wc -l)
+          cp scripts/data/dalseong_companies.csv /tmp/fo_old_companies.csv
           python3 scripts/import_factoryon.py "$M" ${K:+"$K"}
+          # 지난 명단과 견준 새로 등록·빠진 공장 수 → data/stats/factoryon_changes.json(첫 화면 '신규 등록 공장', 2026-12-09)
+          python3 scripts/factoryon_changes.py --old /tmp/fo_old_companies.csv || true
           after=$(tail -n +2 scripts/data/dalseong_companies.csv | wc -l)
           echo "기업 행 $before → $after"
           git diff --stat scripts/data/dalseong_companies.csv scripts/data/dalseong_complexes.csv

@@ -7,7 +7,7 @@ import IndustryTable from '../components/IndustryTable.astro';
 import Chart from '../components/Chart.astro';
 import PostList from '../components/PostList.astro';
 import { getCollection } from 'astro:content';
-import { monthly, monthLabel, statMonths } from '../lib/stats';
+import { monthly, monthLabel, statMonths, factoryonChanges } from '../lib/stats';
 import { supportHistory, recentSupport } from '../lib/csv';
 import HomeHero from '../components/HomeHero.astro';
 import QuickMenu from '../components/QuickMenu.astro';
@@ -27,12 +27,16 @@ const ym = m ? monthLabel(m.month) : '';
 // 등록 기업은 팩토리온 기준월(국민연금 달보다 앞설 수 있다 — 운영자 지적 2026-10-08 '8월 기준으로 표시되어 있는데'), 고용은 국민연금 기준월
 const fo = m?.sources?.factoryon?.as_of ? monthLabel(m.sources.factoryon.as_of) : ym;
 const ymHead = fo === ym ? `${ym} 기준` : `기업 등록 ${fo} · 고용 ${ym} 기준`;
+const foc = factoryonChanges().at(-1);
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 const tiles: Tile[] = m ? [
   { label: '등록 기업', value: m.total.firms, unit: '곳', sub: `${fo} 기준 · 팩토리온 공장등록`, href: '/companies/' },
   { label: '고용 인원', value: m.total.employment, unit: '명', delta: m.total.mom?.employment ?? null,
     sub: `${ym} 기준 · ${m.basis_label} · 집계 대상 ${m.total.covered.toLocaleString('ko-KR')}곳(${pct(m.total.covered, m.total.firms)})` },
-  { label: '이달 신규 등록 기업', value: m.total.new_firms, unit: '곳', sub: m.total.new_firms === null ? `${ym} 기준 · 전월 자료가 쌓이면 표시` : `${ym} 기준 · 전월 대비 새로 등록` },
+  // 신규 등록은 팩토리온 공장등록 명단끼리 견준 값(운영자 지시 2026-12-09) — 국민연금 달마다 같은 최신 명단으로 다시 세던 예전 값은 늘 0곳이었다
+  foc
+    ? { label: '신규 등록 공장', value: foc.new, unit: '곳', sub: `${monthLabel(foc.month)} 명단 · ${monthLabel(foc.prev_month)} 명단에 없던 공장(빠진 공장 ${foc.gone.toLocaleString('ko-KR')}곳) · 팩토리온`, href: '/companies/' }
+    : { label: '이달 신규 등록 기업', value: m.total.new_firms, unit: '곳', sub: m.total.new_firms === null ? `${ym} 기준 · 전월 자료가 쌓이면 표시` : `${ym} 기준 · 전월 대비 새로 등록` },
   { label: '지원사업 수혜 기업 (최근 3년)', value: hasSupport ? supportedFirms : null, unit: '곳', sub: hasSupport ? `NTIS·대구시 보조금 공개·기관 선정 공고 기준 · 이력 ${sup3.length.toLocaleString('ko-KR')}건` : '공개 자료(NTIS·보조금 공개·선정 공고) 투입 전', href: '/programs/' },
 ] : [];
 const description = m

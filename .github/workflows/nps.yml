@@ -43,10 +43,15 @@ jobs:
         run: |
           set +e
           # 키가 있으면 오픈API, 없으면 포털 파일데이터(15083277)를 그대로 받아 대구만 거른다(키 불필요). 파일명의 자료생성년월로 data/nps/YYYYMM.csv 가 정해져 같은 달은 덮어쓰고 새 달은 쌓인다
-          if [ -n "$DATA_GO_KR_KEY" ]; then
-            python3 scripts/collect_nps.py ${API_URL:+--url "$API_URL"} ${MONTH:+--month "$MONTH"}
-          else
-            echo "DATA_GO_KR_KEY 없음 → 포털 파일로 받음"
+          # 오픈API 는 키와 주소(입력 api_url 또는 sources.yml nps.api)가 둘 다 있을 때만 — 키는 다른 API 용으로 생겼는데 주소가 비어
+          # 2026-11 부터 아무것도 받지 못하고 8월 자료에 멈춰 있던 것(2026-12-09)을 막는다. API 가 실패해도 포털 파일로 받는다
+          NPS_API=$(python3 -c "import yaml;print((yaml.safe_load(open('scripts/sources.yml')).get('nps') or {}).get('api') or '')")
+          ok=1
+          if [ -n "$DATA_GO_KR_KEY" ] && [ -n "$API_URL$NPS_API" ]; then
+            python3 scripts/collect_nps.py ${API_URL:+--url "$API_URL"} ${MONTH:+--month "$MONTH"} && ok=0
+          fi
+          if [ "$ok" != 0 ]; then
+            echo "오픈API 주소 없음 또는 실패 → 포털 파일로 받음"
             python3 scripts/fetch_datago.py --save 15083277 --max 1
             for f in data/raw/15083277/*.csv; do [ -f "$f" ] && python3 scripts/collect_nps.py --file "$f" ${MONTH:+--month "$MONTH"}; done
           fi

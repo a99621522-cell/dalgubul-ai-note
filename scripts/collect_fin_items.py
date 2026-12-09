@@ -340,7 +340,7 @@ def fix_signs(rows: dict) -> int:
     by = {}
     for (c, fy, k), r in rows.items():
         by.setdefault((c, fy), {})[k] = r
-    near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
+    near = lambda a, b: abs(a - b) <= max(abs(b) * 0.001, 1000)   # 0.1% — 2% 는 중단영업 차이를 부호 오류로 보고 법인세를 뒤집었다(2026-12-09 제이에스엔)
     n = 0
     for x in by.values():
         v = lambda k: int(x[k]["value"])

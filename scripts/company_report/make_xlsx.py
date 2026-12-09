@@ -349,17 +349,29 @@ def main() -> int:
         frows = []
         for (code, fy), d in sorted(fi.items(), key=lambda kv: ((info.get(kv[0][0]) or [9999])[0], kv[0][0], kv[0][1])):
             i0 = info.get(code)
+            chk = []   # 합계 대조 — 맞지 않으면 원문을 볼 것(값은 고치지 않는다)
+            near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
+            g = d.get
+            if all(k in d for k in ("유동자산", "비유동자산", "자산총계")) and not near(g("유동자산") + g("비유동자산"), g("자산총계")):
+                chk.append("유동+비유동 ≠ 자산총계")
+            if all(k in d for k in ("부채총계", "자본총계", "자산총계")) and not near(g("부채총계") + g("자본총계"), g("자산총계")):
+                chk.append("부채+자본 ≠ 자산총계")
+            if all(k in d for k in ("매출총이익", "판매비와관리비", "영업이익")) and not near(g("매출총이익") - g("판매비와관리비"), g("영업이익")):
+                chk.append("매출총이익−판관비 ≠ 영업이익(기타 영업손익이 있으면 정상)")
+            if all(k in d for k in ("법인세비용차감전순이익", "법인세비용", "당기순이익")) and not near(g("법인세비용차감전순이익") - g("법인세비용"), g("당기순이익")) and not near(g("법인세비용차감전순이익") + g("법인세비용"), g("당기순이익")):
+                chk.append("세전이익−법인세 ≠ 순이익(중단영업이 있으면 정상)")
             frows.append([i0[0] if i0 else None, i0[1] if i0 else d["name"], d["kind"], code, i0[5] if i0 else "", i0[7] if i0 else "", int(fy), d["fs"]]
                          + [round(d[k] / 1e6) if k in d else None for k in ITEM_ORDER]
-                         + [f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={d['src']}" if d["src"] else ""])
+                         + [sum(1 for k in ITEM_ORDER if k in d), "; ".join(chk) or "맞음",
+                            f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={d['src']}" if d["src"] else ""])
         ws_f = wb.create_sheet("재무제표(항목별)", 2)
-        sheet(ws_f, ["번호", "회사", "구분", "DART 고유번호", "구·군", "업종 이름", "사업연도", "재무제표"] + [f"{k}" for k in ITEM_ORDER] + ["원문(DART)"],
-              frows, [6, 20, 7, 11, 8, 20, 8, 7] + [11] * len(ITEM_ORDER) + [44])
+        sheet(ws_f, ["번호", "회사", "구분", "DART 고유번호", "구·군", "업종 이름", "사업연도", "재무제표"] + [f"{k}" for k in ITEM_ORDER] + ["읽은 과목 수", "합계 대조", "원문(DART)"],
+              frows, [6, 20, 7, 11, 8, 20, 8, 7] + [11] * len(ITEM_ORDER) + [8, 30, 44])
         for row in ws_f.iter_rows(min_row=2):
             for c in row[8:8 + len(ITEM_ORDER)]:
                 if isinstance(c.value, (int, float)):
                     c.number_format = "#,##0"
-        ws_f.cell(row=len(frows) + 3, column=2, value="단위: 백만 원(공시 원 단위 ÷ 100만, 반올림). 상장 = DART 사업보고서 전체 재무제표(연결 먼저, 없으면 별도). 비상장 = DART 감사보고서 원문 재무제표 표(별도, 당기·전기). 같은 과목이 회사마다 다른 이름으로 공시돼 맞추지 못한 과목은 빈칸. 손실·유출은 음수. '번호'는 '기업 데이터(가공용)' 시트 번호와 같다.")
+        ws_f.cell(row=len(frows) + 3, column=2, value="단위: 백만 원(공시 원 단위 ÷ 100만, 반올림). 상장 = DART 사업보고서 전체 재무제표(연결 먼저, 없으면 별도). 비상장 = DART 감사보고서 원문 재무제표 표(별도, 당기·전기). 같은 과목이 회사마다 다른 이름으로 공시돼 맞추지 못한 과목은 빈칸. 손실·유출은 음수. '합계 대조'가 '맞음'이 아니면 그 줄은 원문을 확인(값은 원문 그대로 두고 고치지 않음). '번호'는 '기업 데이터(가공용)' 시트 번호와 같다.")
     sheet(wb.create_sheet("기업 리포트"),
           ["번호", "회사", "구분", "구·군", "업종", "매출(억 원, 최근)", "리포트 제목", "올린 날", "상태", "사이트 주소", "한글 파일", "slug", "메모"],
           comp_rows, [6, 18, 7, 9, 12, 10, 60, 11, 14, 48, 52, 32, 20])

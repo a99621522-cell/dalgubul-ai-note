@@ -145,12 +145,21 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             if not n:
                 continue
             # '-'·'_' 칸(금액 없음)을 0 으로 — 빼면 전기 금액이 당기 자리로 밀린다(2026-12-09 비젼디지텍·에스.씨.엠 법인세)
-            n = [x for x in (0 if re.fullmatch(r"\s*[-_–—－]\s*", c) else (N.nums([c]) or [None])[0] for c in vals) if x is not None]
+            vv = [None if not c.strip() else 0 if re.fullmatch(r"\s*[-_–—－]\s*", c) else (N.nums([c]) or [None])[0] for c in vals]
+            if len(vv) == 4:
+                # 4칸 표(당기 소계·합계, 전기 소계·합계)는 자리로 읽는다 — 빈 소계 칸의 '-' 를 0 으로 세면
+                # 당기 합계가 전기 자리로 밀린다(2026-12-09 씨엠에스·대진전산시스템 '법인세등' 줄)
+                cur = vv[1] if vv[1] is not None else vv[0]
+                prev = vv[3] if vv[3] is not None else vv[2]
+                if cur is None:
+                    continue
+            else:
+                n = [x for x in vv if x is not None]
+                if not n or len(n) == 3:
+                    continue
+                cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
             if DEBUG and key in ("법인세비용", "법인세비용차감전순이익"):
-                print(f"  [칸] {ctx} {head[:20]} {vals} -> {n}", flush=True)
-            if len(n) == 3:
-                continue
-            cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
+                print(f"  [칸] {ctx} {head[:20]} {vals} -> {cur} / {prev}", flush=True)
             if key in LOSS and loss_name(head):
                 cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
             if key == "법인세비용" and "수익" in head and "비용" not in head:   # '법인세수익' 양수 = 수익

@@ -248,6 +248,30 @@ def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
     return "", {}, ""
 
 
+def fix_signs(rows: dict) -> int:
+    """'손실' 과목의 부호를 같은 표의 합계로 확인 — 부호를 바꾼 값만 합계와 맞으면 바꾼다(2026-12-09: 손실 과목에 괄호를 쓰는 보고서와 안 쓰는 보고서가 섞임)."""
+    by = {}
+    for (c, fy, k), r in rows.items():
+        by.setdefault((c, fy), {})[k] = r
+    near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
+    n = 0
+    for x in by.values():
+        v = lambda k: int(x[k]["value"])
+        for key, ref in (("매출총이익", lambda: v("매출액") - v("매출원가")),
+                         ("영업이익", lambda: v("매출총이익") - v("판매비와관리비")),
+                         ("당기순이익", lambda: v("법인세비용차감전순이익") - v("법인세비용"))):
+            try:
+                if key not in x:
+                    continue
+                cur, rf = v(key), ref()
+            except KeyError:
+                continue
+            if cur and not near(cur, rf) and near(-cur, rf):
+                x[key]["value"] = -cur
+                n += 1
+    return n
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--only") + 1] if "--only" in argv else ""
     limit = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else 0
@@ -305,6 +329,7 @@ def main(argv: list[str]) -> int:
             n_done += 1
             if limit and n_done >= limit:
                 break
+    print(f"부호 고침 {fix_signs(rows)}건")
     out = sorted(rows.values(), key=lambda r: (r["kind"] != "상장", r["name"], r["fy"], ITEM_ORDER.index(r["item"]) if r["item"] in ITEM_ORDER else 99))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="") as f:

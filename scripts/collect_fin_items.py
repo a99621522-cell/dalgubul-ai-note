@@ -40,6 +40,7 @@ ITEMS = [
     ("매출채권", "BS", P(r"매출채권|매출채권및기타채권|매출채권및기타유동채권")),
     ("재고자산", "BS", P(r"재고자산")),
     ("비유동자산", "BS", P(r"비유동자산")),
+    ("매각예정자산", "BS", P(r"매각예정(비유동)?자산(집단)?|매각예정분류자산")),
     ("유형자산", "BS", P(r"유형자산")),
     ("무형자산", "BS", P(r"무형자산")),
     ("자산총계", "BS", P(r"자산총계")),
@@ -88,6 +89,7 @@ def match(head: str, st: str | None) -> str | None:
 def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
     """감사보고서 원문 → {항목: (당기, 전기)} — collect_dart_notes.fin_from_audit 와 같은 표 읽기(단위·표 제목·칸 수)"""
     unit, got, ctx = 1, {}, None
+    tabs: list[tuple[str, dict]] = []   # 표마다 따로 읽고 마지막에 큰 표부터 합친다
     for tok in re.finditer(r"<TABLE.*?</TABLE>|<(?:P|TITLE|SPAN)[^>]*>(.*?)</(?:P|TITLE|SPAN)>", xml, re.S | re.I):
         if tok.group(0)[:6].upper() != "<TABLE":
             txt = N.clean(tok.group(1) or "")
@@ -126,6 +128,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             print(f"  [표] tst={tst} ctx={ctx} 줄{len(trs)} {hs} | {c1}", flush=True)
         if ctx not in ("BS", "IS", "CF"):
             continue
+        got = {}
+        tabs.append((ctx, got))
         for tr in trs:
             cells = [N.clean(c) for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I)]
             if not cells or not cells[0]:
@@ -143,6 +147,12 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             if key == "법인세비용" and "수익" in head and "비용" not in head:   # '법인세수익' 양수 = 수익
                 cur, prev = -cur, (-prev if prev is not None else None)
             got[key] = (cur * unit, prev * unit if prev is not None else None)
+    # 같은 재무제표로 읽힌 표가 여럿이면 과목을 많이 맞춘 표(본 재무제표)부터 — 재무제표 앞에 실린 작은 주석 표
+    # (지분법 적용 효과·오류 수정 표의 자산총계·자본총계 줄)를 먼저 집던 것(2026-12-09 우성파워텍·올소테크)
+    got = {}
+    for _, tg in sorted(tabs, key=lambda t: -len(t[1])):
+        for k, v in tg.items():
+            got.setdefault(k, v)
     alt: dict = {}
     items_from_text(xml, alt)   # 재무제표를 글로 실은 보고서 — 표 쪽이 주석 표를 잘못 집었을 수 있다(2026-12-09 아진피앤피)
     if score(alt) > score(got) or (len(got) < 15 and len(alt) > len(got)):
@@ -166,7 +176,7 @@ def score(x: dict) -> int:
     near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
     n = len(x)
     c = lambda k: x[k][0]
-    if all(k in x for k in ("유동자산", "비유동자산", "자산총계")) and near(c("유동자산") + c("비유동자산"), c("자산총계")):
+    if all(k in x for k in ("유동자산", "비유동자산", "자산총계")) and near(c("유동자산") + c("비유동자산") + (c("매각예정자산") if "매각예정자산" in x else 0), c("자산총계")):
         n += 100
     if all(k in x for k in ("부채총계", "자본총계", "자산총계")) and near(c("부채총계") + c("자본총계"), c("자산총계")):
         n += 100

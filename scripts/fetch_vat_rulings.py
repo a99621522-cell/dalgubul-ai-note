@@ -140,8 +140,9 @@ def from_pdf(spec: dict) -> tuple[str, dict]:
     nxt = re.sub(r"(\d+)$", lambda m: str(int(m.group(1)) + 1), spec["start"])   # 40-81-1 → 40-81-2
     best, best_d = None, -1
     for m in re.finditer(re.escape(spec["start"]) + r"(?!\d)", txt):
-        n = re.search(re.escape(nxt) + r"(?!\d)", txt[m.end():])
-        d = n.start() if n else len(txt) - m.end()
+        # 다음 번호가 없는 항목(39-80-1 뒤가 40-81-1)은 end 까지 — 차례 줄이 '남은 글 전부'로 가장 길어지지 않게
+        hits = [x.start() for x in (re.search(re.escape(k) + r"(?!\d)", txt[m.end():]) for k in (nxt, spec["end"])) if x]
+        d = min(hits) if hits else len(txt) - m.end()
         if d > best_d:
             best, best_d = m, d
     if not best:

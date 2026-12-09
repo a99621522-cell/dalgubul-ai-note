@@ -1,0 +1,25 @@
+---
+/** 재무제표 항목별 표(운영자 지시 2026-12-09 '앱에도 올려') — 과목마다 한 줄, 사업연도마다 한 칸, 억 원(공시 원 ÷ 1억). 값 그대로. */
+import { FIN_GROUPS, dataXlsx, type FinBlock } from '../lib/finItems';
+interface Props { b: FinBlock; title?: string }
+const { b, title } = Astro.props;
+const ys = b.years.slice(-3);
+const eok = (v?: number) => v == null || !Number.isFinite(v) ? '—' : (v / 1e8).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fsSet = [...new Set(ys.map(y => b.fs[y]))].join('·');
+const bad = ys.filter(y => b.checks[y]?.length);
+const x = dataXlsx();
+---
+<section aria-labelledby="fin-items">
+  <div class="section-head"><h2 id="fin-items">{title ?? '재무제표(항목별)'}</h2><span class="meta">{b.kind === '상장' ? 'DART 사업보고서 전체 재무제표' : 'DART 감사보고서 원문 재무제표'} · 억 원 · {fsSet}</span></div>
+  <div class="scroll-x"><table class="data-table" data-title={`${b.name} 재무제표(항목별) ${ys[0]}~${ys.at(-1)}`}>
+    <thead><tr><th>과목</th>{ys.map(y => <th class="n">{y}</th>)}</tr></thead>
+    <tbody>{FIN_GROUPS.map(([g, items]) => {
+      const shown = items.filter(k => ys.some(y => b.v[y]?.[k] != null));
+      return shown.length ? [<tr><th scope="rowgroup" colspan={ys.length + 1} class="grp">{g}</th></tr>, ...shown.map(k => <tr><th scope="row">{k}</th>{ys.map(y => <td class="n">{eok(b.v[y]?.[k])}</td>)}</tr>)] : [];
+    })}</tbody>
+  </table></div>
+  <p class="meta">원 단위 공시 값을 억 원으로 나눠 소수 한 자리로 적었습니다. {b.kind === '상장' ? '연결재무제표가 있으면 연결, 없으면 별도입니다. ' : '감사보고서(별도)의 당기·전기 값이며, 뒤 해 보고서가 다시 적은 값이 있으면 그 값입니다. '}회사마다 과목 이름이 달라 맞추지 못한 과목은 줄이 없습니다. 비용 과목(매출원가·판관비·금융비용 등)은 양수, 손실·현금 유출은 음수입니다.{bad.length > 0 && <> <strong>{bad.join('·')}년은 재무상태표 합계가 맞지 않아 원문 확인이 필요합니다.</strong></>} 원문: {ys.map((y, i) => <>{i ? ' · ' : ''}{b.src[y] ? <a href={`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${b.src[y]}`} rel="noopener">{y}년</a> : `${y}년`}</>)}{x && <> · 대구 회사 전체 <a href={x.href} download>엑셀 내려받기({x.size})</a></>}</p>
+</section>
+<style>
+  th.grp { background: var(--color-surface-2, #f3f5f8); font-weight: 600; text-align: left; }
+</style>

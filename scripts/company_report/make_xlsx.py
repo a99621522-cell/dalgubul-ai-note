@@ -381,6 +381,33 @@ def main() -> int:
     sheet(wb.create_sheet("그 밖의 리포트"), ["올린 날", "제목", "주제", "사이트 주소"], other_rows, [11, 70, 30, 48])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     wb.save(OUT)
+    # 사이트 내려받기 판(운영자 지시 2026-12-09 '앱에도 올려') — 관리용 시트(요약·리포트 목록·순서표)와 상태·메모 칸은 빼고 기업 데이터·재무제표만
+    from openpyxl import load_workbook
+    pub = load_workbook(OUT)
+    for n in list(pub.sheetnames):
+        if n not in ("기업 데이터(가공용)", "재무제표(항목별)"):
+            del pub[n]
+    wsd = pub["기업 데이터(가공용)"]
+    wsd.title = "기업 데이터"
+    hdr = [c.value for c in wsd[1]]
+    if "리포트" in hdr:
+        wsd.delete_cols(hdr.index("리포트") + 1)
+    wsd.auto_filter.ref = wsd.dimensions
+    info = pub.create_sheet("안내", 0)
+    for r in [["대구 본사 회사 데이터(공시 값)", ""], ["만든 날", today.isoformat()], ["", ""],
+              ["기업 데이터", "상장 회사와 감사보고서를 내는 대구 본사 비상장 제조업 회사 — 회사 하나에 한 줄: 업종·무엇을 만드나·공장등록·국민연금 가입자·직원·매출·영업이익·순이익 2023~2025(억 원)·자산·부채·자본·비율·DART 공시 개요·요약·리포트 주소"],
+              ["재무제표(항목별)", "회사 × 사업연도(2023~2025) 한 줄 — 재무상태표 17·손익계산서 13·현금흐름표 5 과목(백만 원), 원문 링크, 합계 대조"],
+              ["출처", "금융감독원 전자공시(DART) 사업보고서·감사보고서, 팩토리온 공장등록, 국민연금 가입 사업장(공공데이터포털). 값은 공시 그대로이며 평가·순위가 아닙니다."],
+              ["주의", "국민연금·공장등록은 이름이 같은 사업장을 더한 값이라 동명 회사가 섞일 수 있습니다. 과목 이름이 회사마다 달라 맞추지 못한 칸은 비어 있습니다. '합계 대조'가 '맞음'이 아닌 줄은 원문을 확인하세요."],
+              ["사이트", SITE + "/listed/"]]:
+        info.append(r)
+    info["A1"].font = Font(bold=True, size=14)
+    info.column_dimensions["A"].width, info.column_dimensions["B"].width = 20, 110
+    for row in info.iter_rows(min_row=4):
+        row[1].alignment = Alignment(wrap_text=True, vertical="top")
+    PUB = ROOT / "public/files/daegu-company-data.xlsx"
+    pub.save(PUB)
+    print(f"{PUB} {PUB.stat().st_size // 1024}KB")
     print(f"{OUT} — 회사 리포트 {len(comp_rows)}(상장 {cnt('상장')}·비상장 {cnt('비상장')}), 그 밖 {len(other_rows)}, 순서표 {len(q)} {st}")
     return 0
 

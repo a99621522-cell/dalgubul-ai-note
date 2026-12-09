@@ -140,6 +140,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             if key in LOSS and "손실" in head and "이익" not in head:
                 cur, prev = -abs(cur), (-abs(prev) if prev is not None else None)
             got[key] = (cur * unit, prev * unit if prev is not None else None)
+    if len(got) < 15:
+        items_from_text(xml, got)
     return got
 
 
@@ -151,9 +153,9 @@ OV_DROP = re.compile(r"주주|지분|소유|대표이사|대표자|이사회|%|�
 def overview_from_audit(xml: str) -> str:
     """감사보고서 주석 1 '일반사항(회사의 개요)'에서 설립·소재지·사업 내용 문장만(주주·지분·대표 문장은 뺀다 — 개인 이름이 섞임)."""
     text = re.sub(r"\s+", " ", N.unescape(re.sub(r"<[^>]+>", " ", xml)))
-    m = re.search(r"(?:1\.|1\)|Ⅰ\.)?\s*(?:일\s*반\s*사\s*항|회\s*사\s*의\s*개\s*요|당\s*사\s*의\s*개\s*요)", text[len(text) // 5:])
+    m = re.search(r"(?:1\.|1\)|Ⅰ\.)?\s*(?:일\s*반\s*적?\s*사\s*항|회\s*사\s*의?\s*개\s*요|당\s*사\s*의\s*개\s*요)", text[len(text) // 5:])
     if DEBUG:
-        for mm in re.finditer(r"일\s*반\s*사\s*항|회\s*사\s*의\s*개\s*요", text):
+        for mm in re.finditer(r"일\s*반\s*적?\s*사\s*항|회\s*사\s*의?\s*개\s*요", text):
             print("  [개요]", mm.start(), len(text), text[mm.start(): mm.start() + 160], flush=True)
     if not m:
         return ""
@@ -171,6 +173,54 @@ def overview_from_audit(xml: str) -> str:
         if sum(len(x) for x in out) > 360:
             break
     return " ".join(out)[:420]
+
+
+TXT_SEC = (("BS", r"(?:재\s*무\s*상\s*태\s*표|대\s*차\s*대\s*조\s*표)\s*제\s*\d+"), ("IS", r"(?:포\s*괄\s*)?손\s*익\s*계\s*산\s*서\s*제\s*\d+"), ("CF", r"현\s*금\s*흐\s*름\s*표\s*제\s*\d+"))
+TXT_AMT = re.compile(r"\(?-?\d{1,3}(?:,\d{3})+\)?|\(?-?\d{4,}\)?|-")
+
+
+def items_from_text(xml: str, got: dict) -> None:
+    """재무제표가 표가 아니라 글로 실린 감사보고서(2026-12-09 대한소결금속) — 과목 낱말 다음에 오는 금액들."""
+    text = re.sub(r"\s+", " ", N.unescape(re.sub(r"<[^>]+>", " ", xml)))
+    pos = []
+    for st, pat in TXT_SEC:
+        m = re.search(pat, text)
+        if m:
+            pos.append((m.start(), st))
+    pos.sort()
+    for i, (a, st) in enumerate(pos):
+        b = pos[i + 1][0] if i + 1 < len(pos) else a + 20000
+        sec = text[a: min(b, a + 20000)]
+        mu = UNIT_RE.search(sec[:500].replace(" ", ""))
+        unit = UNIT[mu.group(1)] if mu else 1
+        lab, amts = [], []
+        toks = sec.split(" ")
+        toks.append("<끝>")
+        for t in toks:
+            if TXT_AMT.fullmatch(t):
+                amts.append(0 if t == "-" else (-1 if t.startswith(("(", "-")) else 1) * int(re.sub(r"[^\d]", "", t)))
+                continue
+            if amts and lab:
+                key = None
+                for k in range(1, min(7, len(lab)) + 1):
+                    head = re.sub(r"\(주석?[\d,\s]*\)$", "", "".join(lab[-k:]))
+                    key = match(head, st)
+                    if key:
+                        break
+                if key and key not in got:
+                    n = amts
+                    cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) >= 2 else (n[0], None)
+                    hd = "".join(lab[-3:])
+                    if key in LOSS and "손실" in hd and "이익" not in hd:
+                        cur, prev = -abs(cur), (-abs(prev) if prev is not None else None)
+                    got[key] = (cur * unit, prev * unit if prev is not None else None)
+                lab, amts = [], []
+            elif amts:
+                amts = []
+            if re.fullmatch(r"\d{1,2}(,\d{1,2})*|\(주석?[\d,]*\)", t):   # 주석 번호
+                continue
+            lab.append(t)
+            lab = lab[-8:]
 
 
 def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:

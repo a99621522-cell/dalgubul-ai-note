@@ -15,3 +15,4 @@ data/raw/
 data/ui_audit/
 # deploy_vat.yml 이 추리는 독립 부가세 점검기 사이트 출력
 out/
+data/dart/xml/

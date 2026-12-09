@@ -37,6 +37,13 @@ jobs:
           PYTHONUNBUFFERED: "1"
           ARGS_IN: ${{ inputs.args }}
         run: python3 scripts/collect_fin_items.py $ARGS_IN
+      - name: 원문 아티팩트(--dump)
+        if: always() && contains(inputs.args, '--dump')
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-xml
+          path: data/dart/xml/
+          if-no-files-found: ignore
       - name: 커밋
         if: inputs.commit == 'true'
         run: |

@@ -176,6 +176,7 @@ def score(x: dict) -> int:
 
 
 DEBUG = "--debug" in sys.argv
+DUMP = "--dump" in sys.argv   # 상장: 재무상태표 계정 줄 전부 로그 / 비상장: 감사보고서 원문을 data/dart/xml/ 에 저장(워크플로 아티팩트, 커밋 안 함)
 OV_OUT = ROOT / "data/dart/audit_overview.csv"
 OV_DROP = re.compile(r"주주|지분|소유|대표이사|대표자|이사회|%|퍼센트|주식수|보통주|우선주|자본금|발행")
 
@@ -273,6 +274,8 @@ def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
             key = match(head, sj)
             if not key or key in got:
                 continue
+            if DUMP and sj == "BS":
+                print(f"  [BS] {r.get('account_id','')} | {r.get('account_nm','')} | {r.get('thstrm_amount','')}", flush=True)
             v = re.sub(r"[^\d-]", "", r.get("thstrm_amount") or "")
             if v and v != "-":
                 got[key] = abs(int(v)) if key in COST else int(v)
@@ -350,6 +353,9 @@ def main(argv: list[str]) -> int:
                 xml = N.doc_xml(x["rcept_no"])
                 if not xml:
                     continue
+                if DUMP:
+                    (ROOT / "data/dart/xml").mkdir(parents=True, exist_ok=True)
+                    (ROOT / "data/dart/xml" / f"{code}_{x['rcept_no']}.xml").write_text(xml, encoding="utf-8")
                 got = items_from_audit(xml)
                 if code not in ovs or ovs[code]["fy"] < y:
                     ov = overview_from_audit(xml)

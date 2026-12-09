@@ -86,3 +86,9 @@ export const deltaParts = (d: Delta) => {
   const cls = d.diff > 0 ? 'up' : d.diff < 0 ? 'down' : 'none';
   return { text: `${sign}${Math.abs(d.diff).toLocaleString('ko-KR')}`, cls, pct: d.pct === null ? '' : `${sign}${Math.abs(d.pct)}%` };
 };
+
+/** 팩토리온 공장등록 명단의 달마다 새로 생긴·빠진 공장 수(scripts/factoryon_changes.py → data/stats/factoryon_changes.json, 운영자 지시 2026-12-09 '신규등록 기업 숫자 업데이트해') */
+export type FoChange = { month: string; prev_month: string; firms: number; new: number; gone: number; new_by_group: Record<string, number>; new_by_district: Record<string, number> };
+export function factoryonChanges(): FoChange[] {
+  return (readJson(path.join(process.cwd(), 'data/stats/factoryon_changes.json')) as FoChange[] | null) ?? [];
+}

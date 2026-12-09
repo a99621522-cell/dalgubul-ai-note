@@ -380,6 +380,10 @@ def build_month(month: str, companies: list[dict], dart: set[str], as_of: date) 
     nps_rows = load_nps(month)
     nps = match_nps(companies, nps_rows) if nps_rows is not None else None
     prev = load_ids(shift_month(month, 1))
+    if prev is not None and set(prev) == {c["id"] for c in companies}:
+        # --backfill 은 모든 달을 같은 최신 공장등록 명단으로 다시 세므로 전월 id 와 견주면 늘 0곳 — 이때는 국민연금 사업장 취득일로 센다(2026-12-09).
+        # 팩토리온 명단끼리 견준 새로 등록 공장 수는 scripts/factoryon_changes.py → data/stats/factoryon_changes.json
+        prev = None
 
     group_names = [g["name"] for g in industry_config()["groups"]] + [industry_config()["unclassified"]]
     by_ind = {g: [c for c in companies if c["group"] == g] for g in group_names}

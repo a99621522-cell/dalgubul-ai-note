@@ -391,6 +391,18 @@ export type EvidCtx = { D: Data; org: Org | null; laws: { fetched?: string; arts
 const LAWFULL: Record<string, string> = { act: '부가가치세법', decree: '부가가치세법 시행령', rule: '부가가치세법 시행규칙', basic: '국세기본법', special: '조세특례제한법', special_decree: '조세특례제한법 시행령', waste: '폐기물관리법' };
 const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토·형질변경)·기존 건축물 철거 — 공제 안 함(시행령 제80조 제1~3호, 재소비-208)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽·석축 — 토지와 구분되는 구축물인지 확인 전이라 공제 몫에 넣지 않음(시행령 제80조)', civil: '건물 건립의 토목공사 — 토지 관련으로 보아 공제 몫에 넣지 않음(내역서를 다시 올리면 공종별로 다시 나눔)', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
 const SHARED_RULINGS = ['sc-2017du55329', 'tt-2014seo3012', 'nts-2017-1499', 'guide-40-81-6'];
+/* 공사 내역서 공종마다 공제·불공제 근거(운영자 2026-12-10 '흙막이 공사가 환급 받을 수 있다는 근거를 환급 근거에 넣었어?') — 분류는 vat_works 그대로, 여기서는 근거 글과 회신(rules.yml rulings)만 붙인다 */
+const W_UNDER = /흙막이|가시설|버팀|띠장|엄지|H-?PILE|C\.?I\.?P|S\.?G\.?R|ANCHOR|앵커|그라우팅|터파기|지하층|영구배수|차수|계측|흙운반.*터파기/i;
+const W_STRUCT = /우수|오수|배수|관로|맨홀|측구|집수|포장|경계석|구조물|APRON|노면|도로시설|세륜/;
+function worksBasis(l: { label: string; cls: string }, bld: boolean): { t: string; r: string[] } {
+  const x = l.label.replace(/\s+/g, '');
+  if (bld && l.cls === 'common' && W_UNDER.test(x)) return { t: '건물 지하층을 짓는 공사(터파기·흙막이) — 건물 공사로 공제, 과세 면적 비율(국세청 부가22601-1375·부가46015-240·부가46015-65, 집행기준 39-80-1)', r: ['nts-vat22601-1375', 'nts-vat46015-240', 'nts-vat46015-65', 'guide-39-80-1', ...(/흙운반|사토/.test(x) ? ['nts-s3-1740'] : [])] };
+  if (l.cls === 'common' && W_STRUCT.test(x)) return { t: '토지와 구분되는 구축물·구내 포장 — 공제, 과세 면적 비율(집행기준 39-80-1)', r: ['guide-39-80-1'] };
+  if (l.cls === 'land' && /철거|해체|깨기|폐기물/.test(x)) return { t: '신축을 위한 기존 건축물·구조물 철거 — 토지의 자본적 지출이라 불공제(시행령 제80조, 재소비-208)', r: ['mof-cons-208', 'guide-39-80-1'] };
+  if (l.cls === 'land') return { t: `부지 조성(흙깎기·흙쌓기·부지 정지·임목) — 토지 관련이라 불공제(시행령 제80조, 부가가치세과-437${/흙운반|운반/.test(x) ? ', 흙의 출처는 서면3팀-1740 사실판단' : ''})`, r: ['nts-vat-2013-437', 'guide-39-80-1', ...(/운반/.test(x) ? ['nts-s3-1740'] : [])] };
+  if (l.cls === 'wall') return { t: '옹벽·석축 — 부지를 지키는 것이면 토지 관련, 별도 구축물이면 공제로 갈려 기관 판단 전까지 공제 몫에 넣지 않음(집행기준 39-80-1, 시행령 제80조)', r: [] };
+  return { t: WCLS[l.cls] ?? '', r: [] };
+}
 const CRLF = (s: string) => s.replace(/\r?\n/g, '\r\n');
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
 type FacRow = { fac: string; n: number; claim: number; type: string; status: string; cond: string; share: string; works: string; note: string; law: string };
@@ -411,7 +423,9 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     const w = ev.works[f.fac] ?? Object.entries(ev.works).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1];
     if (w || pf?.works) works = true;
     if (w) { wsrc.push(safeName(w.src)); L.push(`  공사 내역서로 공종을 나눔: 토지 조성·옹벽·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
-      evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).filter(([, v]) => Math.round(v) !== 0).map(([k, v]) => [k, Math.round(v), WCLS[k] ?? '']) /* 0원 분류는 적지 않음 — 세무서에 내는 표(2026-12-07 재검토) */, [], ['공종', '분류', '금액(원)'], ...w.lines.map(l => [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt)])])); }
+      { const bld = !!pf?.works || /건립|신축|증축/.test(f.fac); const ub = bld ? w.lines.filter(l => l.cls === 'common' && W_UNDER.test(l.label.replace(/\s+/g, ''))) : []; for (const l of w.lines) for (const r of worksBasis(l, bld).r) if (!rul.includes(r)) rul.push(r);
+        if (ub.length) L.push(`  지하층 공사(흙막이·버팀보·터파기 등 ${ub.length}줄, ${fmt(Math.round(ub.reduce((n, l) => n + l.amt, 0)))}원)는 건물을 짓는 공사라 토지 관련이 아니므로 과세 면적 비율로 공제 — 국세청 부가22601-1375·부가46015-240·부가46015-65, 부가가치세 집행기준 39-80-1(03_국세청회신·판례). 부지 조성·기존 건축물 철거 공종은 뺌(시행령 제80조, 재소비-208)`); }
+      evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).filter(([, v]) => Math.round(v) !== 0).map(([k, v]) => [k, Math.round(v), WCLS[k] ?? '']) /* 0원 분류는 적지 않음 — 세무서에 내는 표(2026-12-07 재검토) */, [], ['공종', '분류', '금액(원)', '근거'], ...w.lines.map(l => [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt), worksBasis(l, !!pf?.works || /건립|신축|증축/.test(f.fac)).t])])); }
     const note = pf?.note ?? of?.note; if (note) L.push(`  조사 메모: ${note}`);
     /* [이렇게 하세요]는 화면에서 담당자가 할 일(칸에 넣기·다음 신고)이라 세무서에 내는 근거 글에서 뺀다(2026-12-08 분기 서류 재검토) */
     const lw = pf?.law ?? parent?.law; const lwItems = (lw?.items ?? []).filter(x => !/이렇게 하세요|할 일/.test(x.t)); for (const x of lwItems) L.push(`  [${x.t}] ${x.b}`); for (const r of lw?.rulings ?? []) if (!rul.includes(r)) rul.push(r);

@@ -6,6 +6,7 @@ import { fmt, LAW, lawUrl, type Data, type Basis } from './vat_rules';
 import { latestDocs, type BaseRow, type FiledDoc } from './vat_unlock';
 import { xlsxBlob, type Sheet } from './xlsx_write';
 import { corrReason, type CorrDoc } from './vat_diag';
+import { worksAll } from './vat_works';
 
 export type CbRow = { d: string; apno?: string; dpay?: string; card?: boolean; sum?: boolean /* 합계표 보완 줄(세금계산서가 아니라 같은 업체 세금계산서의 올리지 않은 몫) — 매수에 세지 않음 */; sup: string; sreg: string; desc: string; tax: number; amt: number; claim: number; fac: string; facType?: string; share?: number; label: string; basis: Basis[]; why: string[] };
 export type CbCand = { k: string; amt: number; byFac: { fac: string; est: number; type?: string; share?: number }[]; sups: number };
@@ -171,7 +172,9 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
     const cardS = sp.card > 0 ? ` 그 밖에 ${fmt(sp.card)}원은 부가가치세액이 따로 적힌 지방자치단체구매카드(신용카드) 매출전표로 받았는데 당초 신고에 넣지 않은 것이라 신용카드매출전표등 수령명세서를 경정청구서와 함께 제출하고(부가가치세법 제46조 제3항, 같은 법 시행령 제74조 제2호) 그 밖의 공제매입세액 (15)에 더함 — 돌려받을 세액은 모두 ${fmt(c.gain)}원.` : '';
     /* 안분 기준 한 문장(운영자 2026-12-07 '사유서에 시설 단위 공급가액 비율 쓴 이유 한 문장 넣어') — 세무서가 사업장 전체 공급가액 비율을 요구할 수 있어, 시설마다 실지귀속을 먼저 가른 뒤 그 시설 안의 비율로 나눈 까닭을 적는다(과세·면세가 섞인 시설이 있을 때만) */
     const apS = F.some(f => typeof f.share === 'number' && f.share < 1) ? ' 공통매입세액은 사업장 전체 공급가액 비율이 아니라 시설(건물·부지)마다 실지귀속을 먼저 가른 뒤 그 시설 안의 과세·면세 비율로 나눴으며, 공급가액이 없는 행정·무료 몫과 섞인 지출은 공급가액 비율을 쓸 수 없어 사용 면적 비율로 나눴음(부가가치세법 시행령 제81조 — 제1항·제4항, 부가가치세 집행기준 40-81-6 제1호, 대법원 2018. 1. 25. 선고 2017두55329 판결).' : '';
-    const tail = `${apS}${cardS} 세부 근거는 붙임 엑셀·사유서.`;
+    /* 건물 건립공사를 준공내역서로 나눈 분기 — 지하층 터파기·흙막이를 공제 쪽에 넣은 근거 한 문장(운영자 2026-12-10 '흙막이 공사가 환급 받을 수 있다는 근거를 환급 근거에 넣었어?') */
+    const WK = worksAll(); const wkS = F.some(f => /건립|신축|증축/.test(f.fac) && (WK[f.fac]?.lines ?? []).some(l => l.cls === 'common' && /흙막이|터파기|지하층|버팀|가시설/.test(l.label.replace(/\s+/g, '')))) ? ' 건립공사는 준공내역서로 공종을 나눠, 건물 지하층을 짓기 위한 터파기·흙막이 가시설(버팀보·CIP·SGR·앵커)·영구배수 공사는 토지 관련이 아니라 건물 공사이므로 과세 면적 비율로 공제하고(국세청 부가22601-1375·부가46015-240·부가46015-65, 부가가치세 집행기준 39-80-1) 부지 조성·흙깎기·기존 건축물 철거 공종은 공제에서 뺐음(같은 법 시행령 제80조).' : '';
+    const tail = `${apS}${wkS}${cardS} 세부 근거는 붙임 엑셀·사유서.`;
     /* 개관 전(건립·조성 중) 분기는 '사용료를 과세 매출로 신고하는 시설'이 그 분기의 사실이 아니다 — 공사비는 과세사업에 '사용될' 재화·용역의 매입세액(법 제38조 제1항 제1호)이고 개관 뒤 사용료를 과세 매출로 신고한다는 문장으로(2026-12-08 실자료 재검토, 2021~2025년 공사 분기) */
     const building = F.some(f => /건립|조성|신축|건설/.test(f.fac));
     const head = building ? `사용료를 과세 매출로 신고하는 시설(${names} — 건립·조성 중이던 분기의 공사비는 과세사업에 사용될 재화·용역의 매입세액으로 공제 대상이고(부가가치세법 제38조 제1항 제1호) 개관 뒤 사용료를 과세 매출로 신고함)` : `사용료를 과세 매출로 신고하는 시설(${names})`;

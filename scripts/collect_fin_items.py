@@ -153,13 +153,18 @@ OV_DROP = re.compile(r"주주|지분|소유|대표이사|대표자|이사회|%|�
 def overview_from_audit(xml: str) -> str:
     """감사보고서 주석 1 '일반사항(회사의 개요)'에서 설립·소재지·사업 내용 문장만(주주·지분·대표 문장은 뺀다 — 개인 이름이 섞임)."""
     text = re.sub(r"\s+", " ", N.unescape(re.sub(r"<[^>]+>", " ", xml)))
-    m = re.search(r"(?:1\.|1\)|Ⅰ\.)?\s*(?:일\s*반\s*적?\s*사\s*항|회\s*사\s*의?\s*개\s*요|당\s*사\s*의\s*개\s*요)", text[len(text) // 5:])
+    st = None
+    for m in re.finditer(r"일\s*반\s*적?\s*사\s*항|회\s*사\s*의?\s*개\s*요|당\s*사\s*의\s*개\s*요", text):
+        k = re.search(r"설립|영위|사업\s*목적|주\s*영업", text[m.end(): m.end() + 150])
+        if k:   # 그 낱말이 든 문장 처음부터(앞 '일반사항' 글이 회계 기준 설명인 보고서)
+            kk = m.end() + k.start()
+            dot = max(text.rfind(". ", m.end(), kk), text.rfind("개요", m.end(), kk))
+            st = dot + 2 if dot >= 0 else m.end()
+            break
     if DEBUG:
-        for mm in re.finditer(r"일\s*반\s*적?\s*사\s*항|회\s*사\s*의?\s*개\s*요", text):
-            print("  [개요]", mm.start(), len(text), text[mm.start(): mm.start() + 160], flush=True)
-    if not m:
+        print("  [개요]", st, text[st: st + 200] if st else "", flush=True)
+    if st is None:
         return ""
-    st = len(text) // 5 + m.end()
     seg = text[st: st + 1800]
     end = re.search(r"\s(?:2\.|\(2\)|1\.2|\(\d\)\s*주주|2\)\s)", seg)
     seg = seg[: end.start()] if end else seg

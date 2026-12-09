@@ -340,10 +340,13 @@ def main(argv: list[str]) -> int:
                 m = re.search(r"\((\d{4})\.\d{2}\)", x.get("report_nm", ""))
                 if m and (m.group(1) not in by_y or x["rcept_no"] > by_y[m.group(1)]["rcept_no"]):
                     by_y[m.group(1)] = x
-            for y in sorted(by_y, reverse=True)[:2]:
+            todo = [y for y in sorted(by_y, reverse=True)[:2] if not ((code, by_y[y]["rcept_no"]) in have and "--force" not in argv)]
+            # 다시 읽는 보고서의 옛 행은 지운다 — 새로 못 읽은 과목의 옛 값(잘못 읽은 값)이 남지 않게(2026-12-09 아진피앤피 2023 자산총계)
+            redo = {by_y[y]["rcept_no"] for y in todo}
+            for key in [k for k, r in rows.items() if r["corp_code"] == code and r["kind"] == "비상장" and r["src"].replace("(전기)", "") in redo]:
+                del rows[key]
+            for y in todo:
                 x = by_y[y]
-                if (code, x["rcept_no"]) in have and "--force" not in argv:
-                    continue
                 xml = N.doc_xml(x["rcept_no"])
                 if not xml:
                     continue

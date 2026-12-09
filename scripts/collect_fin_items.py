@@ -270,12 +270,12 @@ def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
         got = {}
         for r in rows:
             sj = r.get("sj_div", "")
+            if DUMP and sj == "BS":
+                print(f"  [BS] {r.get('account_id','')} | {r.get('account_nm','')} | {r.get('thstrm_amount','')}", flush=True)
             head = re.sub(r"\s+", "", r.get("account_nm", ""))
             key = match(head, sj)
             if not key or key in got:
                 continue
-            if DUMP and sj == "BS":
-                print(f"  [BS] {r.get('account_id','')} | {r.get('account_nm','')} | {r.get('thstrm_amount','')}", flush=True)
             v = re.sub(r"[^\d-]", "", r.get("thstrm_amount") or "")
             if v and v != "-":
                 got[key] = abs(int(v)) if key in COST else int(v)

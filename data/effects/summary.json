@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-06",
+ "generated": "2026-12-09",
  "min_n": 10,
  "nps_months": [
   "2023-12",
@@ -15,7 +15,8 @@
   "2025-06",
   "2026-01",
   "2026-07",
-  "2026-08"
+  "2026-08",
+  "2026-10"
  ],
  "method": "지원 연도 Y 의 전 = Y-1년 12월까지 가장 늦은 국민연금 자료, 후 = Y+1년 1월부터 가장 이른 자료. 두 달 모두 매칭되고 전 가입자 1명 이상인 기업만. 비교군 = 같은 산업 그룹·같은 규모 띠(전 가입자 수)에서 Y-1~Y+1 지원 이력이 없는 기업. 합계 증감률 = 후 합 ÷ 전 합 − 1, 중앙값 증감률 = 기업별 증감률의 중앙값. 관찰이지 효과 평가가 아니다(선정 편향, 사업장 단위 합계, 지원 시점·금액 미반영).",
  "cohorts": [
@@ -23,28 +24,28 @@
    "year": 2024,
    "before": "2023-12",
    "after": "2025-01",
-   "treated_n": 111,
-   "comparison_pool_n": 3643,
+   "treated_n": 110,
+   "comparison_pool_n": 3623,
    "support_rows_n": 245,
    "blocks": [
     {
      "kind": "all",
      "label": "전체",
      "treated": {
-      "n": 111,
-      "before_sum": 13695,
-      "after_sum": 13330,
+      "n": 110,
+      "before_sum": 13678,
+      "after_sum": 13311,
       "sum_change_pct": -2.7,
-      "before_median": 22,
-      "after_median": 22,
+      "before_median": 22.0,
+      "after_median": 22.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 38.7,
-      "down_share_pct": 46.8
+      "up_share_pct": 38.2,
+      "down_share_pct": 47.3
      },
      "comparison": {
-      "n": 3038,
-      "before_sum": 60294,
-      "after_sum": 58901,
+      "n": 3022,
+      "before_sum": 60051,
+      "after_sum": 58650,
       "sum_change_pct": -2.3,
       "before_median": 10.0,
       "after_median": 10.0,
@@ -68,12 +69,12 @@
       "down_share_pct": 56.0
      },
      "comparison": {
-      "n": 997,
-      "before_sum": 15558,
-      "after_sum": 15174,
+      "n": 994,
+      "before_sum": 15526,
+      "after_sum": 15137,
       "sum_change_pct": -2.5,
-      "before_median": 8,
-      "after_median": 8,
+      "before_median": 8.0,
+      "after_median": 8.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 28.5,
       "down_share_pct": 38.8
@@ -104,14 +105,14 @@
       "n": 3
      },
      "comparison": {
-      "n": 141,
-      "before_sum": 2573,
-      "after_sum": 2467,
+      "n": 137,
+      "before_sum": 2500,
+      "after_sum": 2397,
       "sum_change_pct": -4.1,
       "before_median": 16,
       "after_median": 15,
       "median_rate_pct": 0.0,
-      "up_share_pct": 33.3,
+      "up_share_pct": 33.6,
       "down_share_pct": 48.2
      }
     },
@@ -119,26 +120,18 @@
      "kind": "group",
      "label": "섬유·패션",
      "treated": {
-      "n": 10,
-      "before_sum": 323,
-      "after_sum": 314,
-      "sum_change_pct": -2.8,
-      "before_median": 22.0,
-      "after_median": 20.0,
-      "median_rate_pct": -2.9,
-      "up_share_pct": 20.0,
-      "down_share_pct": 60.0
+      "n": 9
      },
      "comparison": {
-      "n": 202,
-      "before_sum": 4910,
-      "after_sum": 4467,
-      "sum_change_pct": -9.0,
-      "before_median": 18.0,
-      "after_median": 16.0,
+      "n": 201,
+      "before_sum": 4888,
+      "after_sum": 4451,
+      "sum_change_pct": -8.9,
+      "before_median": 18,
+      "after_median": 16,
       "median_rate_pct": -7.7,
-      "up_share_pct": 21.8,
-      "down_share_pct": 64.4
+      "up_share_pct": 21.9,
+      "down_share_pct": 64.2
      }
     },
     {
@@ -156,15 +149,15 @@
       "down_share_pct": 45.5
      },
      "comparison": {
-      "n": 338,
-      "before_sum": 5012,
-      "after_sum": 4803,
-      "sum_change_pct": -4.2,
-      "before_median": 8.5,
+      "n": 334,
+      "before_sum": 4996,
+      "after_sum": 4789,
+      "sum_change_pct": -4.1,
+      "before_median": 9.0,
       "after_median": 8.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 34.6,
-      "down_share_pct": 37.6
+      "up_share_pct": 35.0,
+      "down_share_pct": 37.4
      }
     },
     {
@@ -218,15 +211,15 @@
       "down_share_pct": 50.0
      },
      "comparison": {
-      "n": 278,
-      "before_sum": 9565,
-      "after_sum": 9548,
-      "sum_change_pct": -0.2,
+      "n": 272,
+      "before_sum": 9459,
+      "after_sum": 9427,
+      "sum_change_pct": -0.3,
       "before_median": 16.0,
       "after_median": 15.5,
       "median_rate_pct": 0.0,
-      "up_share_pct": 35.6,
-      "down_share_pct": 44.2
+      "up_share_pct": 34.9,
+      "down_share_pct": 44.5
      }
     },
     {
@@ -244,15 +237,15 @@
       "down_share_pct": 40.0
      },
      "comparison": {
-      "n": 385,
-      "before_sum": 7295,
-      "after_sum": 7010,
+      "n": 386,
+      "before_sum": 7298,
+      "after_sum": 7013,
       "sum_change_pct": -3.9,
-      "before_median": 9,
-      "after_median": 8,
+      "before_median": 9.0,
+      "after_median": 8.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 29.9,
-      "down_share_pct": 42.1
+      "up_share_pct": 29.8,
+      "down_share_pct": 42.0
      }
     },
     {
@@ -262,15 +255,15 @@
       "n": 9
      },
      "comparison": {
-      "n": 231,
-      "before_sum": 9142,
-      "after_sum": 9271,
+      "n": 232,
+      "before_sum": 9145,
+      "after_sum": 9275,
       "sum_change_pct": 1.4,
-      "before_median": 8,
-      "after_median": 9,
+      "before_median": 8.0,
+      "after_median": 9.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 36.8,
-      "down_share_pct": 37.7
+      "up_share_pct": 37.1,
+      "down_share_pct": 37.5
      }
     },
     {
@@ -288,38 +281,38 @@
       "down_share_pct": 25.0
      },
      "comparison": {
-      "n": 1411,
-      "before_sum": 8027,
-      "after_sum": 8265,
+      "n": 1406,
+      "before_sum": 7998,
+      "after_sum": 8234,
       "sum_change_pct": 3.0,
-      "before_median": 6,
-      "after_median": 5,
+      "before_median": 6.0,
+      "after_median": 5.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 28.0,
-      "down_share_pct": 30.3
+      "down_share_pct": 30.2
      }
     },
     {
      "kind": "band",
      "label": "10~49명",
      "treated": {
-      "n": 55,
-      "before_sum": 1276,
-      "after_sum": 1263,
-      "sum_change_pct": -1.0,
-      "before_median": 19,
-      "after_median": 19,
-      "median_rate_pct": 0.0,
-      "up_share_pct": 34.5,
-      "down_share_pct": 49.1
+      "n": 54,
+      "before_sum": 1259,
+      "after_sum": 1244,
+      "sum_change_pct": -1.2,
+      "before_median": 19.5,
+      "after_median": 20.0,
+      "median_rate_pct": -1.2,
+      "up_share_pct": 33.3,
+      "down_share_pct": 50.0
      },
      "comparison": {
-      "n": 1464,
-      "before_sum": 28433,
-      "after_sum": 27411,
+      "n": 1453,
+      "before_sum": 28219,
+      "after_sum": 27191,
       "sum_change_pct": -3.6,
-      "before_median": 16.0,
-      "after_median": 16.0,
+      "before_median": 16,
+      "after_median": 16,
       "median_rate_pct": -3.6,
       "up_share_pct": 32.9,
       "down_share_pct": 51.4
@@ -381,26 +374,26 @@
      "kind": "type",
      "label": "R&D",
      "treated": {
-      "n": 106,
-      "before_sum": 13536,
-      "after_sum": 13172,
+      "n": 105,
+      "before_sum": 13519,
+      "after_sum": 13153,
       "sum_change_pct": -2.7,
-      "before_median": 22.0,
-      "after_median": 21.5,
+      "before_median": 22,
+      "after_median": 22,
       "median_rate_pct": 0.0,
-      "up_share_pct": 39.6,
-      "down_share_pct": 46.2
+      "up_share_pct": 39.0,
+      "down_share_pct": 46.7
      },
      "comparison": {
-      "n": 3030,
-      "before_sum": 59625,
-      "after_sum": 58245,
+      "n": 3014,
+      "before_sum": 59382,
+      "after_sum": 57994,
       "sum_change_pct": -2.3,
       "before_median": 10.0,
       "after_median": 10.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 31.1,
-      "down_share_pct": 41.7
+      "down_share_pct": 41.6
      }
     },
     {
@@ -410,14 +403,14 @@
       "n": 2
      },
      "comparison": {
-      "n": 414,
-      "before_sum": 8733,
-      "after_sum": 8460,
-      "sum_change_pct": -3.1,
+      "n": 412,
+      "before_sum": 8708,
+      "after_sum": 8432,
+      "sum_change_pct": -3.2,
       "before_median": 16.0,
       "after_median": 16.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 31.2,
+      "up_share_pct": 31.3,
       "down_share_pct": 49.0
      }
     },
@@ -428,14 +421,14 @@
       "n": 5
      },
      "comparison": {
-      "n": 697,
-      "before_sum": 13543,
-      "after_sum": 13079,
-      "sum_change_pct": -3.4,
+      "n": 695,
+      "before_sum": 13518,
+      "after_sum": 13051,
+      "sum_change_pct": -3.5,
       "before_median": 16,
       "after_median": 15,
       "median_rate_pct": 0.0,
-      "up_share_pct": 33.4,
+      "up_share_pct": 33.5,
       "down_share_pct": 49.1
      }
     },
@@ -446,14 +439,14 @@
       "n": 1
      },
      "comparison": {
-      "n": 404,
-      "before_sum": 7689,
-      "after_sum": 7451,
+      "n": 402,
+      "before_sum": 7664,
+      "after_sum": 7423,
       "sum_change_pct": -3.1,
       "before_median": 16.0,
       "after_median": 15.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 31.2,
+      "up_share_pct": 31.3,
       "down_share_pct": 48.8
      }
     },
@@ -479,20 +472,20 @@
      "kind": "layer",
      "label": "국비",
      "treated": {
-      "n": 111,
-      "before_sum": 13695,
-      "after_sum": 13330,
+      "n": 110,
+      "before_sum": 13678,
+      "after_sum": 13311,
       "sum_change_pct": -2.7,
-      "before_median": 22,
-      "after_median": 22,
+      "before_median": 22.0,
+      "after_median": 22.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 38.7,
-      "down_share_pct": 46.8
+      "up_share_pct": 38.2,
+      "down_share_pct": 47.3
      },
      "comparison": {
-      "n": 3038,
-      "before_sum": 60294,
-      "after_sum": 58901,
+      "n": 3022,
+      "before_sum": 60051,
+      "after_sum": 58650,
       "sum_change_pct": -2.3,
       "before_median": 10.0,
       "after_median": 10.0,
@@ -508,7 +501,7 @@
    "before": "2024-12",
    "after": "2026-01",
    "treated_n": 335,
-   "comparison_pool_n": 3769,
+   "comparison_pool_n": 3742,
    "support_rows_n": 574,
    "blocks": [
     {
@@ -526,12 +519,12 @@
       "down_share_pct": 51.3
      },
      "comparison": {
-      "n": 3733,
-      "before_sum": 70839,
-      "after_sum": 69307,
+      "n": 3706,
+      "before_sum": 70498,
+      "after_sum": 68964,
       "sum_change_pct": -2.2,
-      "before_median": 9,
-      "after_median": 8,
+      "before_median": 9.0,
+      "after_median": 8.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 29.1,
       "down_share_pct": 40.5
@@ -552,15 +545,15 @@
       "down_share_pct": 60.5
      },
      "comparison": {
-      "n": 1026,
-      "before_sum": 17325,
-      "after_sum": 16873,
+      "n": 1020,
+      "before_sum": 17269,
+      "after_sum": 16812,
       "sum_change_pct": -2.6,
       "before_median": 8.0,
       "after_median": 8.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 27.4,
-      "down_share_pct": 40.1
+      "down_share_pct": 40.2
      }
     },
     {
@@ -604,15 +597,15 @@
       "down_share_pct": 31.6
      },
      "comparison": {
-      "n": 403,
-      "before_sum": 6516,
-      "after_sum": 6417,
-      "sum_change_pct": -1.5,
+      "n": 395,
+      "before_sum": 6391,
+      "after_sum": 6300,
+      "sum_change_pct": -1.4,
       "before_median": 8,
       "after_median": 7,
       "median_rate_pct": 0.0,
-      "up_share_pct": 30.5,
-      "down_share_pct": 36.2
+      "up_share_pct": 31.1,
+      "down_share_pct": 35.7
      }
     },
     {
@@ -648,15 +641,15 @@
       "down_share_pct": 54.8
      },
      "comparison": {
-      "n": 410,
-      "before_sum": 5665,
-      "after_sum": 5320,
+      "n": 409,
+      "before_sum": 5648,
+      "after_sum": 5305,
       "sum_change_pct": -6.1,
-      "before_median": 9.0,
-      "after_median": 8.0,
+      "before_median": 9,
+      "after_median": 8,
       "median_rate_pct": 0.0,
-      "up_share_pct": 21.5,
-      "down_share_pct": 47.8
+      "up_share_pct": 21.3,
+      "down_share_pct": 47.9
      }
     },
     {
@@ -674,15 +667,15 @@
       "down_share_pct": 53.3
      },
      "comparison": {
-      "n": 376,
-      "before_sum": 5187,
-      "after_sum": 5197,
+      "n": 371,
+      "before_sum": 5170,
+      "after_sum": 5180,
       "sum_change_pct": 0.2,
-      "before_median": 8.0,
-      "after_median": 7.0,
+      "before_median": 8,
+      "after_median": 7,
       "median_rate_pct": 0.0,
-      "up_share_pct": 31.1,
-      "down_share_pct": 35.6
+      "up_share_pct": 31.3,
+      "down_share_pct": 35.8
      }
     },
     {
@@ -700,15 +693,15 @@
       "down_share_pct": 45.5
      },
      "comparison": {
-      "n": 153,
-      "before_sum": 2808,
-      "after_sum": 2769,
+      "n": 150,
+      "before_sum": 2794,
+      "after_sum": 2754,
       "sum_change_pct": -1.4,
-      "before_median": 8,
-      "after_median": 9,
+      "before_median": 8.0,
+      "after_median": 9.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 37.3,
-      "down_share_pct": 41.2
+      "down_share_pct": 42.0
      }
     },
     {
@@ -752,15 +745,15 @@
       "down_share_pct": 52.3
      },
      "comparison": {
-      "n": 276,
-      "before_sum": 9335,
-      "after_sum": 9283,
+      "n": 270,
+      "before_sum": 9217,
+      "after_sum": 9159,
       "sum_change_pct": -0.6,
       "before_median": 15.5,
       "after_median": 16.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 29.0,
-      "down_share_pct": 46.7
+      "up_share_pct": 28.5,
+      "down_share_pct": 47.0
      }
     },
     {
@@ -778,15 +771,15 @@
       "down_share_pct": 55.4
      },
      "comparison": {
-      "n": 400,
-      "before_sum": 7440,
-      "after_sum": 7135,
+      "n": 402,
+      "before_sum": 7446,
+      "after_sum": 7141,
       "sum_change_pct": -4.1,
       "before_median": 9.0,
-      "after_median": 8.5,
+      "after_median": 8.0,
       "median_rate_pct": 0.0,
-      "up_share_pct": 31.2,
-      "down_share_pct": 38.8
+      "up_share_pct": 31.1,
+      "down_share_pct": 38.6
      }
     },
     {
@@ -830,15 +823,15 @@
       "down_share_pct": 36.6
      },
      "comparison": {
-      "n": 2061,
-      "before_sum": 11445,
-      "after_sum": 11812,
+      "n": 2045,
+      "before_sum": 11362,
+      "after_sum": 11722,
       "sum_change_pct": 3.2,
       "before_median": 5,
       "after_median": 5,
       "median_rate_pct": 0.0,
       "up_share_pct": 27.1,
-      "down_share_pct": 30.3
+      "down_share_pct": 30.4
      }
     },
     {
@@ -856,15 +849,15 @@
       "down_share_pct": 53.0
      },
      "comparison": {
-      "n": 1454,
-      "before_sum": 28297,
-      "after_sum": 27257,
+      "n": 1443,
+      "before_sum": 28039,
+      "after_sum": 27004,
       "sum_change_pct": -3.7,
-      "before_median": 16.0,
-      "after_median": 16.0,
-      "median_rate_pct": -4.4,
-      "up_share_pct": 31.1,
-      "down_share_pct": 52.4
+      "before_median": 16,
+      "after_median": 16,
+      "median_rate_pct": -4.3,
+      "up_share_pct": 31.0,
+      "down_share_pct": 52.3
      }
     },
     {
@@ -934,9 +927,9 @@
       "down_share_pct": 34.1
      },
      "comparison": {
-      "n": 3350,
-      "before_sum": 61580,
-      "after_sum": 60227,
+      "n": 3326,
+      "before_sum": 61253,
+      "after_sum": 59901,
       "sum_change_pct": -2.2,
       "before_median": 9.0,
       "after_median": 9.0,
@@ -952,15 +945,15 @@
       "n": 1
      },
      "comparison": {
-      "n": 598,
-      "before_sum": 3426,
-      "after_sum": 3533,
-      "sum_change_pct": 3.1,
+      "n": 594,
+      "before_sum": 3398,
+      "after_sum": 3501,
+      "sum_change_pct": 3.0,
       "before_median": 6.0,
       "after_median": 5.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 26.1,
-      "down_share_pct": 29.9
+      "down_share_pct": 30.1
      }
     },
     {
@@ -978,12 +971,12 @@
       "down_share_pct": 56.0
      },
      "comparison": {
-      "n": 3574,
-      "before_sum": 61288,
-      "after_sum": 59975,
+      "n": 3549,
+      "before_sum": 60961,
+      "after_sum": 59651,
       "sum_change_pct": -2.1,
-      "before_median": 9.0,
-      "after_median": 8.0,
+      "before_median": 9,
+      "after_median": 8,
       "median_rate_pct": 0.0,
       "up_share_pct": 29.2,
       "down_share_pct": 40.8
@@ -996,15 +989,15 @@
       "n": 4
      },
      "comparison": {
-      "n": 1062,
-      "before_sum": 12369,
-      "after_sum": 12217,
-      "sum_change_pct": -1.2,
+      "n": 1056,
+      "before_sum": 12313,
+      "after_sum": 12156,
+      "sum_change_pct": -1.3,
       "before_median": 8.0,
       "after_median": 8.0,
       "median_rate_pct": 0.0,
       "up_share_pct": 28.4,
-      "down_share_pct": 38.8
+      "down_share_pct": 38.9
      }
     },
     {
@@ -1022,9 +1015,9 @@
       "down_share_pct": 36.3
      },
      "comparison": {
-      "n": 3350,
-      "before_sum": 61580,
-      "after_sum": 60227,
+      "n": 3326,
+      "before_sum": 61253,
+      "after_sum": 59901,
       "sum_change_pct": -2.2,
       "before_median": 9.0,
       "after_median": 9.0,
@@ -1048,12 +1041,12 @@
       "down_share_pct": 55.8
      },
      "comparison": {
-      "n": 3574,
-      "before_sum": 61288,
-      "after_sum": 59975,
+      "n": 3549,
+      "before_sum": 60961,
+      "after_sum": 59651,
       "sum_change_pct": -2.1,
-      "before_median": 9.0,
-      "after_median": 8.0,
+      "before_median": 9,
+      "after_median": 8,
       "median_rate_pct": 0.0,
       "up_share_pct": 29.2,
       "down_share_pct": 40.8

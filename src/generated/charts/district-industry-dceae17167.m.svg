@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 398" width="100%" role="img" aria-label="남구 산업별 고용 인원. 섬유·패션 86명, 전기·전자 73명, 의료·바이오 33명, 자동차·부품 25명, 기계·금속 20명, 기타 제조 19명, 식품 11명, 화학·에너지 11명" style="max-width:360px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 398" width="100%" role="img" aria-label="남구 산업별 고용 인원. 섬유·패션 86명, 전기·전자 75명, 의료·바이오 33명, 자동차·부품 25명, 기타 제조 18명, 기계·금속 16명, 식품 11명, 화학·에너지 11명" style="max-width:360px;height:auto;font-size:14px">
 <title>남구 산업별 고용 인원</title>
-<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 14개월</text>
+<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text>
 <text x="8" y="48.0" fill="#1a1a1a">섬유·패션</text>
 <rect x="8.0" y="54" width="314.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="328.0" y="68.0" fill="#1a1a1a">86명</text>
 <text x="8" y="92.0" fill="#1a1a1a">전기·전자</text>
-<rect x="8.0" y="98" width="266.5" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="280.5" y="112.0" fill="#1a1a1a">73명</text>
+<rect x="8.0" y="98" width="273.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="287.8" y="112.0" fill="#1a1a1a">75명</text>
 <text x="8" y="136.0" fill="#1a1a1a">의료·바이오</text>
 <rect x="8.0" y="142" width="120.5" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="134.5" y="156.0" fill="#1a1a1a">33명</text>
 <text x="8" y="180.0" fill="#1a1a1a">자동차·부품</text>
 <rect x="8.0" y="186" width="91.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="105.3" y="200.0" fill="#1a1a1a">25명</text>
-<text x="8" y="224.0" fill="#1a1a1a">기계·금속</text>
-<rect x="8.0" y="230" width="73.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="87.0" y="244.0" fill="#1a1a1a">20명</text>
-<text x="8" y="268.0" fill="#1a1a1a">기타 제조</text>
-<rect x="8.0" y="274" width="69.4" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="83.4" y="288.0" fill="#1a1a1a">19명</text>
+<text x="8" y="224.0" fill="#1a1a1a">기타 제조</text>
+<rect x="8.0" y="230" width="65.7" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="79.7" y="244.0" fill="#1a1a1a">18명</text>
+<text x="8" y="268.0" fill="#1a1a1a">기계·금속</text>
+<rect x="8.0" y="274" width="58.4" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="72.4" y="288.0" fill="#1a1a1a">16명</text>
 <text x="8" y="312.0" fill="#1a1a1a">식품</text>
 <rect x="8.0" y="318" width="40.2" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="54.2" y="332.0" fill="#1a1a1a">11명</text>

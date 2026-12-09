@@ -1,45 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="100%" role="img" aria-label="식품 기업 수 추이. 2023-12부터 2026-08까지 33개월(자료 없는 달 19개는 점선으로 건너뜀). 식품 최근 505곳" style="max-width:720px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="100%" role="img" aria-label="식품 기업 수 추이. 2023-12부터 2026-10까지 35개월(자료 없는 달 20개는 점선으로 건너뜀). 식품 최근 509곳" style="max-width:720px;height:auto;font-size:14px">
 <title>식품 기업 수 추이</title>
 <line x1="72" x2="668" y1="296.0" y2="296.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="301.0" text-anchor="end" fill="#767676">460</text>
-<line x1="72" x2="668" y1="227.0" y2="227.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="232.0" text-anchor="end" fill="#767676">480</text>
-<line x1="72" x2="668" y1="158.0" y2="158.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="163.0" text-anchor="end" fill="#767676">500</text>
-<line x1="72" x2="668" y1="89.0" y2="89.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="94.0" text-anchor="end" fill="#767676">520</text>
+<text x="64" y="301.0" text-anchor="end" fill="#767676">480</text>
+<line x1="72" x2="668" y1="204.0" y2="204.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="64" y="209.0" text-anchor="end" fill="#767676">500</text>
+<line x1="72" x2="668" y1="112.0" y2="112.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="64" y="117.0" text-anchor="end" fill="#767676">520</text>
 <line x1="72" x2="668" y1="20.0" y2="20.0" stroke="#e0e0e0" stroke-width="1"/>
 <text x="64" y="25.0" text-anchor="end" fill="#767676">540</text>
-<text x="109.2" y="320" text-anchor="middle" fill="#767676">24.2</text>
-<text x="165.1" y="320" text-anchor="middle" fill="#767676">24.5</text>
-<text x="221.0" y="320" text-anchor="middle" fill="#767676">24.8</text>
-<text x="276.9" y="320" text-anchor="middle" fill="#767676">24.11</text>
-<text x="332.8" y="320" text-anchor="middle" fill="#767676">25.2</text>
-<text x="388.6" y="320" text-anchor="middle" fill="#767676">25.5</text>
-<text x="444.5" y="320" text-anchor="middle" fill="#767676">25.8</text>
-<text x="500.4" y="320" text-anchor="middle" fill="#767676">25.11</text>
-<text x="556.2" y="320" text-anchor="middle" fill="#767676">26.2</text>
-<text x="612.1" y="320" text-anchor="middle" fill="#767676">26.5</text>
-<text x="668.0" y="320" text-anchor="middle" fill="#767676">26.8</text>
+<text x="89.5" y="320" text-anchor="middle" fill="#767676">24.1</text>
+<text x="142.1" y="320" text-anchor="middle" fill="#767676">24.4</text>
+<text x="194.7" y="320" text-anchor="middle" fill="#767676">24.7</text>
+<text x="247.3" y="320" text-anchor="middle" fill="#767676">24.10</text>
+<text x="299.9" y="320" text-anchor="middle" fill="#767676">25.1</text>
+<text x="352.5" y="320" text-anchor="middle" fill="#767676">25.4</text>
+<text x="405.1" y="320" text-anchor="middle" fill="#767676">25.7</text>
+<text x="457.6" y="320" text-anchor="middle" fill="#767676">25.10</text>
+<text x="510.2" y="320" text-anchor="middle" fill="#767676">26.1</text>
+<text x="562.8" y="320" text-anchor="middle" fill="#767676">26.4</text>
+<text x="615.4" y="320" text-anchor="middle" fill="#767676">26.7</text>
+<text x="668.0" y="320" text-anchor="middle" fill="#767676">26.10</text>
 <line x1="72" x2="668" y1="296" y2="296" stroke="#767676" stroke-width="1"/>
-<path d="M90.6,140.8 L146.5,140.8 M146.5,140.8 L183.8,140.8 M202.4,140.8 L258.2,140.8 M332.8,140.8 L407.2,140.8 M407.2,140.8 L537.6,140.8 M537.6,140.8 L649.4,140.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
-<path d="M72.0,140.8 L90.6,140.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="72.0" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="90.6" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="146.5" cy="140.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M183.8,140.8 L202.4,140.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="183.8" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="202.4" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M258.2,140.8 L276.9,140.8 L295.5,140.8 L314.1,140.8 L332.8,140.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="258.2" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="276.9" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="295.5" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="314.1" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="332.8" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="407.2" cy="140.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="537.6" cy="140.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M649.4,140.8 L668.0,140.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="649.4" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="668.0" cy="140.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="668.0" cy="140.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<text x="676.0" y="145.8" fill="#1a1a1a" font-weight="600">505곳</text></svg>
+<path d="M89.5,162.6 L142.1,162.6 M142.1,162.6 L177.2,162.6 M194.7,162.6 L247.3,162.6 M317.4,162.6 L387.5,162.6 M387.5,162.6 L510.2,162.6 M510.2,162.6 L615.4,162.6 M632.9,162.6 L668.0,162.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
+<path d="M72.0,162.6 L89.5,162.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="72.0" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="89.5" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="142.1" cy="162.6" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M177.2,162.6 L194.7,162.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="177.2" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="194.7" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M247.3,162.6 L264.8,162.6 L282.4,162.6 L299.9,162.6 L317.4,162.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="247.3" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="264.8" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="282.4" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="299.9" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="317.4" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="387.5" cy="162.6" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="510.2" cy="162.6" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M615.4,162.6 L632.9,162.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="615.4" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="632.9" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="668.0" cy="162.6" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="668.0" cy="162.6" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<text x="676.0" y="167.6" fill="#1a1a1a" font-weight="600">509곳</text></svg>

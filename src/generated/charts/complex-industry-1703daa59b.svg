@@ -1,27 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 352" width="100%" role="img" aria-label="대구테크노폴리스산단 산업별 고용 인원. 자동차·부품 1,710명, 전기·전자 545명, 로봇 465명, 기계·금속 459명, 식품 81명, 섬유·패션 42명, 화학·에너지 16명, 소프트웨어·IT 13명, 의료·바이오 0명" style="max-width:720px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 352" width="100%" role="img" aria-label="대구테크노폴리스산단 산업별 고용 인원. 자동차·부품 1,720명, 전기·전자 550명, 로봇 475명, 기계·금속 451명, 식품 84명, 섬유·패션 41명, 화학·에너지 14명, 소프트웨어·IT 13명, 의료·바이오 0명" style="max-width:720px;height:auto;font-size:14px">
 <title>대구테크노폴리스산단 산업별 고용 인원</title>
-<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 14개월</text>
+<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text>
 <text x="92" y="56.0" text-anchor="end" fill="#1a1a1a">자동차·부품</text>
 <rect x="102.0" y="40" width="556.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="666.0" y="56.0" fill="#1a1a1a">1,710명</text>
+<text x="666.0" y="56.0" fill="#1a1a1a">1,720명</text>
 <text x="92" y="90.0" text-anchor="end" fill="#1a1a1a">전기·전자</text>
-<rect x="102.0" y="74" width="177.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="287.2" y="90.0" fill="#1a1a1a">545명</text>
+<rect x="102.0" y="74" width="177.8" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="287.8" y="90.0" fill="#1a1a1a">550명</text>
 <text x="92" y="124.0" text-anchor="end" fill="#1a1a1a">로봇</text>
-<rect x="102.0" y="108" width="151.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="261.2" y="124.0" fill="#1a1a1a">465명</text>
+<rect x="102.0" y="108" width="153.5" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="263.5" y="124.0" fill="#1a1a1a">475명</text>
 <text x="92" y="158.0" text-anchor="end" fill="#1a1a1a">기계·금속</text>
-<rect x="102.0" y="142" width="149.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="259.2" y="158.0" fill="#1a1a1a">459명</text>
+<rect x="102.0" y="142" width="145.8" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="255.8" y="158.0" fill="#1a1a1a">451명</text>
 <text x="92" y="192.0" text-anchor="end" fill="#1a1a1a">식품</text>
-<rect x="102.0" y="176" width="26.3" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="136.3" y="192.0" fill="#1a1a1a">81명</text>
+<rect x="102.0" y="176" width="27.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="137.2" y="192.0" fill="#1a1a1a">84명</text>
 <text x="92" y="226.0" text-anchor="end" fill="#1a1a1a">섬유·패션</text>
-<rect x="102.0" y="210" width="13.7" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="123.7" y="226.0" fill="#1a1a1a">42명</text>
+<rect x="102.0" y="210" width="13.3" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="123.3" y="226.0" fill="#1a1a1a">41명</text>
 <text x="92" y="260.0" text-anchor="end" fill="#1a1a1a">화학·에너지</text>
-<rect x="102.0" y="244" width="5.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="115.2" y="260.0" fill="#1a1a1a">16명</text>
+<rect x="102.0" y="244" width="4.5" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="114.5" y="260.0" fill="#1a1a1a">14명</text>
 <text x="92" y="294.0" text-anchor="end" fill="#1a1a1a">소프트웨어·IT</text>
 <rect x="102.0" y="278" width="4.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="114.2" y="294.0" fill="#1a1a1a">13명</text>

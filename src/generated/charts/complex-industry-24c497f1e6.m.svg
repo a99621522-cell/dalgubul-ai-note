@@ -1,36 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 530" width="100%" role="img" aria-label="서대구산단 산업별 고용 인원. 기타 서비스 2,007명, 섬유·패션 871명, 기계·금속 678명, 화학·에너지 447명, 기타 제조 401명, 식품 266명, 전기·전자 253명, 자동차·부품 230명, 의료·바이오 125명, 소프트웨어·IT 70명, 로봇 0명" style="max-width:360px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 530" width="100%" role="img" aria-label="서대구산단 산업별 고용 인원. 기타 서비스 1,996명, 섬유·패션 869명, 기계·금속 655명, 화학·에너지 446명, 기타 제조 390명, 식품 270명, 전기·전자 251명, 자동차·부품 226명, 의료·바이오 122명, 소프트웨어·IT 69명, 로봇 0명" style="max-width:360px;height:auto;font-size:14px">
 <title>서대구산단 산업별 고용 인원</title>
-<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 14개월</text>
+<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text>
 <text x="8" y="48.0" fill="#1a1a1a">기타 서비스</text>
 <rect x="8.0" y="54" width="290.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="304.0" y="68.0" fill="#1a1a1a">2,007명</text>
+<text x="304.0" y="68.0" fill="#1a1a1a">1,996명</text>
 <text x="8" y="92.0" fill="#1a1a1a">섬유·패션</text>
-<rect x="8.0" y="98" width="125.9" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="139.9" y="112.0" fill="#1a1a1a">871명</text>
+<rect x="8.0" y="98" width="126.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="140.3" y="112.0" fill="#1a1a1a">869명</text>
 <text x="8" y="136.0" fill="#1a1a1a">기계·금속</text>
-<rect x="8.0" y="142" width="98.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="112.0" y="156.0" fill="#1a1a1a">678명</text>
+<rect x="8.0" y="142" width="95.2" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="109.2" y="156.0" fill="#1a1a1a">655명</text>
 <text x="8" y="180.0" fill="#1a1a1a">화학·에너지</text>
-<rect x="8.0" y="186" width="64.6" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="78.6" y="200.0" fill="#1a1a1a">447명</text>
+<rect x="8.0" y="186" width="64.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="78.8" y="200.0" fill="#1a1a1a">446명</text>
 <text x="8" y="224.0" fill="#1a1a1a">기타 제조</text>
-<rect x="8.0" y="230" width="57.9" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="71.9" y="244.0" fill="#1a1a1a">401명</text>
+<rect x="8.0" y="230" width="56.7" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="70.7" y="244.0" fill="#1a1a1a">390명</text>
 <text x="8" y="268.0" fill="#1a1a1a">식품</text>
-<rect x="8.0" y="274" width="38.4" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="52.4" y="288.0" fill="#1a1a1a">266명</text>
+<rect x="8.0" y="274" width="39.2" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="53.2" y="288.0" fill="#1a1a1a">270명</text>
 <text x="8" y="312.0" fill="#1a1a1a">전기·전자</text>
-<rect x="8.0" y="318" width="36.6" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="50.6" y="332.0" fill="#1a1a1a">253명</text>
+<rect x="8.0" y="318" width="36.5" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="50.5" y="332.0" fill="#1a1a1a">251명</text>
 <text x="8" y="356.0" fill="#1a1a1a">자동차·부품</text>
-<rect x="8.0" y="362" width="33.2" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="47.2" y="376.0" fill="#1a1a1a">230명</text>
+<rect x="8.0" y="362" width="32.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="46.8" y="376.0" fill="#1a1a1a">226명</text>
 <text x="8" y="400.0" fill="#1a1a1a">의료·바이오</text>
-<rect x="8.0" y="406" width="18.1" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="32.1" y="420.0" fill="#1a1a1a">125명</text>
+<rect x="8.0" y="406" width="17.7" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="31.7" y="420.0" fill="#1a1a1a">122명</text>
 <text x="8" y="444.0" fill="#1a1a1a">소프트웨어·IT</text>
-<rect x="8.0" y="450" width="10.1" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="24.1" y="464.0" fill="#1a1a1a">70명</text>
+<rect x="8.0" y="450" width="10.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="24.0" y="464.0" fill="#1a1a1a">69명</text>
 <text x="8" y="488.0" fill="#1a1a1a">로봇</text>
 <rect x="8.0" y="494" width="0.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="14.0" y="508.0" fill="#1a1a1a">0명</text></svg>

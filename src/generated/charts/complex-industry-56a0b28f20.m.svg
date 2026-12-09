@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 310" width="100%" role="img" aria-label="경자구역 수성의료지구 산업별 고용 인원. 소프트웨어·IT 796명, 화학·에너지 13명, 자동차·부품 0명, 의료·바이오 0명, 전기·전자 0명, 기타 서비스 0명" style="max-width:360px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 310" width="100%" role="img" aria-label="경자구역 수성의료지구 산업별 고용 인원. 소프트웨어·IT 786명, 화학·에너지 13명, 자동차·부품 0명, 의료·바이오 0명, 전기·전자 0명, 기타 서비스 0명" style="max-width:360px;height:auto;font-size:14px">
 <title>경자구역 수성의료지구 산업별 고용 인원</title>
-<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 14개월</text>
+<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text>
 <text x="8" y="48.0" fill="#1a1a1a">소프트웨어·IT</text>
 <rect x="8.0" y="54" width="306.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="320.0" y="68.0" fill="#1a1a1a">796명</text>
+<text x="320.0" y="68.0" fill="#1a1a1a">786명</text>
 <text x="8" y="92.0" fill="#1a1a1a">화학·에너지</text>
-<rect x="8.0" y="98" width="5.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="19.0" y="112.0" fill="#1a1a1a">13명</text>
+<rect x="8.0" y="98" width="5.1" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="19.1" y="112.0" fill="#1a1a1a">13명</text>
 <text x="8" y="136.0" fill="#1a1a1a">자동차·부품</text>
 <rect x="8.0" y="142" width="0.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="14.0" y="156.0" fill="#1a1a1a">0명</text>

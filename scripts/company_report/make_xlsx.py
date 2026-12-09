@@ -56,6 +56,31 @@ def eok(x):
         return None
 
 
+SUMM: dict[str, str] = {}   # slug → 리포트 요약(main 이 채움)
+FIN_ITEMS = ROOT / "data/dart/fin_items.csv"
+AUDIT_OV = ROOT / "data/dart/audit_overview.csv"
+
+
+def first_sent(t: str, n: int = 260) -> str:
+    t = re.sub(r"\s+", " ", t or "").strip()
+    if len(t) <= n:
+        return t
+    cut = t.rfind(". ", 0, n)
+    return t[: cut + 1] if cut > 80 else t[:n] + "…"
+
+
+def made_of(ov: str) -> str:
+    """개요 문장에서 '…을(를) 제조·판매' 의 목적어만(예: '자동차 소결부품')."""
+    m = re.search(r"([가-힣A-Za-z0-9·,() ]{2,60}?)(?:의|을|를)\s*(?:제조|생산|가공|판매|도매|제작)", ov or "")
+    if not m:
+        m = re.search(r"([가-힣A-Za-z0-9·, ]{2,40}?)\s*제조업", ov or "")
+    if not m:
+        return ""
+    t = re.sub(r"^.*?(?:년|일)\s*(?:에\s*)?(?:설립되어|설립되었으며|설립하여)?\s*", "", m.group(1)).strip(" ,")
+    t = re.sub(r"^(?:주로|주요|주된|사업목적으로|목적으로)\s*", "", t)
+    return t if 2 <= len(t) <= 50 else ""
+
+
 def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[list]]:
     corp = json.loads((ROOT / "scripts/state/dart_corp.json").read_text(encoding="utf-8"))
     listed = {k: v for k, v in corp.items() if isinstance(v, dict) and v.get("daegu") and v.get("corp_cls") in ("Y", "K", "N")}
@@ -72,6 +97,23 @@ def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[
         cur = finU.setdefault(r["corp_code"], {}).get(r["fy"])
         if not cur or r["rcept_no"] > cur["rcept_no"]:
             finU[r["corp_code"]][r["fy"]] = r
+    prod = {}   # 상장: 사업보고서 주요 제품(가장 최근 해, 비중 큰 순)
+    for r in csv.DictReader(open(ROOT / "scripts/data/company_products.csv", encoding="utf-8")):
+        prod.setdefault(r["corp_code"], {}).setdefault(r["year"], []).append(r)
+    def prod_txt(code: str) -> str:
+        P = prod.get(code)
+        if not P:
+            return ""
+        rs = P[max(P)]
+        rs = sorted(rs, key=lambda r: -float(r["share_pct"] or 0))
+        out = []
+        for r in rs[:6]:
+            nm = (r["product"] or r["segment"]).strip()
+            if nm and nm not in ("기타", "합계", "계") and not any(nm == re.sub(r"\(\d+%\)$", "", x) for x in out):
+                out.append(f"{nm}({float(r['share_pct']):.0f}%)" if r["share_pct"] else nm)
+        return ", ".join(out)
+    mg = {r["corp_code"]: r for r in csv.DictReader(open(ROOT / "data/dart/mgmt.csv", encoding="utf-8"))} if (ROOT / "data/dart/mgmt.csv").exists() else {}
+    aov = {r["corp_code"]: r for r in csv.DictReader(open(AUDIT_OV, encoding="utf-8"))} if AUDIT_OV.exists() else {}
     # 공장등록(팩토리온) — 이름이 같은 공장을 합침(종사자 합, 단지·생산품은 종사자가 큰 공장)
     fo = {}
     for r in csv.DictReader(open(ROOT / "scripts/data/dalseong_companies.csv", encoding="utf-8")):
@@ -109,10 +151,11 @@ def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[
         return ksic_name.get(code, "") if code else ""
 
     cols = ["번호", "회사", "구분", "시장", "DART 고유번호", "구·군", "업종 코드", "업종 이름", "산업 묶음",
-            "공장등록 단지", "공장등록 생산품", "공장등록 종사자(명)", f"국민연금 가입자(명, {nps_month[:4]}-{nps_month[4:]})", "직원 수(사업보고서, 명)",
+            "무엇을 만드나(제품)", "공장등록 단지", "공장등록 생산품", "공장등록 종사자(명)", f"국민연금 가입자(명, {nps_month[:4]}-{nps_month[4:]})", "직원 수(사업보고서, 명)",
             "재무 기준", "매출 2023", "매출 2024", "매출 2025", "영업이익 2023", "영업이익 2024", "영업이익 2025",
             "순이익 2023", "순이익 2024", "순이익 2025", "자산 2025", "부채 2025", "자본 2025",
-            "매출 증감률 2025(%)", "영업이익률 2025(%)", "부채비율 2025(%)", "리포트", "리포트 주소", "한글 파일", "재무 출처"]
+            "매출 증감률 2025(%)", "영업이익률 2025(%)", "부채비율 2025(%)",
+            "회사 개요(DART 공시 원문 발췌)", "요약(리포트 또는 DART 값)", "리포트", "리포트 주소", "한글 파일", "재무 출처"]
     rows, seen = [], set()
 
     def add(name, kind, market, code, dist, ksic, group, fin3, fs, emp_dart, src):
@@ -127,12 +170,40 @@ def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[
         s23, s24, s25 = g("2023", "s"), g("2024", "s"), g("2025", "s")
         o25, a25, l25, e25 = g("2025", "o"), g("2025", "a"), g("2025", "l"), g("2025", "e")
         r = rep.get(k)
-        rows.append([0, name, kind, market, code, dist or f.get("district", ""), ksic, kname(ksic) or (n or {}).get("cname", "") or f.get("sector", ""), group,
-                     f.get("complex", ""), f.get("product", ""), f.get("workers") or None, n["n"] if n else None, emp_dart,
+        sector = kname(ksic) or (n or {}).get("cname", "") or f.get("sector", "")
+        if kind == "상장":
+            ov = first_sent((mg.get(code) or {}).get("overview", ""), 300)
+            ovs = "DART 사업보고서 '경영진단' 개요" if ov else ""
+        else:
+            ov = (aov.get(code) or {}).get("overview", "")
+            ovs = "DART 감사보고서 주석 '일반사항'" if ov else ""
+        made = prod_txt(code) if kind == "상장" else ""
+        made = made or made_of(ov) or f.get("product", "") or sector
+        if r and SUMM.get(r[11]):
+            summ = SUMM[r[11]]
+        elif s25 or s24:
+            yy = "2025" if s25 else "2024"
+            o = g(yy, "o")
+            bits = [f"{name}({sector or '업종 미상'}{', ' + dist if dist else ''})."]
+            if ov:
+                bits.append(first_sent(ov, 160))
+            bits.append(f"매출 {s23:,.1f}억 원(2023) → {(s25 or s24):,.1f}억 원({yy})" if s23 else f"매출 {(s25 or s24):,.1f}억 원({yy})")
+            if o is not None:
+                bits[-1] += f", 영업{'이익' if o >= 0 else '손실'} {abs(o):,.1f}억 원"
+            if l25 is not None and e25:
+                bits[-1] += f", 부채비율 {l25 / e25 * 100:.0f}%" if e25 > 0 else ", 자본잠식"
+            bits[-1] += f"({'DART 사업보고서' if kind == '상장' else 'DART 감사보고서'})."
+            bits.append("자동 정리 — 평가·전망은 싣지 않음.")
+            summ = " ".join(bits)
+        else:
+            summ = ""
+        rows.append([0, name, kind, market, code, dist or f.get("district", ""), ksic, sector, group,
+                     made, f.get("complex", ""), f.get("product", ""), f.get("workers") or None, n["n"] if n else None, emp_dart,
                      fs, s23, s24, s25, g("2023", "o"), g("2024", "o"), o25, g("2023", "n"), g("2024", "n"), g("2025", "n"), a25, l25, e25,
                      round((s25 / s24 - 1) * 100, 1) if s25 and s24 else None,
                      round(o25 / s25 * 100, 1) if o25 is not None and s25 else None,
                      round(l25 / e25 * 100, 1) if l25 is not None and e25 and e25 > 0 else None,
+                     (ov + (f" [{ovs}]" if ovs else "")) if ov else "", summ,
                      r[8] if r else "", r[9] if r else "", r[10] if r else "", src])
 
     for code, v in sorted(listed.items(), key=lambda kv: kv[1]["name"]):
@@ -167,6 +238,8 @@ def main() -> int:
                 sl, ti, tp, sm = json.loads(line)
                 pend.append({"slug": sl, "title": ti, "summary": sm, "topics": tp, "date": qslug.get(sl, {}).get("date", ""), "hwpx": f"/hwpx/{sl}.hwpx", "pending": True})
     files = report_files()
+    for f in files + pend:
+        SUMM[f["slug"]] = f.get("summary", "")
     corp = json.loads((ROOT / "scripts/state/dart_corp.json").read_text(encoding="utf-8"))
     byname = {v["name"]: v for v in corp.values() if isinstance(v, dict) and v.get("daegu")}
     fin = {}
@@ -247,7 +320,7 @@ def main() -> int:
         ["비상장 순서표(감사보고서 있는 대구 본사 제조업)", len(q)],
     ] + [[f"  {ko[k]}", v] for k, v in st.items() if v] + [
         ["", ""], ["하루에 쓰는 곳", PER_DAY], ["남은 곳이 끝나는 날(어림)", (today + timedelta(days=-(-st.get("todo", 0) // PER_DAY))).isoformat() if st.get("todo") else "끝"],
-        ["", ""], ["시트", "기업 데이터(가공용) = 상장·비상장 회사 하나에 한 줄(업종·종업원·재무 2023~2025·비율·리포트 주소) / 기업 리포트 = 리포트 있는 회사(사이트 주소·한글 파일) / 비상장 순서표 = 495곳 상태·예정일 / 그 밖의 리포트"],
+        ["", ""], ["시트", "기업 데이터(가공용) = 상장·비상장 회사 하나에 한 줄(업종·무엇을 만드나·종업원·재무 2023~2025·비율·DART 개요·요약·리포트 주소) / 재무제표(항목별) = 회사 × 사업연도 한 줄, 재무상태표·손익계산서·현금흐름표 과목 35개 칸(백만 원) / 기업 리포트 = 리포트 있는 회사(사이트 주소·한글 파일) / 비상장 순서표 = 495곳 상태·예정일 / 그 밖의 리포트"],
         ["메모 칸", "각 시트 맨 오른쪽 '메모'는 운영자용 빈칸(다시 만들면 지워지니 따로 적을 것은 다른 이름으로 저장)"],
     ]
     for r in summary:
@@ -257,12 +330,36 @@ def main() -> int:
 
     dcols, drows = company_data(comp_rows, q)
     ws_d = wb.create_sheet("기업 데이터(가공용)", 1)
-    sheet(ws_d, dcols, drows, [6, 20, 7, 8, 11, 8, 8, 24, 11, 16, 28, 10, 10, 10, 7] + [10] * 15 + [12, 40, 44, 18])
+    sheet(ws_d, dcols, drows, [6, 20, 7, 8, 11, 8, 8, 24, 11, 34, 16, 28, 10, 10, 10, 7] + [10] * 15 + [60, 80, 12, 40, 44, 18])
     for row in ws_d.iter_rows(min_row=2):
-        for c in row[15:30]:
+        for c in row[16:31]:
             if isinstance(c.value, (int, float)):
                 c.number_format = "#,##0.0"
     ws_d.cell(row=len(drows) + 3, column=2, value="단위: 매출·이익·자산·부채·자본은 억 원(원 단위 공시 ÷ 1억, 소수 한 자리). 비율은 공시 값 나눗셈. 비어 있으면 공시·자료 없음. 국민연금·공장등록은 회사 이름이 같은 사업장을 더한 값(동명 다른 회사가 섞일 수 있음).")
+    # 재무제표(항목별) — 회사 × 사업연도 한 줄, 과목마다 한 칸(백만 원)
+    if FIN_ITEMS.exists():
+        ITEM_ORDER = re.findall(r'^    \("([^"]+)", "(?:BS|IS|CF)"', (ROOT / "scripts/collect_fin_items.py").read_text(encoding="utf-8"), re.M)
+        info = {r[4]: r for r in drows if r[4]}
+        fi = {}
+        for r in csv.DictReader(open(FIN_ITEMS, encoding="utf-8")):
+            if r["fy"] not in ("2023", "2024", "2025"):
+                continue
+            d = fi.setdefault((r["corp_code"], r["fy"]), {"fs": r["fs"], "src": r["src"].replace("(전기)", ""), "name": r["name"], "kind": r["kind"]})
+            d[r["item"]] = int(r["value"])
+        frows = []
+        for (code, fy), d in sorted(fi.items(), key=lambda kv: ((info.get(kv[0][0]) or [9999])[0], kv[0][0], kv[0][1])):
+            i0 = info.get(code)
+            frows.append([i0[0] if i0 else None, i0[1] if i0 else d["name"], d["kind"], code, i0[5] if i0 else "", i0[7] if i0 else "", int(fy), d["fs"]]
+                         + [round(d[k] / 1e6) if k in d else None for k in ITEM_ORDER]
+                         + [f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={d['src']}" if d["src"] else ""])
+        ws_f = wb.create_sheet("재무제표(항목별)", 2)
+        sheet(ws_f, ["번호", "회사", "구분", "DART 고유번호", "구·군", "업종 이름", "사업연도", "재무제표"] + [f"{k}" for k in ITEM_ORDER] + ["원문(DART)"],
+              frows, [6, 20, 7, 11, 8, 20, 8, 7] + [11] * len(ITEM_ORDER) + [44])
+        for row in ws_f.iter_rows(min_row=2):
+            for c in row[8:8 + len(ITEM_ORDER)]:
+                if isinstance(c.value, (int, float)):
+                    c.number_format = "#,##0"
+        ws_f.cell(row=len(frows) + 3, column=2, value="단위: 백만 원(공시 원 단위 ÷ 100만, 반올림). 상장 = DART 사업보고서 전체 재무제표(연결 먼저, 없으면 별도). 비상장 = DART 감사보고서 원문 재무제표 표(별도, 당기·전기). 같은 과목이 회사마다 다른 이름으로 공시돼 맞추지 못한 과목은 빈칸. 손실·유출은 음수. '번호'는 '기업 데이터(가공용)' 시트 번호와 같다.")
     sheet(wb.create_sheet("기업 리포트"),
           ["번호", "회사", "구분", "구·군", "업종", "매출(억 원, 최근)", "리포트 제목", "올린 날", "상태", "사이트 주소", "한글 파일", "slug", "메모"],
           comp_rows, [6, 18, 7, 9, 12, 10, 60, 11, 14, 48, 52, 32, 20])

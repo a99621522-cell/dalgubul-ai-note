@@ -1,4 +1,6 @@
 ---
+import FinItems from '../../components/FinItems.astro';
+import { finItemsByCode } from '../../lib/finItems';
 import Base from '../../layouts/Base.astro';
 import { dartCorps, eok, ymd, opMargin, revGrowth, pct1, pct1n, debtRatio, n0, mil, purposeOf, isListed, productsByCode, empByCode, rndByCode, invByCode, futByCode, qByCode, qKey, qLabel, qPrev, perfByCode, mgmtByCode, notesByCode, irByCode, halfYear, growth, ratio, empHalfByCode, empRowsByCode, execByCode } from '../../lib/dart';
 import { companies, normName } from '../../lib/csv';
@@ -8,6 +10,7 @@ export function getStaticPaths() {
   return dartCorps().corps.map(c => ({ params: { code: c.code } }));
 }
 const { code } = Astro.params;
+const fi = finItemsByCode(code as string);
 const { corps, years } = dartCorps();
 const c = corps.find(x => x.code === code)!;
 const listed = isListed(c.cls);
@@ -113,6 +116,8 @@ const hCell = (k: string): string => { if (!h) return '—';
     </table></div>)}
     {finYears.length > 0 && <p class="meta">{h && <>'{hy} 상반기' 열은 {hy}년 반기보고서의 1~6월 누적 손익과 6월 말 재무상태({h.fs})이고, 그 열의 매출액 증가율은 전년 상반기 대비입니다(<a href={h.cur.source_url} rel="noopener">반기보고서 원문</a>). </>}{revAcc && `이 회사는 매출액 계정이 없어(금융업) 사업보고서 손익계산서의 '${revAcc}'을 매출액 자리에 넣었습니다. `}매출액 증가율 = (그해 ÷ 전년 − 1) × 100, 영업이익률 = 영업이익 ÷ 매출액 × 100, 부채비율 = 부채총계 ÷ 자본총계 × 100 — 공시 값을 나눈 것. 연구개발비·직원 수는 사업보고서 '연구개발 활동'·'직원 등의 현황' 값(아래 표)(기준이 다른 해끼리는 계산하지 않음). 원문: {finYears.map((y, i) => <>{i ? ' · ' : ''}<a href={c.years[y].source_url} rel="noopener">{y}년 사업보고서</a></>)}</p>}
   </section>
+
+  {fi && <FinItems b={fi} />}
 
   {qs.length > 0 && (
   <section>

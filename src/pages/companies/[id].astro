@@ -1,4 +1,6 @@
 ---
+import FinItems from '../../components/FinItems.astro';
+import { finItemsByName, auditOverview } from '../../lib/finItems';
 import hwpxCompat from '../../../data/hwpx/compat.json';
 import Base from '../../layouts/Base.astro';
 import PostList from '../../components/PostList.astro';
@@ -26,6 +28,8 @@ const factRows = facts.map(f => ({ ...factLabel(f), detail: f.detail, source: f.
 const ventureInvested = facts.some(f => f.tag === 'venture' && /벤처투자유형/.test(f.detail));
 const support3y = recentSupport(supportAll, 3);
 const fin = financialsOf(c.name).slice(0, 3);
+const fi = fin.length ? undefined : finItemsByName(c.name);   // 감사보고서 비상장 회사(DART 사업보고서가 없는 곳)
+const aov = fi ? auditOverview(fi.code) : undefined;
 const dartEmp = employeesOf(c.name).slice(0, 3);
 const dartRndRows = rndOf(c.name).slice(0, 3);
 const dartInv = investOf(c.name);
@@ -150,6 +154,10 @@ const card = {
         </table></div>
       )}
     </section>)}
+    {fi && (<>
+      {aov && (<section aria-label="감사보고서 회사 개요"><div class="section-head"><h2>회사 개요 (감사보고서)</h2><span class="meta">{aov.fy}년 감사보고서 주석 '일반사항' · 회사 문구</span></div><p>{aov.overview}</p><p class="meta">설립·소재지·사업 내용 문장만 옮겼습니다(주주·지분 문장은 싣지 않음). <a href={`https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${aov.src}`} rel="noopener">감사보고서 원문</a></p></section>)}
+      <FinItems b={fi} title="재무제표 (DART 감사보고서)" />
+    </>)}
     {(fin.length > 0 || dartEmp.length > 0 || dartRndRows.length > 0 || dartInv.length > 0) && (
       <section class="fin" aria-label="공시 재무">
         {fin.length > 0 && (<>

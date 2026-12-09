@@ -1,4 +1,6 @@
 ---
+import { dataXlsx } from '../lib/finItems';
+const dx = dataXlsx();
 import Base from '../layouts/Base.astro';
 import { dartCorps, eok, countBy, futureDisclosures, ymd, dartEmployees, n0, mil, dartRnd, dartInvest, purposeOf, isListed, makesOf, opMargin, revGrowth, pct1, pct1n, debtRatio, dartQuarters, qKey, qLabel, qYoY, dartPerf, dartNotes, dartIR, halfYear, growth, ratio, dartEmpHalf, lastEndedQuarter, quarterStatus, qDue } from '../lib/dart';
 import type { DartQuarter } from '../lib/dart';
@@ -115,7 +117,7 @@ const f = (won?: string) => { const v = eok(won); return v == null ? '—' : v.t
 ---
 <Base title={part === 'fin' ? '대구시 상장기업' : `대구시 상장기업 — ${partName}`} crumb={part === 'fin' ? undefined : partName} description={`본사가 대구인 상장 회사 ${corps.length}곳(유가증권·코스닥·코넥스)의 최근 3개 사업연도 매출액·영업이익·직원·연구개발비·타법인 출자·미래 산업 관련 공시(DART 공시 값 그대로).`} current="listed" wide>
   <div class="section-head"><h1>{part === 'fin' ? '대구시 상장기업' : `상장기업 ${partName}`}</h1><span class="meta">{corps.length}곳 · {years[0]}~{last} 사업연도 · {asOf} 받음 · 금융감독원 DART</span></div>
-  {part !== 'audit' && <p class="lede">금융감독원 전자공시(DART) 기업개황의 본사 주소가 대구인 상장 회사 {corps.length}곳입니다. 회사 이름을 누르면 재무·직원·연구개발비·출자·공시를 한 페이지에서 봅니다. 재무는 연결재무제표가 있으면 연결, 없으면 개별 값이고 원 단위 공시 값을 억 원으로 나눠 적었습니다. 가나다순이며 순위나 평가가 아닙니다.</p>}
+  {part !== 'audit' && <p class="lede">금융감독원 전자공시(DART) 기업개황의 본사 주소가 대구인 상장 회사 {corps.length}곳입니다. 회사 이름을 누르면 재무·직원·연구개발비·출자·공시를 한 페이지에서 봅니다. 재무는 연결재무제표가 있으면 연결, 없으면 개별 값이고 원 단위 공시 값을 억 원으로 나눠 적었습니다. 가나다순이며 순위나 평가가 아닙니다.{dx && <> 상장 회사와 감사보고서를 내는 대구 본사 비상장 제조업 회사의 업종·제품·직원·재무 2023~2025와 재무제표 과목별 값을 한 파일로 <a href={dx.href} download>엑셀 내려받기({dx.size})</a>.</>}</p>}
   <nav class="sub-tabs" aria-label="상장기업 자료">{TABS.map(([k, name, path]) => <a href={`/listed/${path ? path + '/' : ''}`} aria-current={k === part ? 'page' : undefined}>{name}</a>)}<a href="/listed/#unlisted">비상장 공시 회사</a></nav>
 
   {part === 'audit' && <AuditCompare />}

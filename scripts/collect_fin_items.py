@@ -21,6 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import collect_dart_notes as N  # noqa: E402  get·doc_xml·clean·nums·stmt_of·ROMAN
+from html import unescape as _ue  # noqa: E402
+N.unescape = getattr(N, "unescape", _ue)
 
 OUT = ROOT / "data/dart/fin_items.csv"
 R = N.ROMAN
@@ -101,11 +103,22 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             if mu:
                 unit = UNIT[mu.group(1)]
                 break
-        for tr in trs[:2]:
-            st = N.stmt_of(N.clean(tr))
-            if st:
-                ctx = st
+        tst = None
+        for tr in trs[:2]:   # 표 첫 줄 제목 — '재 무 상 태 표 제45(당)기 …' 처럼 길어도 앞 글자로
+            t = re.sub(r"\s+", "", N.clean(tr))[:24]
+            tst = N.stmt_of(t) or next((v for k, v in (("자본변동표", "SCE"), ("현금흐름표", "CF"), ("손익계산서", "IS"), ("재무상태표", "BS"), ("대차대조표", "BS")) if k in t), None)
+            if tst:
                 break
+        if not tst:   # 제목을 못 찾으면 표 안 과목으로(2026-12-09: 제목이 표 밖 긴 글이라 ctx 가 비던 감사보고서)
+            heads = {re.sub(r"[\s\dⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ.()주석,]", "", N.clean((re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I) or [""])[0])) for tr in trs}
+            if {"자산총계", "부채총계", "부채와자본총계"} & heads:
+                tst = "BS"
+            elif any(h.startswith("영업활동") for h in heads):
+                tst = "CF"
+            elif {"매출원가", "판매비와관리비", "매출총이익"} & heads or any(h.startswith("당기순") for h in heads):
+                tst = "IS"
+        if tst:
+            ctx = tst
         if ctx not in ("BS", "IS", "CF"):
             continue
         for tr in trs:
@@ -124,6 +137,32 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 cur, prev = -abs(cur), (-abs(prev) if prev is not None else None)
             got[key] = (cur * unit, prev * unit if prev is not None else None)
     return got
+
+
+OV_OUT = ROOT / "data/dart/audit_overview.csv"
+OV_DROP = re.compile(r"주주|지분|소유|대표이사|대표자|이사회|%|퍼센트|주식수|보통주|우선주|자본금|발행")
+
+
+def overview_from_audit(xml: str) -> str:
+    """감사보고서 주석 1 '일반사항(회사의 개요)'에서 설립·소재지·사업 내용 문장만(주주·지분·대표 문장은 뺀다 — 개인 이름이 섞임)."""
+    text = re.sub(r"\s+", " ", N.unescape(re.sub(r"<[^>]+>", " ", xml)))
+    m = re.search(r"(?:1\.|1\)|Ⅰ\.)?\s*(?:일\s*반\s*사\s*항|회\s*사\s*의\s*개\s*요|당\s*사\s*의\s*개\s*요)", text[len(text) // 5:])
+    if not m:
+        return ""
+    st = len(text) // 5 + m.end()
+    seg = text[st: st + 1800]
+    end = re.search(r"\s(?:2\.|\(2\)|1\.2|\(\d\)\s*주주|2\)\s)", seg)
+    seg = seg[: end.start()] if end else seg
+    out = []
+    for sen in re.split(r"(?<=[다음함])\.\s|(?<=니다)\.\s", seg):
+        sen = sen.strip(" .")
+        if len(sen) < 12 or OV_DROP.search(sen):
+            continue
+        if re.search(r"설립|제조|판매|생산|사업|영위|본사|본점|공장|소재|위치|가공|도매|서비스|개발|이전|상호|변경", sen):
+            out.append(sen + ".")
+        if sum(len(x) for x in out) > 360:
+            break
+    return " ".join(out)[:420]
 
 
 def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
@@ -156,6 +195,7 @@ def main(argv: list[str]) -> int:
     corp = json.loads((ROOT / "scripts/state/dart_corp.json").read_text(encoding="utf-8"))
     listed = [(k, v["name"]) for k, v in corp.items() if isinstance(v, dict) and v.get("daegu") and v.get("corp_cls") in ("Y", "K", "N")]
     q = [(r["corp_code"], r["name"]) for r in csv.DictReader(open(ROOT / "scripts/company_report/queue.csv", encoding="utf-8"))]
+    ovs = {r["corp_code"]: r for r in csv.DictReader(open(OV_OUT, encoding="utf-8"))} if OV_OUT.exists() else {}
     n_done = 0
     if only in ("", "listed"):
         for code, name in listed:
@@ -189,12 +229,16 @@ def main(argv: list[str]) -> int:
                 if not xml:
                     continue
                 got = items_from_audit(xml)
+                if code not in ovs or ovs[code]["fy"] < y:
+                    ov = overview_from_audit(xml)
+                    if ov:
+                        ovs[code] = {"corp_code": code, "name": name, "fy": y, "overview": ov, "src": x["rcept_no"]}
                 py = str(int(y) - 1)
                 for k, (cur, prev) in got.items():
                     rows[(code, y, k)] = {"corp_code": code, "name": name, "kind": "비상장", "fy": y, "fs": "별도", "item": k, "value": cur, "src": x["rcept_no"]}
                     if prev is not None and (code, py, k) not in rows:   # 전기 값은 그해 보고서가 없을 때만
                         rows[(code, py, k)] = {"corp_code": code, "name": name, "kind": "비상장", "fy": py, "fs": "별도", "item": k, "value": prev, "src": x["rcept_no"] + "(전기)"}
-                print(f"[비상장] {name} {y} {len(got)}항목", flush=True)
+                print(f"[비상장] {name} {y} {len(got)}항목 · 개요 {len(ovs.get(code, {}).get('overview', ''))}자", flush=True)
             n_done += 1
             if limit and n_done >= limit:
                 break
@@ -204,6 +248,11 @@ def main(argv: list[str]) -> int:
         w = csv.DictWriter(f, fieldnames=["corp_code", "name", "kind", "fy", "fs", "item", "value", "src"])
         w.writeheader()
         w.writerows(out)
+    with open(OV_OUT, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["corp_code", "name", "fy", "overview", "src"])
+        w.writeheader()
+        w.writerows(sorted(ovs.values(), key=lambda r: r["name"]))
+    print(f"→ {OV_OUT} {len(ovs)}곳")
     print(f"→ {OUT} {len(out)}행, 회사 {len({r['corp_code'] for r in out})}곳")
     return 0
 

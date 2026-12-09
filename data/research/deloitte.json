@@ -3,7 +3,7 @@
  "name": "Deloitte Insights(비공식 RSS 집계)",
  "group": "해외 컨설팅",
  "home": "https://www.deloitte.com",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
  "method": "rss(ntent.com/yushakareem/public-deloitte-in)",
  "items": [
@@ -29,7 +29,7 @@
    "title": "TMT Predictions 2026",
    "url": "https://www.deloitte.com/us/en/insights/industry/technology/technology-media-and-telecom-predictions.html",
    "date": "",
-   "summary": "Article • 9-min read • Deloitte predicts 2026 will see the gap between the promise and reality of AI narrow, as further movements towards getting it to scale are made"
+   "summary": "Article • 4-min read • AI is redirecting billions of dollars across the technology, media, and telecommunications industry. One challenge in 2027 is finding which bets will earn sustainable returns."
   },
   {
    "title": "Deloitte Insights Magazine, issue 33",

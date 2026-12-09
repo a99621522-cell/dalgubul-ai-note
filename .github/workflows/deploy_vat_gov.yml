@@ -40,7 +40,7 @@ jobs:
         env:
           EV: ${{ github.event_name }}
           ONE: ${{ inputs.gov }}
-          PUSH_GOVS: "suseong"
+          PUSH_GOVS: "daegu dong seo nam buk suseong dalseo dalseong gunwi"   # 2026-12-04 운영자 '달성군도 수성구 처럼 해' → 2026-12-06 '다른 자치단체도 마찬가지야' — 모든 지자체 사이트를 푸시 때 함께
         run: |
           if [ "$EV" = push ]; then if ! echo " $PUSH_GOVS " | grep -q " $GOV "; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "건너뜀(자동 배포는 $PUSH_GOVS 만): $GOV"; fi; exit 0; fi
           W="${ONE:-suseong}"; if [ "$W" != all ] && [ "$W" != "$GOV" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "건너뜀: $GOV"; fi
@@ -67,8 +67,10 @@ jobs:
           cp -r dist/fonts out/fonts
           cp dist/favicon.svg out/ 2>/dev/null || true
           [ -f dist/vat-revenue.json ] && cp dist/vat-revenue.json out/
+          [ -f dist/vat-laws.json ] && cp dist/vat-laws.json out/
           [ -d dist/vat-expense ] && cp -r dist/vat-expense out/vat-expense
           { printf '/ /vat/review/ 302\n/vat /vat/review/ 302\n/vat/ /vat/review/ 302\n'; for d in dist/vat/*/; do n=$(basename "$d"); [ "$n" = review ] || printf '/vat/%s /vat/review/ 302\n/vat/%s/ /vat/review/ 302\n/vat/%s/* /vat/review/ 302\n' "$n" "$n" "$n"; done; } > out/_redirects
+          cp config/vat_headers.txt out/_headers
           printf '<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=/vat/review/"><title>부가세 돌려받기</title><p><a href="/vat/review/">지난 부가세 돌려받기로 가기</a></p></html>\n' > out/404.html
           echo "파일 $(find out -type f | wc -l)개, $(du -sh out | cut -f1)"; ls out/vat-expense
       - name: 전용 사이트 확인 시험

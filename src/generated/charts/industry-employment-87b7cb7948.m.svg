@@ -14,20 +14,20 @@
 <text x="154.2" y="280" text-anchor="middle" fill="#767676">25년</text>
 <text x="241.2" y="280" text-anchor="middle" fill="#767676">26년</text>
 <line x1="60" x2="292" y1="256" y2="256" stroke="#767676" stroke-width="1"/>
-<path d="M67.2,224.9 L89.0,215.8 M89.0,215.8 L103.5,210.4 M110.8,208.8 L132.5,207.1 M161.5,199.0 L190.5,184.7 M190.5,184.7 L241.2,168.2 M241.2,168.2 L284.8,109.7" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
-<path d="M60.0,225.8 L67.2,224.9" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="60.0" cy="225.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="67.2" cy="224.9" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="89.0" cy="215.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M103.5,210.4 L110.8,208.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="103.5" cy="210.4" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="110.8" cy="208.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M132.5,207.1 L139.8,204.2 L147.0,204.2 L154.2,204.4 L161.5,199.0" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="132.5" cy="207.1" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="139.8" cy="204.2" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="147.0" cy="204.2" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="154.2" cy="204.4" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="161.5" cy="199.0" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M67.2,222.0 L89.0,212.0 M89.0,212.0 L103.5,206.3 M110.8,204.7 L132.5,203.1 M161.5,194.7 L190.5,184.7 M190.5,184.7 L241.2,168.2 M241.2,168.2 L284.8,109.7" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
+<path d="M60.0,223.9 L67.2,222.0" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="60.0" cy="223.9" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="67.2" cy="222.0" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="89.0" cy="212.0" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M103.5,206.3 L110.8,204.7" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="103.5" cy="206.3" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="110.8" cy="204.7" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M132.5,203.1 L139.8,199.8 L147.0,200.4 L154.2,200.7 L161.5,194.7" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="132.5" cy="203.1" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="139.8" cy="199.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="147.0" cy="200.4" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="154.2" cy="200.7" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="161.5" cy="194.7" r="3" style="fill:var(--primary,#1B4F9B)"/>
 <circle cx="190.5" cy="184.7" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
 <circle cx="241.2" cy="168.2" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
 <path d="M284.8,109.7 L292.0,102.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 530" width="100%" role="img" aria-label="의료·바이오 산단별 고용 인원. 산단 외 1,390명, 대구연구개발특구 965명, 성서5차산단 776명, 성서산단 689명, 개별입지 386명, 서대구산단 119명, 대구제3산단 91명, 대구금호워터폴리스산단 24명, 북구검단산단 14명, 달성2차산단 3명, 그 밖의 단지 3명" style="max-width:360px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 530" width="100%" role="img" aria-label="의료·바이오 산단별 고용 인원. 산단 외 1,390명, 대구연구개발특구 965명, 성서5차산단 776명, 성서산단 689명, 개별입지 386명, 서대구산단 125명, 대구제3산단 81명, 대구금호워터폴리스산단 24명, 북구검단산단 14명, 달성2차산단 3명, 그 밖의 단지 3명" style="max-width:360px;height:auto;font-size:14px">
 <title>의료·바이오 산단별 고용 인원</title>
 <text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 14개월</text>
 <text x="8" y="48.0" fill="#1a1a1a">산단 외</text>
@@ -17,11 +17,11 @@
 <rect x="8.0" y="230" width="80.5" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="94.5" y="244.0" fill="#1a1a1a">386명</text>
 <text x="8" y="268.0" fill="#1a1a1a">서대구산단</text>
-<rect x="8.0" y="274" width="24.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="38.8" y="288.0" fill="#1a1a1a">119명</text>
+<rect x="8.0" y="274" width="26.1" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="40.1" y="288.0" fill="#1a1a1a">125명</text>
 <text x="8" y="312.0" fill="#1a1a1a">대구제3산단</text>
-<rect x="8.0" y="318" width="19.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="33.0" y="332.0" fill="#1a1a1a">91명</text>
+<rect x="8.0" y="318" width="16.9" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="30.9" y="332.0" fill="#1a1a1a">81명</text>
 <text x="8" y="356.0" fill="#1a1a1a">대구금호워터폴리스산단</text>
 <rect x="8.0" y="362" width="5.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="19.0" y="376.0" fill="#1a1a1a">24명</text>

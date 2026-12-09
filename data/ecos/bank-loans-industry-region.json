@@ -8,9 +8,9 @@
   "2021Q1",
   "2026Q4"
  ],
- "rows_total": 16407,
- "rows_kept": 902,
- "latest": "2026Q2",
+ "rows_total": 17195,
+ "rows_kept": 943,
+ "latest": "2026Q3",
  "unit": "십억원",
  "areas": [
   "manufacturing-ax",
@@ -20,7 +20,7 @@
   "root",
   "semiconductor"
  ],
- "fetched": "2026-11-10",
+ "fetched": "2026-12-04",
  "source_url": "https://ecos.bok.or.kr/#/Short/132Y001",
  "source_note": "한국은행 ECOS 통계표 132Y001",
  "note": ""

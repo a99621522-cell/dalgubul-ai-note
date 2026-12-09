@@ -3,41 +3,153 @@
  "name": "한국탄소산업진흥원",
  "group": "분야 기관",
  "home": "https://www.kcarbon.or.kr",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
- "method": "목록 페이지",
+ "method": "첫 화면",
  "items": [
   {
-   "title": "[보도자료] 한국탄소산업진흥원, 직원 주도 '인공지능(AI)' 활용으로 행정업무 개선",
-   "url": "https://www.kcarbon.or.kr/bbs/board.php?bo_id=press&wr_id=5142",
+   "title": "세상에서 가장 가볍고 단단한 소재의 비밀? 탄소에 숨겨진 놀라운 과학! 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=LBh7oY0dqok",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "폐타이어에서 탄소소재를 얻는다고? 탄소소재의 자원순환을 이끄는 HCP 기술 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=1DROXYXeFtI",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "2026 CARBON KOREA | 탄소산업의 미래를 만나다! 🌍 행사 현장 스케치 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=uxJOG1Qj5VU",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "🎡 카보니의 탄소로운 하루 | 두근두근 놀이공원 데이트 💕 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=oFaHwaEG8Sk",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "✨탄산 TALK ✨당신의 탄소 상식은 몇 점 ? 🤔시민들과 함께하는 OX 퀴즈 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=xHJHgXrIEOk",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "✨탄산 TALK ✨꿈의 신소재 그래핀부터 탄소산업까지 ! 시민들의 생각은? 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=YjzRPSsrDkg",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "콘크리트에 탄소소재를 더한다고? 건설 인프라를 바꾸는 C-pile 기술 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=pYk8S8KTYe8",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "하늘을 나는 탄소소재? 미래 항공기술을 바꾸는 탄소복합재의 힘! 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=R0jHoE77S5w",
+   "date": "2026-11-30",
+   "summary": "",
+   "excerpt": "정보 보도자료 저작권 문의하기 크리에이터 광고 개발자 약관 개인정보처리방침 정책 및 안전 YouTube 작동의 원리 새로운 기능 테스트하기 NFL Sunday Ticket © 2026 Google LLC"
+  },
+  {
+   "title": "💚탄소로운 하루 : 전주 도심에 카보니가 나타났다?! 👀✨ 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=Plm05bNRxT8",
+   "date": "2026-11-30",
+   "summary": ""
+  },
+  {
+   "title": "🚨속보🚨 카보니가 탄소를 훔쳐 달아났습니다?! 2026-11-30",
+   "url": "https://www.youtube.com/watch?v=H-isXhwKNuQ",
+   "date": "2026-11-30",
+   "summary": ""
+  },
+  {
+   "title": "NEWS LETTER Vol.62 뉴스레터 Vol.62",
+   "url": "https://www.kcarbon.or.kr#NEWS-LETTER-Vol-62-뉴스레터-Vol-62",
+   "date": "2026-11-30",
+   "summary": ""
+  },
+  {
+   "title": "공지사항 KIST-전북대 학연협력 플랫폼 공동기술상담회 개최 2026-11-27",
+   "url": "https://www.kcarbon.or.kr/board/notice/view.do?postId=5145",
+   "date": "2026-11-27",
+   "summary": ""
+  },
+  {
+   "title": "보도자료 [보도자료] 한국탄소산업진흥원, 직원 주도 '인공지능(AI)' 활용으로 행정업무 개선 2026-11-11",
+   "url": "https://www.kcarbon.or.kr/board/pressrelease/view.do?postId=5142",
    "date": "2026-11-11",
-   "summary": "",
-   "excerpt": "[보도자료] 한국탄소산업진흥원, 직원 주도 '인공지능(AI)' 활용으로 행정업무 개선 양라엘 | 2026-11-11 | 조회 360 본 공공저작물은 공공누리 \"출처표시\" 조건에 따라 이용할 수 있습니다. [보도자료] 한국탄소산업진흥원, 직원 주도 인공지능AI 활용으로 행정업무 개선001.jpg (219.5 KB ) / : 2 [보도자료] 한국탄소산업진흥원, 직원 주도 인공지능AI 활용으로 행정업무 개선002.jpg (110.1 KB ) / : 0 ▼ 아랫글 [보도자료] 한국탄소산업진흥원, ESG 실천·노사화합 한마음 걷기 행사 개최 목록"
+   "summary": ""
   },
   {
-   "title": "[보도자료] 한국탄소산업진흥원, ESG 실천·노사화합 한마음 걷기 행사 개최",
-   "url": "https://www.kcarbon.or.kr/bbs/board.php?bo_id=press&wr_id=5141",
+   "title": "공지사항 한국탄소산업진흥원 SPS 단체표준안 제정 3건 예고 및 의견수렴 (~12.09) 우리 진흥원에서는 탄소산업의 발전 및 제품 품질 향상 및 신뢰성 확보를 위해 단체표준 제정을 추진하고 있습니다.이에 따라 아래와 같이 단체표준 제정안을 예고하오니, 의견이 있으신 기관, 기업 및 개",
+   "url": "https://www.kcarbon.or.kr/board/notice/view.do?postId=5134",
+   "date": "2026-11-09",
+   "summary": ""
+  },
+  {
+   "title": "재직자 교육훈련[12.01~02] 화학기상증착장비(CVD)를 활용한 나노탄소소재 제소실습 2026-11-05",
+   "url": "https://www.kcarbon.or.kr/board/edu/view.do?postId=5133",
+   "date": "2026-11-05",
+   "summary": ""
+  },
+  {
+   "title": "재직자교육훈련[26.12.03~04] 탄소기초입문 3회차 2026-11-03",
+   "url": "https://www.kcarbon.or.kr/board/edu/view.do?postId=5132",
+   "date": "2026-11-03",
+   "summary": ""
+  },
+  {
+   "title": "재직자교육훈련[26.12.17~12.18] 나노탄소소재 및 응용기술 2026-11-03",
+   "url": "https://www.kcarbon.or.kr/board/edu/view.do?postId=5131",
+   "date": "2026-11-03",
+   "summary": ""
+  },
+  {
+   "title": "보도자료 [보도자료] 한국탄소산업진흥원, ESG 실천·노사화합 한마음 걷기 행사 개최 2026-11-02",
+   "url": "https://www.kcarbon.or.kr/board/pressrelease/view.do?postId=5141",
    "date": "2026-11-02",
-   "summary": "",
-   "excerpt": "[보도자료] 한국탄소산업진흥원, ESG 실천·노사화합 한마음 걷기 행사 개최 양라엘 | 2026-11-02 | 조회 349 본 공공저작물은 공공누리 \"출처표시\" 조건에 따라 이용할 수 있습니다. [보도자료] 한국탄소산업진흥원, ESG 실천·노사화합 한마음 걷기 행사 개최001.jpg (234.8 KB ) / : 0 [보도자료] 한국탄소산업진흥원, ESG 실천·노사화합 한마음 걷기 행사 개최002.jpg (43.3 KB ) / : 0 ▲ 윗글 [보도자료] 한국탄소산업진흥원, 직원 주도 '인공지능(AI)' 활용으로 행정업무 개선 ▼ 아랫글 [보도자료] 한국탄소산업진흥원, 행정안전부 '인공지능(AI) 챔피언' 인증 3건 획득 목록"
+   "summary": ""
   },
   {
-   "title": "[보도자료] 한국탄소산업진흥원, 행정안전부 '인공지능(AI) 챔피언' 인증 3건 획득",
-   "url": "https://www.kcarbon.or.kr/bbs/board.php?bo_id=press&wr_id=5140",
+   "title": "보도자료 [보도자료] 한국탄소산업진흥원, 행정안전부 '인공지능(AI) 챔피언' 인증 3건 획득 2026-10-30",
+   "url": "https://www.kcarbon.or.kr/board/pressrelease/view.do?postId=5140",
    "date": "2026-10-30",
-   "summary": "",
-   "excerpt": "[보도자료] 한국탄소산업진흥원, 행정안전부 '인공지능(AI) 챔피언' 인증 3건 획득 양라엘 | 2026-10-30 | 조회 322 본 공공저작물은 공공누리 \"출처표시\" 조건에 따라 이용할 수 있습니다. [보도자료]한국탄소산업진흥원, 행정안전부‘인공지능AI 챔피언’인증 3건 획득001.jpg (230.3 KB ) / : 0 ▲ 윗글 [보도자료] 한국탄소산업진흥원, ESG 실천·노사화합 한마음 걷기 행사 개최 ▼ 아랫글 [보도자료] 탄소제품 성능, 어떻게 입증하나... 한국탄소산업진흥원, 표준·인증 활용전략 설명회 개최 목록"
+   "summary": ""
   },
   {
-   "title": "[보도자료] 탄소제품 성능, 어떻게 입증하나... 한국탄소산업진흥원, 표준·인증 활용전략 설명회 개최",
-   "url": "https://www.kcarbon.or.kr/bbs/board.php?bo_id=press&wr_id=5124",
-   "date": "2026-10-26",
-   "summary": "",
-   "excerpt": "[보도자료] 탄소제품 성능, 어떻게 입증하나... 한국탄소산업진흥원, 표준·인증 활용전략 설명회 개최 양라엘 | 2026-10-26 | 조회 376 본 공공저작물은 공공누리 \"출처표시\" 조건에 따라 이용할 수 있습니다. [보도자료] 탄소제품 성능, 어떻게 입증하나...한국탄소산업진흥원, 표준·인증 활용전략 설명회 개최.hwpx (177.3 KB ) / : 7 [보도자료] 001.jpg (220.1 KB ) / : 3 [보도자료] 002.jpg (172.7 KB ) / : 2 ▲ 윗글 [보도자료] 한국탄소산업진흥원, 행정안전부 '인공지능(AI) 챔피언' 인증 3건 획득 ▼ 아랫글 [보도자료] 한국탄소산업진흥원, 지역과 함께 인공지능(AI) 에이전트 활용한 공공업무 혁신 해법 모색 목록"
+   "title": "[진흥원 제2026-04호] 종합면접 결과 2026-10-28",
+   "url": "https://www.kcarbon.or.kr/board/jobnotice/view.do?postId=5125",
+   "date": "2026-10-28",
+   "summary": ""
   },
   {
-   "title": "[보도자료] 한국탄소산업진흥원, 지역과 함께 인공지능(AI) 에이전트 활용한 공공업무 혁신 해법 모색",
-   "url": "https://www.kcarbon.or.kr/bbs/board.php?bo_id=press&wr_id=5106",
+   "title": "공지사항 AI 이미지·영상 콘텐츠 공모전 [탄소, 다시보다] 수상작 발표 2026-10-27",
+   "url": "https://www.kcarbon.or.kr/board/notice/view.do?postId=5126",
+   "date": "2026-10-27",
+   "summary": ""
+  },
+  {
+   "title": "[진흥원 제2026-04호]필기전형 결과 및 향후일정 안내 2026-10-19",
+   "url": "https://www.kcarbon.or.kr/board/jobnotice/view.do?postId=5110",
+   "date": "2026-10-19",
+   "summary": ""
+  },
+  {
+   "title": "[진흥원 제2026-04호]서류전형 결과 및 향후일정 안내 2026-10-16",
+   "url": "https://www.kcarbon.or.kr/board/jobnotice/view.do?postId=5107",
    "date": "2026-10-16",
    "summary": ""
   }

@@ -3,10 +3,22 @@
  "name": "中 공업정보화부(MIIT)",
  "group": "해외 정부",
  "home": "https://www.miit.gov.cn",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "中巴高委会工业、信息技术和通信分委会第八次会议在巴西利亚举行",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_ea9b9b334afa48b89b3bda10bd8b7676.html",
+   "date": "2026-12-04",
+   "summary": ""
+  },
+  {
+   "title": "全国中小企业工作座谈会在济南召开",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_e1c55e5e1614479c8a3f65565a7cc8d8.html",
+   "date": "2026-12-02",
+   "summary": ""
+  },
   {
    "title": "工业和信息化部召开警示教育会",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_26c90e4e304c4f49a598407edb63cbc2.html",
@@ -125,30 +137,6 @@
    "title": "工业和信息化系统国际合作工作座谈会在哈尔滨召开",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_b6f2e487b7a74338aa4999e8fd91ecc2.html",
    "date": "2026-09-28",
-   "summary": ""
-  },
-  {
-   "title": "2026年中国国际信息通信展览会在京开幕",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_2fc0c942477d4a2694137f8fe8d17f47.html",
-   "date": "2026-09-23",
-   "summary": ""
-  },
-  {
-   "title": "第二次中国—新西兰新能源汽车对话在京举行",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_55606919f95b41e6b3ea25919661a1f2.html",
-   "date": "2026-09-23",
-   "summary": ""
-  },
-  {
-   "title": "2026中国无线电大会在河北雄安新区开幕",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_550d7b8ee2424dc18d40c92c63a0a01e.html",
-   "date": "2026-09-21",
-   "summary": ""
-  },
-  {
-   "title": "李乐成主持召开中小企业圆桌会 强调健全主动发现机制 做好对企服务",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_ad9f71a8dd3f4ec4a8b045d02823042a.html",
-   "date": "2026-09-20",
    "summary": ""
   }
  ],

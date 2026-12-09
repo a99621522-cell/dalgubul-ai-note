@@ -1,0 +1,56 @@
+name: 지자체 결산서(세입결산) 받기
+
+# scripts/fetch_settle_docs.py — 대구시 주민참여 재정 포털 결산서 가운데 세입 파일 → data/vat/revenue/settle/ (운영자 지시 2026-12-02).
+# 과세·면세가 섞인 시설의 그해 수입 실적(공급가액 비율, 부가가치세법 시행령 제81조 제1항)을 찾는 데 쓴다. 포털이 러너 IP 에 따라 연결을 끊으면 다시 돌린다.
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: "회계연도(쉼표)"
+        required: false
+        default: "2021,2022,2023,2024,2025"
+      list:
+        description: "파일 목록만 찍기(true)"
+        required: false
+        default: "false"
+      gov:
+        description: "daegu(기본)·dalseong·revstate(대구시 세입현황 날짜별 누계 — years 칸에 날짜 YYYY-MM-DD 쉼표)"
+        required: false
+        default: "daegu"
+      pick:
+        description: "받을 파일 이름 정규식(비우면 일반회계 세입결산)"
+        required: false
+        default: ""
+      grep:
+        description: "로그에 찍을 시설 낱말(정규식, 비우면 기본)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: settle-docs
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null || (sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq poppler-utils >/dev/null)
+      - run: pip install -q -r scripts/requirements.txt
+      - run: python scripts/fetch_settle_docs.py --years "${{ github.event.inputs.years }}" $([ "${{ github.event.inputs.list }}" = "true" ] && echo --list) $([ "${{ github.event.inputs.gov }}" = "dalseong" ] && echo --dalseong) $([ "${{ github.event.inputs.gov }}" = "revstate" ] && echo --revstate --dates "${{ github.event.inputs.years }}") ${{ github.event.inputs.grep && format('--grep "{0}"', github.event.inputs.grep) || '' }} ${{ github.event.inputs.pick && format('--pick "{0}"', github.event.inputs.pick) || '' }}
+      - name: 커밋
+        if: github.event.inputs.list != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/vat/revenue/settle || true
+          git diff --cached --quiet && { echo "변경 없음"; exit 0; }
+          git commit -m "chore: 지자체 결산서(세입) $(date +%F)"
+          for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

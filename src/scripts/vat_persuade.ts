@@ -2,8 +2,8 @@
  *  '설득'은 조사관이 스스로 확인하려던 것을 먼저 꺼내 놓는 것 — 쟁점을 등급으로 나눠(vat_casebook caseIssues) 1·2등급만 이번에 청구하고,
  *  3등급(매출 신고가 전제)·4등급(해석 다툼)은 먼저 밝히고 처리 방법(수정신고 비교·사전답변 질의 초안)을 붙인다.
  *  새 판정 규칙 없음 — 숫자는 신고서별 작업서(caseCorrDocs·caseBook)와 같은 계산. 사람 이름·전화·계좌 없음(빈칸). 판정은 참고이며 기관의 판단이 아니다. */
-import { fmt, penaltyCalc, inquiryText, lawText, type Data, type PersuadeQ } from './vat_rules';
-import { caseIssues, caseCorrDocs, caseBook, gapTypes, type CbIn, type Issue, type Grade, type Conf } from './vat_casebook';
+import { csvSafe, fmt, penaltyCalc, inquiryText, lawText, type Data, type PersuadeQ } from './vat_rules';
+import { caseIssues, caseCorrDocs, caseBook, gapTypes, GAP, type CbIn, type Issue, type Grade, type Conf } from './vat_casebook';
 import { claimFormPdf, reasonDocPdf } from './vat_claimform';
 import { xlsxBlob, type Sheet } from './xlsx_write';
 import type { CorrDoc } from './vat_diag';
@@ -16,17 +16,21 @@ let FIRST = (g: Grade) => g <= 2;
 const setFirst = (_o: CbIn) => { FIRST = (g: Grade) => g <= 2; };
 export const CONF_KEY = 'vat-confirm-v1';
 /** 제출 전 확인 질문(화면 버튼) — 지금 등급에서 청구에 영향이 있는 사실만. 누르면 등급·청구액·10 답·00 할 일이 바뀐다(2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') */
-export type ConfItem = { id: string; q: string; opts: [string, string][]; v?: string };
+export type ConfItem = { id: string; q: string; opts: [string, string][]; v?: string; src?: string };
 export function confItems(D: Data, o: CbIn): ConfItem[] {
   const iss = caseIssues(D, o); const cf = o.conf ?? {}; const out: ConfItem[] = []; const seen = new Set<string>();
-  const facs = [...new Set(iss.map(i => i.fac))].filter(f => !f.startsWith('('));
-  for (const f of facs) { const xs = iss.filter(i => i.fac === f); const type = xs[0]?.type; const c = cf.fac?.[f] ?? {};
+  /* 매출 신고 여부는 올린 신고서 과세표준 명세로 먼저 읽는다 — 그 업종 매출이 어느 기간이든 있으면 '넣었음'을 미리 고름(2026-12-03 운영자 '자료 요구하지 말고'). 기간별 등급은 그대로 gapTypes 가 정한다 */
+  const docs = o.docs ?? []; const gapAll = docs.some(d => d.codes?.length) ? gapTypes(docs) : null; const gapKey = (t?: string) => t === 'use_permit' ? 'lease' : t;
+  /* 하위 시설(본공사·유료 구장 전용 등)은 상위 시설 한 곳으로 묶어 묻는다 — 같은 건물·구장이라 관람석·강좌·매출 신고 답이 같다(2026-12-03 수성구 실제 자료: 41개 가운데 하위 시설 중복이 절반) */
+  const own = (f: string) => o.subOf?.[f] ?? f;
+  const facs = [...new Set(iss.map(i => own(i.fac)))].filter(f => !f.startsWith('('));
+  for (const f of facs) { const xs = iss.filter(i => own(i.fac) === f); const type = (xs.find(i => i.fac === f) ?? xs.find(i => i.type === 'sports') ?? xs[0])?.type; const c = cf.fac?.[f] ?? {};
     const open = xs.some(i => i.grade === 2) || xs.some(i => /관람석|강습료|사용료를 과세 매출로|매출이 없음/.test(i.why));
     if (!open) continue;
     if (type === 'sports' && (xs.some(i => i.grade === 2) || xs.some(i => /관람석|강습료/.test(i.why)))) {
-      out.push({ id: `seats|${f}`, q: `${f} — 관중이 경기를 보는 관람석이 있나요?`, opts: [['no', '없음'], ['yes', '있음']], v: c.seats });
+      if (c.seats !== 'taxed' && c.seats !== 'split') out.push({ id: `seats|${f}`, q: `${f} — 관중이 경기를 보는 관람석이 있나요?`, opts: [['no', '없음'], ['yes', '있음']], v: c.seats });
       if (c.lessons !== 'split') out.push({ id: `lessons|${f}`, q: `${f} — 구가 직접 여는 강좌의 수강료를 시설 이용료와 따로 받나요?`, opts: [['no', '따로 받지 않음(조례상 부가세 포함 이용료)'], ['yes', '따로 받음']], v: c.lessons }); }
-    if (!seen.has(f)) { seen.add(f); out.push({ id: `sales|${f}`, q: `${f} — 이 시설 사용료를 지난 부가세 신고 때 매출로 넣었나요?`, opts: [['yes', '넣었음'], ['no', '안 넣었음']], v: c.sales }); } }
+    if (!seen.has(f)) { seen.add(f); const gk = gapKey(type); const auto = !c.sales && gapAll && gk && GAP[gk] && !gapAll.has(gk) ? 'yes' : undefined; out.push({ id: `sales|${f}`, q: `${f} — 이 시설 사용료를 지난 부가세 신고 때 매출로 넣었나요?`, opts: [['yes', '넣었음'], ['no', '안 넣었음']], v: c.sales ?? auto, src: auto ? `신고서 과세표준 명세에서 읽음(${GAP[gk!][1]})` : undefined }); } }
   if (iss.some(i => i.fac === '(신고서 숫자로 다시 계산)')) out.push({ id: 'apport', q: '같이 쓴 지출의 부가세를 나눌 때 매출 금액 비율로 나눴나요?(지난 신고서 뒤쪽 명세서의 3번 표)', opts: [['supply', '매출 금액 비율'], ['other', '다른 기준']], v: cf.apport });
   return out;
 }
@@ -43,7 +47,7 @@ const eun = (s: string) => { const c = s.trim().slice(-1).charCodeAt(0); return 
 const bizno = (s: string) => { const d = String(s ?? '').replace(/\D/g, ''); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : s; };
 
 export type Plan = { issues: Issue[]; sum: Record<Grade, number>; first: number; later: number; urgent: Issue[]; M: Map<string, CorrDoc[]>; nDocs: number; span: string; g3: G3[]; reqs: string[]; qs: PersuadeQ[] };
-type G3 = { k: string; fac: string; gap: string; amt: number; rev: number; sales: number; pen: number; net: number | null };
+type G3 = { k: string; fac: string; gap: string; why?: string; amt: number; rev: number; sales: number; pen: number; net: number | null };
 
 /** 등급·금액·먼저 낼 묶음의 고친 신고서·매출과 함께 비교·필요한 증빙 요청 */
 export function persuadePlan(D: Data, o: CbIn): Plan {
@@ -51,7 +55,7 @@ export function persuadePlan(D: Data, o: CbIn): Plan {
   const issues = caseIssues(D, o); const sum = { 1: 0, 2: 0, 3: 0, 4: 0 } as Record<Grade, number>; for (const i of issues) sum[i.grade] += i.amt;
   const M = caseCorrDocs(D, o, FIRST); const docs = [...M.values()].flat(); const ks = [...new Set(issues.map(i => i.k))].sort();
   /* 3등급 — 과세기간 × 시설로 모아, 시설 수입(세입예산 연 수입 ÷ 2, 부가세 포함으로 보고 ÷ 11)의 매출세액과 과소신고·납부지연 가산세(오늘 수정신고·납부)를 뺀 순액 */
-  const m3 = new Map<string, G3>(); for (const i of issues) if (i.grade === 3) { const key = `${i.k}|${i.fac}`; const x = m3.get(key) ?? { k: i.k, fac: i.fac, gap: i.gap ?? '', amt: 0, rev: 0, sales: 0, pen: 0, net: null }; x.amt += i.amt; m3.set(key, x); }
+  const m3 = new Map<string, G3>(); for (const i of issues) if (i.grade === 3) { const key = `${i.k}|${i.fac}`; const x = m3.get(key) ?? { k: i.k, fac: i.fac, gap: i.gap ?? '', why: i.why, amt: 0, rev: 0, sales: 0, pen: 0, net: null }; x.amt += i.amt; m3.set(key, x); }
   for (const x of m3.values()) { const rev = Math.round((o.revByFac?.[x.fac] ?? 0) / 2); x.rev = rev; if (!rev) continue; x.sales = Math.round(rev / 11); const p = penaltyCalc(D, { tax: x.sales, due: finDue(x.k), payDate: o.today, kind: 'under' }); x.pen = p.total; x.net = x.amt - x.sales - x.pen; }
   const P = D.rules.persuade; const qIds = new Set<string>(['Q01', 'Q02', 'Q03', 'Q04', 'Q05', 'Q06', 'Q07', 'Q17', 'Q18', 'Q25', 'Q26', 'Q27', 'Q29', ...issues.flatMap(i => i.q)]);
   if (issues.some(i => i.est)) qIds.add('Q08'); if (issues.some(i => /수영|체육센터|국민체육|반다비/.test(i.fac))) qIds.add('Q14'); if (sum[3]) qIds.add('Q28'); if ((o.rows ?? []).some(r => r.claim && /건립|조성|증축|신축|리모델링|건설/.test(r.desc))) { qIds.add('Q15'); qIds.add('Q24'); }
@@ -172,8 +176,9 @@ function scriptText(D: Data, o: CbIn, pl: Plan): string {
 /** 화면 확인으로 정해진 답(확인 전에는 rules.yml 의 '[확인 후 기재]' 답) */
 function confAnswer(o: CbIn, pl: Plan, id: string): string | null { const cf = o.conf ?? {}; const fs = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.type === 'sports').map(i => i.fac))]; const all = (k: 'seats' | 'lessons' | 'sales', v: string, list: string[]) => list.length > 0 && list.every(f => cf.fac?.[f]?.[k] === v);
   const f2 = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.grade === 2).map(i => i.fac))];
-  if (id === 'Q12' && all('seats', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})은 당초 신고와 같이 생활체육 대관 시설(기타 스포츠시설 운영업)로 운영하며 사용료를 과세 매출로 신고해 왔습니다. 이번 청구는 사업 구분을 바꾸지 않고 그 과세사업의 매입세액 누락분만 바로잡는 것입니다(사용료 신고 내역 붙임).`;
-  if (id === 'Q14' && all('lessons', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})의 사용료(월회원·일일입장 등)는 조례 별표에 따라 부가가치세를 포함한 시설 이용료로 받아 과세 매출로 다룹니다. 강습반과 강사 없는 자유 이용 회원이 한 요금 체계에 섞여 있고 그 비율이 매월 달라 강좌 수강료를 따로 나누지 않았습니다(사용료 조례 별표·이용요금표 붙임). 세무서가 강습 몫을 면세로 보면 그 몫 공제 대신 매출세액을 돌려받는 쪽입니다.`;
+  if (id === 'Q12' && fs.length > 0 && fs.every(f => ['no', 'taxed', 'split'].includes(cf.fac?.[f]?.seats ?? ''))) { const tx = fs.filter(f => cf.fac?.[f]?.seats === 'taxed'); const sp = fs.filter(f => cf.fac?.[f]?.seats === 'split');   /* split = 관람석 있는 경기장 몫은 면세로 나눔 */   /* taxed = 관람석은 있지만 경기장이 아님(기관 확인) */
+    return `청구한 체육시설(${fs.join(', ')})은 당초 신고와 같이 생활체육 대관 시설(기타 스포츠시설 운영업)로 운영하며 사용료를 과세 매출로 신고해 왔습니다.${tx.length ? ` 이 가운데 ${tx.join(', ')}은 관람석이 있지만 경기를 열어 관중에게 보여 주는 경기장으로 쓰지 않고 생활체육 대관·회원제로만 운영해 경기장 운영업에 해당하지 않습니다(시설 운영 내역·건축물대장 붙임).` : ''} ${sp.length ? ` ${sp.join(', ')}은 관람석을 갖춘 실내체육관이라 그 사용료는 경기장 운영업(면세)으로 보아 매입세액을 청구하지 않고, 관람용 경기장과 별도 시설인 헬스장 등 과세 사용료의 과세기간별 공급가액 비율만큼만 청구하며(재정경제부 부가가치세제과-306 답변3, 법규과-209, 조세심판원 조심2014중1463, 부가가치세법 시행령 제81조 제1항), 그동안 실내체육관 사용료에 붙여 낸 매출세액은 따로 경정청구합니다(과세기간별 사용료 내역 붙임).` : ''} 이번 청구는 그 과세사업의 매입세액 누락분을 바로잡는 것입니다(사용료 신고 내역 붙임).`; }
+  if (id === 'Q14' && all('lessons', 'no', fs)) return `청구한 체육시설(${fs.join(', ')})의 사용료(월회원·일일입장 등)는 조례 별표에 따라 부가가치세를 포함한 시설 이용료로 받아 과세 매출로 다룹니다. 강습반과 강사 없는 자유 이용 회원이 한 요금 체계에 섞여 있고 그 비율이 매월 달라 강좌 수강료를 따로 나누지 않았습니다(사용료 조례 별표·이용요금표 붙임). 관람석 없는 수영장 등 시설 이용 요금이 따로 있는 체육시설의 강습은 시설 이용에 딸린 지도로 보아 기타 스포츠시설 운영업(과세)으로 다뤘습니다(국세청 서면인터넷방문상담3팀-1313 — 지방자치단체 청소년수련관에서 일반인에게 받는 수영강습 수강료·체육시설 이용료는 과세, 재정경제부 부가가치세제과-186 질의 31 — 관람석이 없는 수영장 운영업은 기타 운동시설 운영업, 수원지방법원 2021구합70760, 대구지방법원 2023구합20708, 조세심판원 조심2022구6472). 세무서가 강습 몫을 면세로 보면 그 몫 공제 대신 매출세액을 돌려받는 쪽입니다.`;
   if (id === 'Q10' && all('sales', 'yes', f2)) return `청구한 시설(${f2.join(', ')})의 사용료는 그 기간 과세 매출로 신고하였습니다(붙임 01 3-1 업종코드, 세입 실적 대사 붙임).`;
   if (id === 'Q20' && cf.apport === 'supply') return '당초 명세서는 공급가액 비율로 나누었고, 총공급가액을 과세표준과 면세공급가액의 합으로 바로잡아 같은 식으로 다시 계산했습니다(붙임 03 2항·04 2항).';
   return null; }
@@ -204,7 +209,7 @@ export function periodTable(pl: Plan, o: CbIn): string[] {
   const kind = (i: Issue) => FIRST(i.grade) ? 'now' : i.grade === 3 && no(i.fac) ? 'skip' : 'chk';
   const why = (i: Issue) => i.grade === 1 ? '신고서 숫자로 공통매입세액 안분을 다시 계산(부가가치세법 시행령 제81조·제82조)'
     : i.grade === 2 ? '사용료를 과세 매출로 신고하는 시설의 공사·관리·운영비 매입세액 — 공제 대상(부가가치세법 제38조)인데 불공제로 처리했거나 신고에 넣지 않음(신고에 없던 세금계산서는 합계표를 함께 냄, 시행령 제74조 제2호 — 가산세 없음)'
-    : /관람석/.test(i.why) ? '관람석이 없으면 기타 스포츠시설 운영업이라 매입세액 공제(제38조, 시행령 제46조 제3호), 있으면 경기장 운영업 면세(서면3팀-1330·법규과-209)라 그동안 과세로 낸 사용료 매출세액을 돌려받음 — 어느 쪽이든 환급(금액은 다름)'
+    : /관람석/.test(i.why) ? '관람석이 없으면 기타 스포츠시설 운영업이라 매입세액 공제(제38조, 시행령 제46조 제3호), 있으면 경기장 운영업 면세(재경부 306 답변3·법규과-209)라 그동안 과세로 낸 사용료 매출세액을 돌려받음 — 어느 쪽이든 환급(금액은 다름)'
     : /추정/.test(i.why) ? '과세로 쓰는 면적 비율만큼 공제(시행령 제81조 제4항) — 건축물대장·사용허가서 면적으로 비율을 정하면 청구(추정 비율 그대로는 내지 않음)'
     : i.grade === 3 && no(i.fac) ? '그 기간 사용료를 과세 매출로 신고하지 않았다고 확인 — 청구하면 세무서가 매출을 함께 경정해 더 낼 수 있어 청구하지 않음'
     : i.grade === 3 ? '그 기간 과세 매출에 이 시설 사용료가 들어 있으면 공제(제38조) — 세입 실적과 신고서 과세 매출을 맞춰 확인. 들어 있지 않으면 청구하지 않음(청구하면 더 낼 수 있음)'
@@ -225,7 +230,7 @@ export function riskList(D: Data, o: CbIn, pl: Plan): Risk[] {
   const facs = new Map<string, string>(); for (const i of pl.issues) if (i.grade === 3 && i.type) facs.set(i.fac, i.type);
   const docs = o.docs ?? []; const ks = [...new Set(docs.map(d => `${d.year}-${d.half}`))].filter(k => docs.some(d => `${d.year}-${d.half}` === k && d.kind === '확정')).sort(); const out: Risk[] = [];
   for (const [fac, type] of facs) { const rev = o.revByFac?.[fac] ?? 0; if (!rev) continue; let sales = 0, pen = 0; const hit: string[] = [];
-    for (const k of ks) { if (!gapTypes(docs, k).has(type)) continue; const s = Math.round(rev / 2 / 11); sales += s; pen += penaltyCalc(D, { tax: s, due: finDue(k), payDate: o.today, kind: 'under' }).total; hit.push(k); }
+    for (const k of ks) { if (!gapTypes(docs, k).has(type === 'use_permit' ? 'lease' : type) && !(o.conf?.fac?.[fac]?.unreported ?? []).includes(k)) continue;   /* 기관이 알려 준 미신고 기간(confirmed.unreported)도 — 같은 업종 다른 시설 매출이 있어 명세로는 안 보여도 */ const s = Math.round(rev / 2 / 11); sales += s; pen += penaltyCalc(D, { tax: s, due: finDue(k), payDate: o.today, kind: 'under' }).total; hit.push(k); }
     if (hit.length) out.push({ fac, rev, n: hit.length, first: hit[0], last: hit[hit.length - 1], sales, pen }); }
   return out.sort((a, b) => (b.sales + b.pen) - (a.sales + a.pen)); }
 function riskLines(D: Data, o: CbIn, pl: Plan): string[] {
@@ -239,7 +244,7 @@ function compareSheet(pl: Plan, risk: Risk[] = []): Sheet[] {
   /* 환급만 — 그 기간 과세 매출에 사용료가 없는 시설은 청구하지 않는다(청구하면 세무서가 매출을 함께 경정해 더 낼 수 있음). 이미 다른 업종코드로 신고했으면 화면에서 '넣었음' → 청구 */
   if (!pl.g3.length) return [];
   const R: Cell[][] = [['과세기간', '시설', '신고서에 없는 업종', '청구하지 않은 매입세액', '청구하지 않은 이유', '청구하려면']];
-  for (const x of pl.g3.sort((a, b) => a.k.localeCompare(b.k))) R.push([pName(x.k), x.fac, x.gap, x.amt, `그 기간 신고서 과세표준 명세에 ${x.gap} 매출이 없음 — 사용료를 과세 매출로 신고하지 않았다면 매입세액만 청구할 수 없고(부가가치세법 제38조는 과세사업 매입세액), 청구하면 세무서가 매출을 함께 경정해 더 낼 수 있음`, '그 기간 세입 실적과 신고서 과세 매출(다른 업종코드 줄 포함)을 맞춰 사용료가 들어 있으면 화면 「세무서에 내기 전 확인」에서 \'넣었음\' → 이번 청구에 들어감']);
+  for (const x of pl.g3.sort((a, b) => a.k.localeCompare(b.k))) R.push(/실적표/.test(x.why ?? '') ? [pName(x.k), x.fac, x.gap, x.amt, `${x.why}. 법으로는 과세사업에 쓴 매입이면 매출 신고와 상관없이 공제 대상이지만(부가가치세법 제38조), 경정청구를 검토하는 세무서가 그 기간 매출 누락을 함께 경정하면 매출세액과 과소신고·납부지연 가산세(국세기본법 제47조의3·제47조의4)를 더 냄`, '청구하지 않음 — 그 기간 사용료 매출세액을 먼저 내야 해 이 사이트(돌려받기만)는 권하지 않음'] : [pName(x.k), x.fac, x.gap, x.amt, `그 기간 신고서 과세표준 명세에 ${x.gap} 매출이 없음 — 과세사업에 쓴 매입이면 공제 대상이지만(부가가치세법 제38조), 사용료를 과세 매출로 신고하지 않았다면 청구할 때 세무서가 그 기간 매출을 함께 경정해 매출세액·가산세를 더 낼 수 있음`, '그 기간 세입 실적과 신고서 과세 매출(다른 업종코드 줄 포함)을 맞춰 사용료가 들어 있으면 화면 「세무서에 내기 전 확인」에서 \'넣었음\' → 이번 청구에 들어감']);
   const S: Sheet[] = [{ name: '청구하지 않는 몫', rows: R, widths: [14, 30, 18, 16, 60, 60] }];
   if (risk.length) S.push({ name: '세무서가 볼 수 있는 위험', rows: [['시설', '과세기간', '과세기간 수', '세입예산 연 수입(원)', '매출세액 어림(원)', '가산세 어림(원)', '합계(원)', '할 일'], ...risk.map(r => [r.fac, `${pName(r.first)} ~ ${pName(r.last)}`, r.n, r.rev, r.sales, r.pen, r.sales + r.pen, '그 기간 사용료 세입 결산과 신고서 과세 매출을 맞춰 봄 — 들어 있으면 위험 없음(이번 청구에도 넣을 수 있음), 없으면 기관이 판단(이 앱은 더 내는 길을 권하지 않음)'])], widths: [30, 34, 10, 16, 16, 16, 16, 70] });
   return S;
@@ -253,8 +258,10 @@ async function legalPdf(D: Data, o: CbIn, pl: Plan): Promise<Blob | null> {
       p('h3', ['1. 경정청구', 'h3']), p('body', ['국세기본법 제45조의2 제1항 — 과세표준신고서를 법정신고기한까지 제출한 자는 신고한 세액이 세법에 따라 신고하여야 할 세액을 초과하거나 환급세액이 미치지 못할 때 법정신고기한이 지난 후 5년 이내에 경정을 청구할 수 있다.', 'body']),
       p('h3', ['2. 공제하는 매입세액', 'h3']), p('body', ['부가가치세법 제38조 제1항 — 사업자가 자기의 사업을 위하여 사용하였거나 사용할 목적으로 공급받은 재화·용역의 부가가치세액은 매출세액에서 공제한다.', 'body'])];
     if (types.length) { B.push(p('h3', ['3. 지방자치단체가 공급해도 과세되는 사업', 'h3']), p('body', ['부가가치세법 제26조 제1항 제19호 — 국가·지방자치단체가 공급하는 재화·용역은 면세하되, 대통령령으로 정하는 것은 제외한다. 같은 법 시행령 제46조 제3호 — 부동산임대업, 도매 및 소매업, 음식점업·숙박업, 골프장 및 스키장 운영업, 기타 스포츠시설 운영업은 과세한다(제3호 내용은 2021년 이후 판에서 같음).', 'body']));
+      const splitSeats = [...new Set(first.filter(i => o.conf?.fac?.[i.fac]?.seats === 'split').map(i => i.fac))];
+      if (splitSeats.length) B.push(p('body', [`${splitSeats.join(', ')} — 관람석을 갖춘 실내체육관 사용료는 경기장 운영업(면세)으로 보아 그 몫 매입세액을 청구하지 않고, 관람용 경기장과 별도 시설인 헬스장 등 과세 사용료의 과세기간별 공급가액 비율만큼만 공제합니다(부가가치세법 시행령 제81조 제1항). 아래 재정경제부 부가가치세제과-306 답변3·국세청 법규과-209 가 그 근거입니다.`, 'body']));
       for (const tp of types) { const fr = D.facilities.find(x => x.key === tp); if (!fr) continue; B.push(p('body', [`${fr.name} — ${fr.cond ?? fr.note}`, 'body']));
-        for (const id of fr.rulings ?? []) { const r = (D.rulings ?? []).find(x => x.id === id); if (!r || r.verify) continue; if (/1330|209|306/.test(r.no)) continue;   /* 면세 쪽 예외(관람석 경기장·체육공원)는 제출 발췌에서 뺌 — 청구 시설이 해당하지 않음을 청구인이 확인(내부 08·13) */
+        for (const id of fr.rulings ?? []) { const r = (D.rulings ?? []).find(x => x.id === id); if (!r || r.verify) continue; if (/1330|209|306/.test(r.no) && !splitSeats.length) continue;   /* 면세 쪽 예외(관람석 경기장·체육공원)는 제출 발췌에서 뺌 — 청구 시설이 해당하지 않음을 청구인이 확인(내부 08·13). 관람석 몫을 면세로 나눈 시설(seats 'split')이 있으면 그 근거라 넣는다 */
           B.push(p('note', [`${r.kind} ${r.no} ${r.title}: ${r.gist}`, 'note'])); } } }
     if (g1) B.push(p('h3', [`${types.length ? 4 : 3}. 공통매입세액 안분`, 'h3']), p('body', ['부가가치세법 제40조 — 과세사업과 면세사업등에 공통으로 사용된 매입세액은 실지귀속에 따라 계산하되, 실지귀속을 구분할 수 없으면 총공급가액에 대한 면세공급가액의 비율 등으로 안분한다. 같은 법 시행령 제81조 제1항 — 공통매입세액 × (면세공급가액 ÷ 총공급가액). 제82조 — 예정신고 때 안분한 것은 확정신고 때 과세기간 전체로 정산한다.', 'body']));
     return await buildPdf(B, `근거 발췌 · ${o.org}`, { foot: '' }); } catch { return null; }
@@ -267,7 +274,7 @@ async function summaryPdf(D: Data, o: CbIn, pl: Plan): Promise<Blob | null> {
     return await buildPdf(B, `검토 요약서 · ${o.org}`, { landscape: true, foot: '' }); } catch { return null; }
 }
 
-const csv = (R: Cell[][]) => '﻿' + R.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
+const csv = (R: Cell[][]) => '﻿' + R.map(r => r.map(v => { const s = csvSafe(String(v ?? '')); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n');
 
 /** 세무서 제출 묶음 — 00 ~ 12(앞 번호 = 붙임 번호). candRows: 매입 목록이 없을 때 계약 업체 목록(추가분 합계표 밑자료 대신) */
 export async function persuadeFiles(D: Data, o: CbIn, candRows: (string | number)[][] = []): Promise<PFile[]> {

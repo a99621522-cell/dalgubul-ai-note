@@ -3,10 +3,22 @@
  "name": "대한상공회의소 보도자료(정책건의·규제개선)",
  "group": "규제·건의",
  "home": "https://www.korcham.net",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
  "method": "목록 페이지(행)(쪽 6개)",
  "items": [
+  {
+   "title": "[KCCI-KICOX-KTL 공동] 글로벌 탄소 규제 및 지속가능성...",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#-KCCI-KICOX-KTL-공동-글로벌-탄소-규제-및-지속가능성-",
+   "date": "2026-12-01",
+   "summary": ""
+  },
+  {
+   "title": "한일상의, 양국 국회에 ‘한일 경제협력 강화를 위한 공...",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#한일상의-양국-국회에-한일-경제협력-강화를-위한-공-",
+   "date": "2026-11-30",
+   "summary": ""
+  },
   {
    "title": "전국상의-고용노동부 관계자 간담회",
    "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#전국상의-고용노동부-관계자-간담회",
@@ -21,19 +33,19 @@
   },
   {
    "title": "기업의 전기화 현황과 정책과제 조사",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#기업의-전기화-현황과-정책과제-조사",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#기업의-전기화-현황과-정책과제-조사",
    "date": "2026-11-09",
    "summary": ""
   },
   {
    "title": "국회 입법현안에 대한 상의리포트 건의서",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#국회-입법현안에-대한-상의리포트-건의서",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#국회-입법현안에-대한-상의리포트-건의서",
    "date": "2026-10-28",
    "summary": ""
   },
   {
    "title": "대한상의, ‘하반기 규제개선 건의과제’ 제출",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#대한상의-하반기-규제개선-건의과제-제출",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#대한상의-하반기-규제개선-건의과제-제출",
    "date": "2026-10-23",
    "summary": ""
   },
@@ -64,9 +76,9 @@
  ],
  "note": "",
  "page_counts": [
-  "1:15/5",
-  "2:15/4",
-  "3:0/0",
+  "1:15/4",
+  "2:15/7",
+  "3:3/0",
   "4:0/0",
   "5:0/0",
   "6:0/0"

@@ -3,69 +3,69 @@
  "name": "IDC Press Releases",
  "group": "해외 컨설팅",
  "home": "https://www.idc.com",
- "fetched": "2026-11-29",
+ "fetched": "2026-12-06",
  "status": "OK",
  "method": "rss(/feed)",
  "items": [
   {
-   "title": "Why Asia/Pacific’s AI Race Is Finally Hitting Its Reckoning",
-   "url": "https://www.idc.com/resource-center/blog/asia-pacific-enterprise-ai-reckoning/",
-   "date": "2026-11-27",
-   "summary": "Asia/Pacific enterprise AI faces a reckoning: only 37% of production deployments hit KPIs. IDC maps the autonomy, sovereignty and cost calls ahead. The post Why Asia/Pacific’s AI Race Is Finally Hitting Its Reckoning appeared first on IDC ."
+   "title": "Did IDC’s $1 Trillion Personalized Training Prediction Hold?",
+   "url": "https://www.idc.com/resource-center/blog/did-idcs-1-trillion-personalized-training-prediction-hold/",
+   "date": "2026-12-04",
+   "summary": "In October 2023, IDC predicted that personalized technology skills development would drive $1 trillion in productivity gains by 2026. Three years later, 55% of IT leaders and professionals say skills gaps have cost their organizations revenue, according to IDC&#8217;s 2026 Global IT Skills Survey, a"
   },
   {
-   "title": "How workable is the “human-in-the-loop” concept in agentic AI?",
-   "url": "https://www.idc.com/resource-center/blog/how-workable-is-the-human-in-the-loop-concept-in-agentic-ai/",
-   "date": "2026-11-26",
-   "summary": "Organizations have begun deploying agentic AI to automate workflows involving critical and sensitive data, such as invoices, payments, GL postings, and orders. IDC survey data confirms that agentic AI is already moving into Finance, with 24% of organizations naming it among the functions with the mo"
+   "title": "The PQC Clock Just Sped Up: What Technology Buyers and Vendors Should Do Now",
+   "url": "https://www.idc.com/resource-center/blog/the-pqc-clock-just-sped-up-what-to-do-now/",
+   "date": "2026-12-04",
+   "summary": "Three developments in three days: A broader shift in cryptographic security. In just three days, an AI research disclosure, an NSA directive, and a joint statement from eight major technology companies put post-quantum cryptography (PQC) migration on a shorter clock. Anthropic reported that its AI m"
   },
   {
-   "title": "By 2030, Identity Will Be Japan’s Biggest Security Bet",
-   "url": "https://www.idc.com/resource-center/blog/japan-iam-market-2030/",
-   "date": "2026-11-26",
-   "summary": "IDC forecasts Japan’s IAM market will overtake endpoint security by 2030 as security software spending nearly doubles to ¥1.4 trillion. The post By 2030, Identity Will Be Japan&#8217;s Biggest Security Bet appeared first on IDC ."
+   "title": "IDC analysts at re:Invent–AWS wants agents and partners to show their value",
+   "url": "https://www.idc.com/resource-center/blog/idc-at-reinvent-aws-wants-agents-to-show-value/",
+   "date": "2026-12-03",
+   "summary": "AWS told customers at re:Invent that agents will be the largest new workload they deal with this decade. Rick Villars, Group Vice President, Worldwide Research, says the company also made clear it cannot get there alone: it needs partners across the industry who are ready to speed up enterprise adop"
   },
   {
-   "title": "Cyber Resilience in a Digital and AI World",
-   "url": "https://www.idc.com/resource-center/blog/cyber-resilience-in-a-digital-and-ai-world/",
-   "date": "2026-11-24",
-   "summary": "In mid-November, the digital world hit snooze all at once. Microsoft 365, the FAA&#8217;s air traffic network, AWS, Chase, United Airlines, Apple, and an NSA communications network all reported disruptions, as laid out in USA Today&#8217;s full list of the tech outages. Planes sat on the ground, inb"
+   "title": "IDC analysts at re:Invent–AWS puts governance at the center of its agent story",
+   "url": "https://www.idc.com/resource-center/blog/idc-aws-reinvent-day-2-governance-at-the-center-of-its-agent-story/",
+   "date": "2026-12-02",
+   "summary": "AWS made 63 product capability announcements at re:Invent this week, and the IDC analysts on the ground kept coming back to the ones about trust. Ashish Nadkarni, GVP/GM, Enterprise Infrastructure, expects governance to win the next round of enterprise agent deals ahead of silicon, and the rest of t"
   },
   {
-   "title": "Cheaper Tokens, Bigger AI Bills: Why Your Forecast Missed",
-   "url": "https://www.idc.com/resource-center/blog/cheaper-tokens-bigger-ai-bills/",
-   "date": "2026-11-24",
-   "summary": "The cost of one AI agent action is on track to fall about 95% by 2030. The total cost of delivering the tokens behind those actions is on track to rise 487-fold, to $106.5 billion a year. If your forecast starts from the price of a token, it is built on the number that is [&#8230;] The post Cheaper "
+   "title": "Smartphones and PCs Forecast to Drop by Double Digits in 2027 as Memory Crisis Deepens",
+   "url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "date": "2026-12-02",
+   "summary": "According to IDC&#8217;s Worldwide Quarterly Mobile Phone Tracker, smartphone shipments are forecast to fall 14.0% in 2026 to 1.09 billion units and another 12.6% in 2027 to 953 million.&#160; This will be the first time since 2012 that the smartphone market dips below a billion in annual shipments."
   },
   {
-   "title": "Earning the Right to Build: Community Value as the New Data Center Metric",
-   "url": "https://www.idc.com/resource-center/blog/earning-the-right-to-build-community-value-as-the-new-data-center-metric/",
-   "date": "2026-11-23",
-   "summary": "Data center providers have gotten the message on sustainability. Customers, investors, and regulators expect greener facilities, and many providers are delivering. So why is community opposition to new projects getting louder? Because sustainability measures a building’s footprint, and communities a"
+   "title": "AI Economics: Only 28% of AI Cost Models Include Human Review",
+   "url": "https://www.idc.com/resource-center/blog/ai-economics-ai-cost-models/",
+   "date": "2026-12-02",
+   "summary": "Only 28% of organizations include human review in their AI cost models, and none of the eight cost components IDC asked about appears in more than 40% of them. Incomplete cost models can contribute to overruns, and even input tokens, the line on the vendor invoice, appear in only 31% of models. Our "
   },
   {
-   "title": "Marketing Is Becoming a Commercial System",
-   "url": "https://www.idc.com/resource-center/blog/marketing-is-becoming-a-commercial-system/",
-   "date": "2026-11-19",
-   "summary": "For two decades, marketing technology promised more leads, more personalization, more channels and more speed. IDC&#8217;s 2027 FutureScape predictions for marketing describe something structurally different. By 2031, research, planning, targeting, creative, execution, measurement and optimization w"
+   "title": "How AI Infrastructure Is Reshaping Data Center Investment in Japan: What Integrated Projects Mean",
+   "url": "https://www.idc.com/resource-center/blog/japan-data-center-investment/",
+   "date": "2026-12-02",
+   "summary": "Integrated projects are reshaping Japan data center investment. See what faster time to operation means for IT vendors and AI infrastructure planning. The post How AI Infrastructure Is Reshaping Data Center Investment in Japan: What Integrated Projects Mean appeared first on IDC ."
   },
   {
-   "title": "Front Door Wars: Anthropic Expands Its Floor Plan",
-   "url": "https://www.idc.com/resource-center/blog/front-door-wars-anthropic-expands-its-floor-plan/",
-   "date": "2026-11-18",
-   "summary": "Users have long dreaded having to navigate between multiple systems to get their work done. They log into one system to do their primary work, another to request a day off, another to get technical support, and still more applications to submit a travel request, check email, collaborate with colleag"
+   "title": "The HITL faces an existential crisis",
+   "url": "https://www.idc.com/resource-center/blog/the-hitl-faces-an-existential-crisis/",
+   "date": "2026-12-01",
+   "summary": "Never has so much depended on a single person. But for how much longer?&#160;&#160;&#160; The amazing power of all forms of AI has made the human-in-the-loop (HITL) an indispensable person, without whom AI would run amok. But agentic AI has exposed the HITL model we know today as untenable in the lo"
   },
   {
-   "title": "FutureScape 2027: AI Business Model Reinvention Demands You Govern It, Fund It, Prove It",
-   "url": "https://www.idc.com/resource-center/blog/ai-business-model-reinvention-govern-it-fund-it-prove-it/",
-   "date": "2026-11-17",
-   "summary": "99% of CEOs expect AI to reinvent their organization&#8217;s business model within the next three years, according to IDC&#8217;s Worldwide CEO Survey for 2026. That is close to unanimous, and it changes the question for technology leaders. Nobody is asking whether AI will matter to the business mod"
+   "title": "AI-Ready Storage and Accelerated Data Infrastructure",
+   "url": "https://www.idc.com/resource-center/blog/ai-ready-storage-and-adi/",
+   "date": "2026-12-01",
+   "summary": "Storage vendors have made more than 140 announcements in the past six months (by my count) mentioning AI and storage together. That includes product launches, architectures, and partnerships, and it adds up to a lot of noise for anyone trying to decipher where enterprise storage is heading and what "
   },
   {
-   "title": "Beyond Layoffs: The Most AI-Savvy Companies Are Adding People",
-   "url": "https://www.idc.com/resource-center/blog/beyond-layoffs-the-most-ai-savvy-companies-are-adding-people/",
-   "date": "2026-11-17",
-   "summary": "The last year of conventional wisdom on AI and enterprise software fits in one sentence: AI does the work, companies need fewer people, and software seats shrink along with the workforce. That assumption is now colliding with the data. In IDC’s Worldwide Future of Work Survey (May 2026), 68% of Lead"
+   "title": "FutureScape 2027: Enterprise Connectivity Strategy for AI Needs More Than One Network",
+   "url": "https://www.idc.com/resource-center/blog/futurescape-2027-enterprise-connectivity-strategy-for-ai-needs-more-than-one-network/",
+   "date": "2026-12-01",
+   "summary": "44% of enterprises already struggle to align their network infrastructure and capacity with AI and data-intensive workloads, according to IDC&#8217;s 2026 Enterprise Connectivity Infrastructure and Services Survey. And 31% are prioritizing investment in network capacity to handle AI-driven traffic g"
   }
  ],
  "note": "",

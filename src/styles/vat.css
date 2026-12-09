@@ -296,6 +296,7 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 @media (max-width: 760px) {
   #rf-cmp, #rf-cmp tbody, #rf-cmp tr, #rf-cmp th, #rf-cmp td { display: block; width: auto; min-width: 0 !important; }
   #rf-cmp thead { display: none; }
+  #rf-cmp caption { display: block; text-align: left; width: auto; writing-mode: horizontal-tb; }
   #rf-cmp tr { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; margin: 0 0 8px; }
   #rf-cmp th, #rf-cmp td { border: 0; padding: 2px 0; text-align: left; }
   #rf-cmp td::before { content: attr(data-label) ' '; font-size: var(--tiny, .8rem); color: var(--muted); }
@@ -321,6 +322,8 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-sum-cells b { font-size: 1.25em; font-variant-numeric: tabular-nums; }
 .rf-sum-cells > div + div b { font-weight: 600; }
 .rf-src { margin: 4px 0 8px; }
+.rf-sum-est { vertical-align: middle; font-size: var(--tiny); margin-left: 8px; } .rf-est-note { margin: 0 0 4px; }
+.rf-diff { margin: 8px 0; } .rf-diff-line { margin: 4px 0 8px; } #rf-sales-tbl tr.rf-hot td, #rf-sales-tbl tr.rf-hot th { background: var(--band, var(--surface)); }
 .rf-sum-h { font-size: 1rem; margin: 12px 0 4px; }
 .rf-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .rf-row { padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -345,7 +348,7 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 /* 지자체 맞춤 '먼저 볼 곳'(2026-11-08 수성구 전용 사이트, vat_focus.ts) */
 .rf-focus { margin: 10px 0; } .rf-focus-l { padding-left: 1.4em; margin: 6px 0; display: grid; gap: 10px; } .rf-focus-t { margin: 2px 0; }
 .rf-focus-f { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 6px; } .rf-focus-f > li { border-left: 3px solid var(--line-strong); padding-left: 8px; }
-.rf-area { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; } .rf-area input { width: 7.5em; }
+.rf-area { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; } .rf-area input { width: 7.5em; } .rf-area[hidden] { display: none; }
 .rf-guess { font-weight: 700; border: 1px dashed currentColor; border-radius: 4px; padding: 0 4px; }
 #rf-focus { scroll-margin-top: 150px; }
 .rf-peek pre { white-space: pre-wrap; max-height: 16rem; overflow: auto; font-size: .8rem; background: var(--color-surface-2, #f4f6f8); padding: .5rem; }
@@ -363,3 +366,50 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-dl3 .actions { flex-wrap: wrap; } .rf-dl3 .btn { white-space: normal; text-align: left; max-width: 100%; }
 .rf-busy { font-weight: 600; color: var(--color-link, #1d4ed8); }
 .rf-dl-alt { margin-top: .3rem; }
+/* 담당자가 할 일(2026-12-03) — 결과 바로 아래 */
+.rf-mytodo { margin: 10px 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent, #1d4ed8); border-radius: var(--radius); background: var(--surface); }
+.rf-mytodo h3 { margin: 0 0 6px; font-size: 1.05em; }
+.rf-mytodo-l { margin: 4px 0 0; padding-left: 1.4em; }
+.rf-mytodo-l > li { margin: 4px 0; line-height: 1.55; }
+.rf-mytodo-l > li.now > b { color: var(--accent, #1d4ed8); }
+.rf-mt-go { margin-left: 6px; }
+.rf-mt-why summary { cursor: pointer; font-size: .9em; color: var(--muted); }
+.rf-mt-done { margin: 0 0 4px; }
+@media print { .rf-mt-go, .rf-mt-why summary { display: none; } .rf-mt-why { display: block; } }
+
+/* 기관에서 받아 올릴 자료 목록(2026-12-04) */
+.rf-need-l { margin: .4rem 0 0; padding-left: 1.4rem; }
+.rf-need-l li { margin: .45rem 0; }
+.rf-aud-top { margin: .4rem 0 .8rem; }
+.rf-aud-top p { margin: 0; }
+.rf-aud-top .link-btn { margin-left: .3rem; white-space: nowrap; }
+.rf-audit-l { margin: .4rem 0 0; padding-left: 1.4rem; }
+.rf-audit-l > li { margin: .6rem 0; }
+.rf-audit-f { margin: .3rem 0 0; font-size: .92em; }
+.rf-audit-f.hit { border-left: 3px solid var(--accent, #b45309); padding-left: .5rem; }
+/* 분기 카드(2026-12-04 docs/prompts/vat_suseong_result_submit.md) — 표 대신 카드라 휴대폰에서 가로 스크롤 없음 */
+.rf-qtr > summary { font-size: 1.05em; }
+.rf-qtr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0; }
+.rf-qtr-tot { margin: 0; flex: 1 1 16rem; }
+.rf-qtr-sort label { margin-right: 8px; white-space: nowrap; }
+.rf-qc-l { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 10px; }
+.rf-qc { border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 10px 12px; background: var(--bg); min-width: 0; }
+.rf-qc-hot { border: 2px solid var(--status-warn-ink); }
+.rf-qc-sent { background: var(--color-surface-1); color: var(--muted); }
+.rf-qc-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rf-qc-h h4 { margin: 0; font-size: 1em; }
+.rf-qc-amt { font-size: 1.35em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rf-qc-due, .rf-qc-why, .rf-qc-cells, .rf-qc-law { margin: 4px 0; overflow-wrap: anywhere; }
+.rf-qc-cell { display: inline-block; margin-right: 10px; font-variant-numeric: tabular-nums; }
+.rf-qc-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.rf-qc-sentin { white-space: nowrap; }
+.rf-qc-more > summary { cursor: pointer; font-size: .9em; margin-top: 6px; }
+@media print { .rf-qc-act, .rf-qtr-sort { display: none; } .rf-qc { break-inside: avoid; } }
+.rf-aud-cell { border-style: dashed !important; }
+.rf-audit-parts { font-size: .9em; margin: .4rem 0; }
+/* 세부사업 표(2026-12-08 운영자 '이게 필요해?'·'부서별 확인표 받기는 필요 없는 것 같은데'): 묻는 줄 없음 — 시설 칸은 이름 한 줄 + 접힌 「시설 바꾸기」 */
+.vbadge.ok { border-style: solid; color: var(--status-ok-ink, #1b5e20); }
+.rv-fac { min-width: 12rem; }
+.rv-fac details.rv-yn-more summary { cursor: pointer; font-size: .9em; }
+.rv-fac details.rv-yn-more[open] { margin-top: 4px; }
+.rv-biz-adv { margin: 4px 0 8px; }

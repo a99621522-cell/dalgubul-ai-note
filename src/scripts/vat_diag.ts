@@ -17,7 +17,7 @@ export type DiagIn = {
   other: { tax: number; n: number; fixTax: number };
   gate?: { inv: number; card: number; c1012: number | null; c15: number | null; c16: number | null; c17: number | null; c18: number | null; ndSum: number | null };
 };
-export type Finding = { key: string; title: string; what: string; how: string; effect: number | null; effectNote: string; basis: Basis[] };
+export type Finding = { key: string; title: string; what: string; how: string; effect: number | null; effectNote: string; basis: Basis[]; stype?: string /* sales-exempt: 면세로 돌릴 시설 유형 — 같은 기간 그 유형 시설 매입세액과 상계 */ };
 export type FixRow = { cell: string; label: string; before: number | null; after: number | null; src?: string };
 export type GateRow = { name: string; list: number | null; filed: number | null; state: 'ok' | 'more' | 'less' | 'na'; note: string };
 export type Diag = { facs?: string[]; corrected?: CorrDoc[]; gate?: GateRow[]; prov?: boolean; upto?: number; types: string[]; k: string; name: string; state: 'claim' | 'late' | 'unknown' | 'ok' | 'over' | 'expired'; gain: number; cond: number; findings: Finding[]; fixed: FixRow[]; claim: string; days: number; due: string };
@@ -73,7 +73,7 @@ export function diagnose(x: DiagIn): Diag {
     if (gOk > 0) F.push({ key: 'taxable-as-exempt', title: '과세 시설 지출을 공제하지 않음', what: `과세 시설 지출 ${facTxt || `${fmt(x.ok.tax)}원`}의 매입세액은 전액 공제 대상인데, 신고 때 공제받은 매입세액 (18)은 ${fmt(D)}원뿐입니다. ${N !== null ? `공제받지 못할 매입세액 (17) ${fmt(N)}원${nd5 ? ` — 그중 '⑤ 면세사업등 관련' ${fmt(nd5)}원` : ''}에 들어간 것으로 보입니다.` : ''}${ndList && !nd5 ? ` (불공제 명세: ${ndList})` : ''}`,
       how: `경정청구서에서 이 시설 지출을 (17) 불공제에서 빼 (18) 공제로 옮깁니다 — 공제받지못할매입세액명세서의 '⑤ 면세사업등 관련' 금액을 그만큼 줄이고, 시설이 과세라는 근거(사용료 수입을 과세 매출로 신고한 사실·조례)와 지출이 그 시설 것이라는 증빙(계약서·검수조서·사업명)을 붙입니다.`,
       effect: gOk, effectNote: '덜 공제받은 몫을 과세 시설 전용·공통 공제 대상 비율로 나눈 어림', basis: [B('act', '제38조'), B('act', '제39조'), B('basic', '제45조의2')] });
-    if (gSp > 0) F.push({ key: 'no-apportion', title: '같이 쓴 지출을 안분하지 않음', what: `여러 시설·행정이 같이 쓴 지출 ${fmt(x.split.tax)}원(${x.split.n}건) 가운데 과세 몫 ${fmt(x.split.claim)}원(면세비율 ${x.er ?? '?'}%)을 공제하지 않은 것으로 보입니다.${x.doc && !x.doc.hasCommon ? ' 신고서에 공통매입세액 안분 계산(공제받지못할매입세액명세서 3번)이 없어 전액 불공제로 처리된 것으로 보입니다.' : ''}`,
+    if (gSp > 0) F.push({ key: 'no-apportion', title: '같이 쓴 지출을 안분하지 않음', what: `여러 시설·행정이 같이 쓴 지출 ${fmt(x.split.tax)}원(${x.split.n}건) 가운데 과세 몫 ${fmt(x.split.claim)}원(${x.er == null ? '신고서에서 면세비율을 읽지 못해 시설별 과세 몫으로 셈' : `면세비율 ${x.er}%`})을 공제하지 않은 것으로 보입니다.${x.doc && !x.doc.hasCommon ? ' 신고서에 공통매입세액 안분 계산(공제받지못할매입세액명세서 3번)이 없어 전액 불공제로 처리된 것으로 보입니다.' : ''}`,
       how: '공제받지못할매입세액명세서에 공통매입세액 안분 계산(공통매입세액 × 면세공급가액 ÷ 총공급가액 = 불공제)을 넣고, 나머지(과세 몫)를 (18) 공제로 옮깁니다. 확정신고면 6개월 전체 비율로 정산합니다.',
       effect: gSp, effectNote: '덜 공제받은 몫을 과세 시설 전용·공통 공제 대상 비율로 나눈 어림', basis: [B('act', '제40조'), B('decree', '제81조'), B('decree', '제82조')] });
   }
@@ -177,7 +177,7 @@ export function filedChecks(D: Data, docs: FiledDocLite[], taxableFacs: string[]
     if ((c17 ?? 0) > 0 && !d.nd) o.findings.push({ key: 'nd-missing', title: `${tag} — 불공제 명세서가 없음`, what: `(17) 공제받지 못할 매입세액 ${fmt(c17!)}원의 사유(면세사업 관련·안분 등)가 보이지 않습니다.`, how: '신고서와 함께 낸 「공제받지못할매입세액명세서」 PDF 도 ②에 올리면 사유별로 다시 계산합니다.', effect: null, effectNote: '명세서를 올리면 계산', basis: [B('decree', '제81조')] });
     /* 매출 쪽 — 과세표준 명세에 면세 시설 수입으로 보이는 업종이 있으면(낸 매출세액 최대, 그 시설 매입세액 공제분은 빠짐 — 순효과) */
     for (const b of d.base ?? []) { const t = SALES_KW.find(x => x.re.test(b.label)); const fr = t && D.facilities.find(x => x.key === t.type); if (!t || fr?.status !== 'exempt') continue; const tax = Math.floor(b.amt / 10); o.upto += tax;
-      o.findings.push({ key: 'sales-exempt', title: `${tag} — 면세 수입을 과세 매출로 신고했을 수 있음: ${b.label}`, what: `과세표준 명세에 '${b.label}' ${fmt(b.amt)}원이 과세 매출로 들어 있습니다. ${fr.name}은 지자체가 직접 운영하면 면세(부가가치세법 제26조 제1항 제19호)입니다. 그렇다면 낸 매출세액 ${fmt(tax)}원은 낼 필요가 없던 세금입니다.`, how: `그 수입이 직영 ${t.what} 수입인지 세입 결의로 확인 → 맞으면 경정청구서의 과세표준을 ${fmt(b.amt)}원 줄이고 면세 수입금액으로 옮깁니다. 다만 그 시설 지출 매입세액을 공제받아 왔다면 그만큼은 불공제로 바뀝니다(순효과로 봄).`, effect: tax, effectNote: '최대 — 직영 면세 시설 수입으로 확인되는 만큼(그 시설 매입세액 공제분은 빠짐)', basis: [{ law: 'act', art: '제26조' }, { law: 'basic', art: '제45조의2' }] }); }
+      o.findings.push({ key: 'sales-exempt', stype: t.type, title: `${tag} — 면세 수입을 과세 매출로 신고했을 수 있음: ${b.label}`, what: `과세표준 명세에 '${b.label}' ${fmt(b.amt)}원이 과세 매출로 들어 있습니다. ${fr.name}은 지자체가 직접 운영하면 면세(부가가치세법 제26조 제1항 제19호)입니다. 그렇다면 낸 매출세액 ${fmt(tax)}원은 낼 필요가 없던 세금입니다.`, how: `그 수입이 직영 ${t.what} 수입인지 세입 결의로 확인 → 맞으면 경정청구서의 과세표준을 ${fmt(b.amt)}원 줄이고 면세 수입금액으로 옮깁니다. 다만 그 시설 지출 매입세액을 공제받아 왔다면 그만큼은 불공제로 바뀝니다(순효과로 봄).`, effect: tax, effectNote: '최대 — 직영 면세 시설 수입으로 확인되는 만큼(그 시설 매입세액 공제분은 빠짐)', basis: [{ law: 'act', art: '제26조' }, { law: 'basic', art: '제45조의2' }] }); }
     out.set(k, o);
   }
   /* 예정 → 확정 정산(시행령 제82조): 예정 때 안분한 공통매입세액을 확정 때 6개월 면세비율로 다시 셈 */
@@ -194,17 +194,19 @@ export function filedChecks(D: Data, docs: FiledDocLite[], taxableFacs: string[]
       else o.findings.push({ key: 'settle-check', title: '확정신고 — 공통매입세액 정산 내역이 보이지 않음', what: `예정신고 때 공통매입세액 ${fmt(ec.tax)}원 가운데 ${fmt(ec.nd)}원을 불공제했는데, 확정신고 명세서에 정산 내역이 없습니다.`, how: '확정 신고서와 함께 낸 공제받지못할매입세액명세서 PDF 를 올리면 6개월 비율로 다시 계산합니다.', effect: null, effectNote: '명세서를 올리면 계산', basis: [{ law: 'decree', art: '제82조' }] }); }
     else if (fc && fc.total > 0) ratioOf.set(k, fc.exempt / fc.total);
   }
-  /* 감가상각자산 재계산(시행령 제83조): 면세비율이 직전 과세기간보다 5%p 넘게 바뀌었는데 재계산 내역이 없으면 */
-  const ks = [...ratioOf.keys()].sort();
-  for (let i = 1; i < ks.length; i++) { const [k0, k1] = [ks[i - 1], ks[i]]; const [y0, h0] = k0.split('-').map(Number), [y1, h1] = k1.split('-').map(Number); if (y1 * 2 + h1 - (y0 * 2 + h0) !== 1) continue;
-    const r0 = ratioOf.get(k0)!, r1 = ratioOf.get(k1)!; if (Math.abs(r1 - r0) < 0.05) continue; const f = [...(byK.get(k1) ?? [])].reverse().find(d => d.kind === '확정'); if (f?.nd?.recalc) continue;
-    const down = r1 < r0; out.get(k1)!.findings.push({ key: 'recalc', title: `확정신고 — 면세비율이 ${(r0 * 100).toFixed(1)}% → ${(r1 * 100).toFixed(1)}%로 바뀌었는데 재계산 내역이 없음`, what: `과세·면세에 같이 쓰는 건물·설비(감가상각자산)를 산 뒤 면세비율이 5%p 넘게 바뀌면 남은 기간 몫을 다시 셉니다(시행령 제83조). 이번에는 면세비율이 ${down ? '줄어 공제가 늘어나는' : '늘어 공제가 줄어드는'} 쪽입니다.`, how: down ? '지난 과세기간에 산 공통 건물·설비(취득가·매입세액·취득 시기)를 자산대장에서 찾아 재계산 내역(⑳×㉑×㉒)을 넣어 경정청구합니다 — 건물 체감률 5%, 그 밖 25%.' : '공제가 줄어드는 쪽이라 돌려받을 돈은 아니지만, 다음 신고에서 빠뜨리면 가산세가 붙을 수 있어 자산대장을 확인합니다.', effect: null, effectNote: down ? '자산대장(취득가·시기)을 올리면 계산' : '확인(돌려받을 돈 아님)', basis: [{ law: 'decree', art: '제83조' }] }); }
+  /* 감가상각자산 재계산(법 제41조·시행령 제83조): 취득 과세기간(그 뒤 재계산했으면 그 과세기간) 비율과 5%p 이상 차이 나면 재계산. 자산 취득 시기를 모르므로 올린 신고서의 첫 과세기간 비율을 기준으로 두고, 5%p 이상 바뀐 과세기간을 찾으면 그 비율을 새 기준으로 삼는다(재계산했다고 봄) */
+  const ks = [...ratioOf.keys()].sort(); let k0 = ks[0];
+  for (let i = 1; i < ks.length; i++) { const k1 = ks[i];
+    const r0 = ratioOf.get(k0)!, r1 = ratioOf.get(k1)!; if (Math.abs(r1 - r0) < 0.05) continue; const prevK = k0; k0 = k1; const f = [...(byK.get(k1) ?? [])].reverse().find(d => d.kind === '확정'); if (f?.nd?.recalc) continue; void prevK;
+    const down = r1 < r0; out.get(k1)!.findings.push({ key: 'recalc', title: `확정신고 — 면세비율이 ${(r0 * 100).toFixed(1)}% → ${(r1 * 100).toFixed(1)}%로 바뀌었는데 재계산 내역이 없음`, what: `과세·면세에 같이 쓰는 건물·설비(감가상각자산)를 산 과세기간(그 뒤 재계산했으면 그 과세기간)의 면세비율과 5%p 이상 차이 나면 남은 기간 몫을 다시 셉니다(부가가치세법 제41조·시행령 제83조). 이번에는 면세비율이 ${down ? '줄어 공제가 늘어나는' : '늘어 공제가 줄어드는'} 쪽입니다.`, how: down ? '지난 과세기간에 산 공통 건물·설비(취득가·매입세액·취득 시기)를 자산대장에서 찾아 재계산 내역(⑳×㉑×㉒)을 넣어 경정청구합니다 — 건물 체감률 5%, 그 밖 25%.' : '공제가 줄어드는 쪽이라 돌려받을 돈은 아니지만, 다음 신고에서 빠뜨리면 가산세가 붙을 수 있어 자산대장을 확인합니다.', effect: null, effectNote: down ? '자산대장(취득가·시기)을 올리면 계산' : '확인(돌려받을 돈 아님)', basis: [{ law: 'decree', art: '제83조' }] }); }
   return out;
 }
 /** 과세표준 명세 업종 글자 → 면세 시설 유형(지자체 직영이면 면세인 것만) */
 const SALES_KW: { re: RegExp; type: string; what: string }[] = [
   { re: /주차/, type: 'parking', what: '공영주차장' }, { re: /농기계|농업용\s*기계|농업기계/, type: 'equip_rent', what: '농기계 임대' },
-  { re: /체육공원|공원\s*운영/, type: 'park_sports', what: '체육공원 운동시설' }, { re: /종량제|폐기물/, type: 'waste_bag', what: '종량제 봉투·폐기물 처리' }, { re: /상수도|하수도|수도/, type: 'water', what: '상·하수도' }];
+  { re: /체육공원|공원\s*운영/, type: 'park_sports', what: '체육공원 운동시설' }, { re: /종량제|폐기물/, type: 'waste_bag', what: '종량제 봉투·폐기물 처리' }, { re: /상수도|하수도|수도/, type: 'water', what: '상·하수도' },
+  /* 2026-12-03 수성구 화면: 강좌·체험(평생학습센터·육아종합지원센터)·관람 시설은 이 목록에 없어 명세에 그 업종이 없어도 '과세 매출에 넣었나'를 물었다 */
+  { re: /교육|강습|강좌|학원|평생|체험/, type: 'program', what: '강좌·체험 프로그램' }, { re: /박물관|미술관|과학관|도서관|관람/, type: 'culture', what: '박물관·미술관·도서관 관람' }];
 /** 올린 신고서 과세표준 명세에 나온 면세 시설 유형(SALES_KW 가 아는 것만). 명세 줄을 하나도 못 읽었으면 null(모름).
  *  2026-11-24 운영자 '종량제 봉투는 법적으로 검토해서 반영' — 명세에 그 업종이 없으면 '과세 매출에 넣어 신고했나'를 묻지 않는다 */
 export function baseTypes(docs: { base?: { label: string }[] }[]): { seen: Set<string>; known: Set<string> } | null {
@@ -255,6 +257,8 @@ export const PLAIN: Record<string, { t: string; todo: string }> = {
   'list-short': { t: '신고서에 넣은 세금계산서보다 올린 목록이 적어요 — 목록을 더 받아야 해요', todo: '그 기간 매입 세금계산서 목록을 다시 받아 놓아 주세요.' },
 };
 const plain = (f: Finding) => PLAIN[f.key] ?? { t: f.title, todo: f.how };
+/** 할 일 문장 — 매입 목록으로 이미 가려낸 금액(sure)이면 목록을 또 받으라고 하지 않는다(2026-12-03 수성구 화면) */
+export const plainTodo = (f: Finding, sure: boolean, hasList = false) => f.key === 'taxable-as-exempt' && !sure && hasList ? '올린 지출 내역으로 이미 셈했습니다 — 이 몫은 위 금액에 들어 있거나, 시설을 정하지 않은 지출이라 아직 셈에 없습니다(세부사업마다 시설 정하기).' : f.key === 'taxable-as-exempt' && sure ? '「고친 신고서」 값을 홈택스 경정청구 화면에 옮겨 적으면 됩니다 — 돌려받을 세금계산서는 올린 지출 내역에서 이미 골랐습니다.' : (PLAIN[f.key]?.todo ?? f.how);
 export type CalcRow = { k: string; name: string; claim: string; days: number; f: Finding; kind: 'sure' | 'upto' | 'inlist' | 'none'; est: number | null };
 export function refundCalc(L: Diag[], estBy?: Map<string, number>) {
   const rows: CalcRow[] = []; let sure = 0, upto = 0, est = 0; const miss: string[] = [];
@@ -286,7 +290,7 @@ export function refundCalcHtml(D: Data, L: Diag[], estBy?: Map<string, number>, 
     <div class="actions no-print"><button type="button" class="btn" id="rf-calc-zip">경정청구 자료 내려받기(고친 신고서·근거·결재용 보고 — zip)</button></div>
     ${nextDocsHtml(R.rows)}
     <div class="scroll-x" tabindex="0" role="region" aria-label="돌려받을 돈 표"><table class="data-table rf-calc-t" data-stack="off"><thead><tr><th>기간</th><th>무엇이 문제인가</th><th>할 일</th><th>자세한 이유(검토자용)</th><th>돌려받을 돈</th></tr></thead><tbody>
-    ${R.rows.map(r => `<tr class="rf-calc-${r.kind}"><td data-label="기간">${dd(r)}</td><td data-label="무엇이 문제인가"><b>${esc(plain(r.f).t)}</b></td><td data-label="할 일">${esc(plain(r.f).todo)}${r.kind === 'sure' && L.find(d => d.k === r.k)?.corrected?.length ? ` <a href="#rf-dg-${esc(r.k)}" data-open-dg="${esc(r.k)}">고친 신고서 보기 ↓</a>` : ''}</td><td data-label="자세한 이유"><details class="rf-tech"><summary>${esc(r.f.title)}</summary><p>${esc(r.f.what)}</p><p>${esc(r.f.how)}</p>${r.f.basis.length ? `<p class="meta">근거: ${law(D, r.f.basis)}</p>` : ''}</details></td><td class="num" data-label="돌려받을 돈">${money(r)}</td></tr>`).join('')}
+    ${R.rows.map(r => `<tr class="rf-calc-${r.kind}"><td data-label="기간">${dd(r)}</td><td data-label="무엇이 문제인가"><b>${esc(plain(r.f).t)}</b></td><td data-label="할 일">${esc(plainTodo(r.f, r.kind === 'sure', L.some(d => d.types.length > 0)))}${r.kind === 'sure' && L.find(d => d.k === r.k)?.corrected?.length ? ` <a href="#rf-dg-${esc(r.k)}" data-open-dg="${esc(r.k)}">고친 신고서 보기 ↓</a>` : ''}</td><td data-label="자세한 이유"><details class="rf-tech"><summary>${esc(r.f.title)}</summary><p>${esc(r.f.what)}</p><p>${esc(r.f.how)}</p>${r.f.basis.length ? `<p class="meta">근거: ${law(D, r.f.basis)}</p>` : ''}</details></td><td class="num" data-label="돌려받을 돈">${money(r)}</td></tr>`).join('')}
     </tbody></table></div>
     <p class="note">경정청구로 돌려받는 세금에는 국세환급가산금이 붙습니다(국세기본법 제52조). 돌려받은 돈은 바로 세입으로 처리합니다(2025년 대구광역시 정부합동감사 지적 사항).</p></section>`;
 }

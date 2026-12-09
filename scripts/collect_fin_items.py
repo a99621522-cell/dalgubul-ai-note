@@ -159,7 +159,7 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 if not n or len(n) == 3:
                     continue
                 cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
-            if DEBUG and key in ("법인세비용", "법인세비용차감전순이익"):
+            if DEBUG and key in ("법인세비용", "법인세비용차감전순이익", "당기순이익"):
                 print(f"  [칸] {ctx} {head[:20]} {vals} -> {cur} / {prev}", flush=True)
             if key in LOSS and loss_name(head):
                 cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익

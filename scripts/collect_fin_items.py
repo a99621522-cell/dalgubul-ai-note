@@ -40,6 +40,7 @@ ITEMS = [
     ("매출채권", "BS", P(r"매출채권|매출채권및기타채권|매출채권및기타유동채권")),
     ("재고자산", "BS", P(r"재고자산")),
     ("비유동자산", "BS", P(r"비유동자산")),
+    ("매각예정자산", "BS", P(r"매각예정(비유동)?자산(집단)?|매각예정분류자산")),
     ("유형자산", "BS", P(r"유형자산")),
     ("무형자산", "BS", P(r"무형자산")),
     ("자산총계", "BS", P(r"자산총계")),
@@ -54,17 +55,17 @@ ITEMS = [
     ("자본총계", "BS", P(r"자본총계")),
     ("매출액", "IS", P(r"매출액|매출|영업수익|수익\(매출액\)")),
     ("매출원가", "IS", P(r"매출원가|영업원가")),
-    ("매출총이익", "IS", P(r"매출총(이익|손실|손익|이익\(손실\))")),
+    ("매출총이익", "IS", P(r"매출총(이익|손실|손익)(\((매출총)?(이익|손실)\))?")),
     ("판매비와관리비", "IS", P(r"판매비와관리비|판매비및관리비|판매관리비")),
-    ("영업이익", "IS", P(r"영업(이익|손실|손익|이익\(손실\)|손실\(이익\))")),
+    ("영업이익", "IS", P(r"영업(이익|손실|손익)(\((영업)?(이익|손실)\))?")),
     ("기타수익", "IS", P(r"기타(영업외)?수익|영업외수익")),
     ("기타비용", "IS", P(r"기타(영업외)?비용|영업외비용")),
     ("금융수익", "IS", P(r"금융수익")),
     ("금융비용", "IS", P(r"금융(원가|비용)")),
     ("이자비용", "IS", P(r"이자비용")),
-    ("법인세비용차감전순이익", "IS", P(r"법인세(비용)?차감전(계속사업)?순?(이익|손실|손익|이익\(손실\))")),
+    ("법인세비용차감전순이익", "IS", P(r"법인세(비용)?차감전(계속사업)?순?(이익|손실|손익)(\((순)?(이익|손실)\))?")),
     ("법인세비용", "IS", P(r"법인세비용(\(수익\))?|법인세등|법인세수익")),
-    ("당기순이익", "IS", P(r"당기순(이익|손실|손익|이익\(손실\)|손실\(이익\))")),
+    ("당기순이익", "IS", P(r"당기순(이익|손실|손익)(\((순)?(이익|손실)\))?")),
     ("영업활동현금흐름", "CF", P(r"영업활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
     ("투자활동현금흐름", "CF", P(r"투자활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
     ("재무활동현금흐름", "CF", P(r"재무활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
@@ -88,6 +89,7 @@ def match(head: str, st: str | None) -> str | None:
 def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
     """감사보고서 원문 → {항목: (당기, 전기)} — collect_dart_notes.fin_from_audit 와 같은 표 읽기(단위·표 제목·칸 수)"""
     unit, got, ctx = 1, {}, None
+    tabs: list[tuple[str, dict]] = []   # 표마다 따로 읽고 마지막에 큰 표부터 합친다
     for tok in re.finditer(r"<TABLE.*?</TABLE>|<(?:P|TITLE|SPAN)[^>]*>(.*?)</(?:P|TITLE|SPAN)>", xml, re.S | re.I):
         if tok.group(0)[:6].upper() != "<TABLE":
             txt = N.clean(tok.group(1) or "")
@@ -112,7 +114,9 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 break
         if not tst:   # 제목을 못 찾으면 표 안 과목으로(2026-12-09: 제목이 표 밖 긴 글이라 ctx 가 비던 감사보고서)
             heads = {re.sub(r"[\s\dⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ.()주석,]", "", N.clean((re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I) or [""])[0])) for tr in trs}
-            if {"자산총계", "부채총계", "부채와자본총계"} & heads:
+            if any(re.search(r"\d{4}\.\d{2}\.\d{2}|전기초|당기초|전기말|당기말|처분전이익잉여금|차기이월|결손금처리", h) for h in heads):
+                tst = "SCE"   # 자본변동표·이익잉여금처분계산서의 '당기순이익' 줄(전기 줄이 앞에 옴)을 손익계산서로 읽던 것(2026-12-09 우성파워텍)
+            elif {"자산총계", "부채총계", "부채와자본총계"} & heads:
                 tst = "BS"
             elif any(h.startswith("영업활동") for h in heads):
                 tst = "CF"
@@ -126,6 +130,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             print(f"  [표] tst={tst} ctx={ctx} 줄{len(trs)} {hs} | {c1}", flush=True)
         if ctx not in ("BS", "IS", "CF"):
             continue
+        got = {}
+        tabs.append((ctx, got))
         for tr in trs:
             cells = [N.clean(c) for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I)]
             if not cells or not cells[0]:
@@ -134,15 +140,40 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             key = match(head, ctx)
             if not key or key in got:
                 continue
-            n = N.nums(cells[1:])
-            if not n or len(n) == 3:
+            vals = [re.sub(r"[=＝]+", "", c) for c in cells[1:]]   # '(294,351,483)=====' 처럼 밑줄 표시가 붙은 칸(2026-12-09 비젼디지텍)
+            n = N.nums(vals)
+            if not n:
                 continue
-            cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
-            if key in LOSS and "손실" in head and "이익" not in head:
+            # '-'·'_' 칸(금액 없음)을 0 으로 — 빼면 전기 금액이 당기 자리로 밀린다(2026-12-09 비젼디지텍·에스.씨.엠 법인세)
+            vv = [None if not c.strip() else 0 if re.fullmatch(r"\s*[-_–—－]\s*", c) else (N.nums([c]) or [None])[0] for c in vals]
+            real = [x is not None and not re.fullmatch(r"\s*[-_–—－]\s*", c) for x, c in zip(vv, vals)]
+            if len(vv) == 4 and not (real[0] and real[1]) and not (real[2] and real[3]):   # 당기·전기마다 숫자 한 칸(소계 또는 합계)일 때만 — 당기·전기·증감 표는 아님
+                # 4칸 표(당기 소계·합계, 전기 소계·합계)는 자리로 읽는다 — 빈 소계 칸의 '-' 를 0 으로 세면
+                # 당기 합계가 전기 자리로 밀린다(2026-12-09 씨엠에스·대진전산시스템 '법인세등' 줄)
+                cur = vv[1] if vv[1] is not None else vv[0]
+                prev = vv[3] if vv[3] is not None else vv[2]
+                if cur is None:
+                    continue
+            else:
+                n = [x for x in vv if x is not None]
+                if not n or len(n) == 3:
+                    continue
+                cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
+            if DEBUG and key in ("법인세비용", "법인세비용차감전순이익"):
+                print(f"  [칸] {ctx} {head[:20]} {vals} -> {cur} / {prev}", flush=True)
+            if key in LOSS and loss_name(head):
                 cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
             if key == "법인세비용" and "수익" in head and "비용" not in head:   # '법인세수익' 양수 = 수익
                 cur, prev = -cur, (-prev if prev is not None else None)
             got[key] = (cur * unit, prev * unit if prev is not None else None)
+        if DEBUG and got:
+            print(f"  [표값] ctx={ctx} 과목{len(got)} " + " ".join(f"{k}={v[0]}" for k, v in list(got.items())[:12]), flush=True)
+    # 같은 재무제표로 읽힌 표가 여럿이면 과목을 많이 맞춘 표(본 재무제표)부터 — 재무제표 앞에 실린 작은 주석 표
+    # (지분법 적용 효과·오류 수정 표의 자산총계·자본총계 줄)를 먼저 집던 것(2026-12-09 우성파워텍·올소테크)
+    got = {}
+    for _, tg in sorted(tabs, key=lambda t: -len(t[1])):
+        for k, v in tg.items():
+            got.setdefault(k, v)
     alt: dict = {}
     items_from_text(xml, alt)   # 재무제표를 글로 실은 보고서 — 표 쪽이 주석 표를 잘못 집었을 수 있다(2026-12-09 아진피앤피)
     if score(alt) > score(got) or (len(got) < 15 and len(alt) > len(got)):
@@ -151,6 +182,13 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
 
 
 COST = {"매출원가", "판매비와관리비", "기타비용", "금융비용", "이자비용"}
+
+
+def loss_name(head: str) -> bool:
+    """과목 이름의 본 낱말이 '손실'인가 — '당기순손실(이익)'·'영업손실'은 양수 = 손실, '당기순이익(손실)'은 괄호 = 손실.
+    괄호 안 낱말은 보지 않는다(2026-12-09 삼익테크·신정기공·케이비팩토리: '…손실(이익)' 을 이익 과목으로 읽던 것)."""
+    base = re.sub(r"\([^)]*\)", "", head)
+    return "손실" in base and "이익" not in base
 
 
 def norm_signs(got: dict) -> dict:
@@ -166,7 +204,7 @@ def score(x: dict) -> int:
     near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
     n = len(x)
     c = lambda k: x[k][0]
-    if all(k in x for k in ("유동자산", "비유동자산", "자산총계")) and near(c("유동자산") + c("비유동자산"), c("자산총계")):
+    if all(k in x for k in ("유동자산", "비유동자산", "자산총계")) and (near(c("유동자산") + c("비유동자산"), c("자산총계")) or near(c("유동자산") + c("비유동자산") + (c("매각예정자산") if "매각예정자산" in x else 0), c("자산총계"))):
         n += 100
     if all(k in x for k in ("부채총계", "자본총계", "자산총계")) and near(c("부채총계") + c("자본총계"), c("자산총계")):
         n += 100
@@ -176,6 +214,7 @@ def score(x: dict) -> int:
 
 
 DEBUG = "--debug" in sys.argv
+DUMP = "--dump" in sys.argv   # 상장: 재무상태표 계정 줄 전부 로그 / 비상장: 감사보고서 원문을 data/dart/xml/ 에 저장(워크플로 아티팩트, 커밋 안 함)
 OV_OUT = ROOT / "data/dart/audit_overview.csv"
 OV_DROP = re.compile(r"주주|지분|소유|대표이사|대표자|이사회|%|퍼센트|주식수|보통주|우선주|자본금|발행")
 
@@ -211,7 +250,7 @@ def overview_from_audit(xml: str) -> str:
 
 
 TXT_SEC = (("BS", r"(?:재\s*무\s*상\s*태\s*표|대\s*차\s*대\s*조\s*표)\s*제\s*\d+"), ("IS", r"(?:포\s*괄\s*)?손\s*익\s*계\s*산\s*서\s*제\s*\d+"), ("CF", r"현\s*금\s*흐\s*름\s*표\s*제\s*\d+"))
-TXT_AMT = re.compile(r"\(?-?\d{1,3}(?:,\d{3})+\)?|\(?-?\d{4,}\)?|-")
+TXT_AMT = re.compile(r"\(?-?\d{1,3}(?:,\d{3})+\)?|\(?-?\d{4,}\)?|-|_")
 
 
 def items_from_text(xml: str, got: dict) -> None:
@@ -233,7 +272,7 @@ def items_from_text(xml: str, got: dict) -> None:
         toks.append("<끝>")
         for t in toks:
             if TXT_AMT.fullmatch(t):
-                amts.append(0 if t == "-" else (-1 if t.startswith(("(", "-")) else 1) * int(re.sub(r"[^\d]", "", t)))
+                amts.append(0 if t in ("-", "_") else (-1 if t.startswith(("(", "-")) else 1) * int(re.sub(r"[^\d]", "", t)))
                 continue
             if amts and lab:
                 key = None
@@ -246,7 +285,7 @@ def items_from_text(xml: str, got: dict) -> None:
                     n = amts
                     cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) >= 2 else (n[0], None)
                     hd = "".join(lab[-3:])
-                    if key in LOSS and "손실" in hd and "이익" not in hd:
+                    if key in LOSS and loss_name(hd):
                         cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
                     if key == "법인세비용" and "수익" in hd and "비용" not in hd:
                         cur, prev = -cur, (-prev if prev is not None else None)
@@ -269,6 +308,8 @@ def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
         got = {}
         for r in rows:
             sj = r.get("sj_div", "")
+            if DUMP and sj == "BS":
+                print(f"  [BS] {r.get('account_id','')} | {r.get('account_nm','')} | {r.get('thstrm_amount','')}", flush=True)
             head = re.sub(r"\s+", "", r.get("account_nm", ""))
             key = match(head, sj)
             if not key or key in got:
@@ -291,7 +332,8 @@ def fix_signs(rows: dict) -> int:
         v = lambda k: int(x[k]["value"])
         for key, ref in (("매출총이익", lambda: v("매출액") - v("매출원가")),
                          ("영업이익", lambda: v("매출총이익") - v("판매비와관리비")),
-                         ("당기순이익", lambda: v("법인세비용차감전순이익") - v("법인세비용"))):
+                         ("당기순이익", lambda: v("법인세비용차감전순이익") - v("법인세비용")),
+                         ("법인세비용", lambda: v("법인세비용차감전순이익") - v("당기순이익"))):   # 법인세 수익(환급)을 괄호 없이 적은 보고서 — 비용은 양수, 수익은 음수
             try:
                 if key not in x:
                     continue
@@ -350,6 +392,18 @@ def main(argv: list[str]) -> int:
                 xml = N.doc_xml(x["rcept_no"])
                 if not xml:
                     continue
+                if DUMP:
+                    (ROOT / "data/dart/xml").mkdir(parents=True, exist_ok=True)
+                    (ROOT / "data/dart/xml" / f"{code}_{x['rcept_no']}.xml").write_text(xml, encoding="utf-8")
+                    for tr in re.findall(r"<TR[^>]*>(.*?)</TR>", xml, re.S | re.I):   # 표 줄을 그대로 로그(재무상태표 확인용)
+                        cells = [re.sub(r"\s+", "", N.clean(c)) for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I)]
+                        if cells and re.search(r"자산|부채|자본|유동|순이익|순손실|법인세|잉여금", cells[0]) and any(re.search(r"\d{1,3},\d{3}", c) for c in cells[1:]):
+                            print("  [TR]", x["rcept_no"], " | ".join(cells)[:220], flush=True)
+                    t = re.sub(r"\s+", " ", N.unescape(re.sub(r"<[^>]+>", " ", xml)))
+                    for pat in (r"(?:재\s*무\s*상\s*태\s*표|대\s*차\s*대\s*조\s*표)\s*제\s*\d+", r"(?:포\s*괄\s*)?손\s*익\s*계\s*산\s*서\s*제\s*\d+"):
+                        for m in re.finditer(pat, t):
+                            print("  [TXT]", x["rcept_no"], t[m.start(): m.start() + 5000], flush=True)
+                            break
                 got = items_from_audit(xml)
                 if code not in ovs or ovs[code]["fy"] < y:
                     ov = overview_from_audit(xml)

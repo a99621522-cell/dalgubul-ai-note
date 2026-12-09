@@ -146,7 +146,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 continue
             # '-'·'_' 칸(금액 없음)을 0 으로 — 빼면 전기 금액이 당기 자리로 밀린다(2026-12-09 비젼디지텍·에스.씨.엠 법인세)
             vv = [None if not c.strip() else 0 if re.fullmatch(r"\s*[-_–—－]\s*", c) else (N.nums([c]) or [None])[0] for c in vals]
-            if len(vv) == 4:
+            real = [x is not None and not re.fullmatch(r"\s*[-_–—－]\s*", c) for x, c in zip(vv, vals)]
+            if len(vv) == 4 and not (real[0] and real[1]) and not (real[2] and real[3]):   # 당기·전기마다 숫자 한 칸(소계 또는 합계)일 때만 — 당기·전기·증감 표는 아님
                 # 4칸 표(당기 소계·합계, 전기 소계·합계)는 자리로 읽는다 — 빈 소계 칸의 '-' 를 0 으로 세면
                 # 당기 합계가 전기 자리로 밀린다(2026-12-09 씨엠에스·대진전산시스템 '법인세등' 줄)
                 cur = vv[1] if vv[1] is not None else vv[0]

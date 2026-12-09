@@ -140,11 +140,16 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             key = match(head, ctx)
             if not key or key in got:
                 continue
-            n = N.nums(cells[1:])
-            if not n or len(n) == 3:
+            vals = [re.sub(r"[=＝]+", "", c) for c in cells[1:]]   # '(294,351,483)=====' 처럼 밑줄 표시가 붙은 칸(2026-12-09 비젼디지텍)
+            n = N.nums(vals)
+            if not n:
+                continue
+            # '-'·'_' 칸(금액 없음)을 0 으로 — 빼면 전기 금액이 당기 자리로 밀린다(2026-12-09 비젼디지텍·에스.씨.엠 법인세)
+            n = [x for x in (0 if re.fullmatch(r"\s*[-_–—－]\s*", c) else (N.nums([c]) or [None])[0] for c in vals) if x is not None]
+            if len(n) == 3:
                 continue
             cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
-            if key in LOSS and "손실" in head and "이익" not in head:
+            if key in LOSS and loss_name(head):
                 cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
             if key == "법인세비용" and "수익" in head and "비용" not in head:   # '법인세수익' 양수 = 수익
                 cur, prev = -cur, (-prev if prev is not None else None)
@@ -165,6 +170,13 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
 
 
 COST = {"매출원가", "판매비와관리비", "기타비용", "금융비용", "이자비용"}
+
+
+def loss_name(head: str) -> bool:
+    """과목 이름의 본 낱말이 '손실'인가 — '당기순손실(이익)'·'영업손실'은 양수 = 손실, '당기순이익(손실)'은 괄호 = 손실.
+    괄호 안 낱말은 보지 않는다(2026-12-09 삼익테크·신정기공·케이비팩토리: '…손실(이익)' 을 이익 과목으로 읽던 것)."""
+    base = re.sub(r"\([^)]*\)", "", head)
+    return "손실" in base and "이익" not in base
 
 
 def norm_signs(got: dict) -> dict:
@@ -226,7 +238,7 @@ def overview_from_audit(xml: str) -> str:
 
 
 TXT_SEC = (("BS", r"(?:재\s*무\s*상\s*태\s*표|대\s*차\s*대\s*조\s*표)\s*제\s*\d+"), ("IS", r"(?:포\s*괄\s*)?손\s*익\s*계\s*산\s*서\s*제\s*\d+"), ("CF", r"현\s*금\s*흐\s*름\s*표\s*제\s*\d+"))
-TXT_AMT = re.compile(r"\(?-?\d{1,3}(?:,\d{3})+\)?|\(?-?\d{4,}\)?|-")
+TXT_AMT = re.compile(r"\(?-?\d{1,3}(?:,\d{3})+\)?|\(?-?\d{4,}\)?|-|_")
 
 
 def items_from_text(xml: str, got: dict) -> None:
@@ -248,7 +260,7 @@ def items_from_text(xml: str, got: dict) -> None:
         toks.append("<끝>")
         for t in toks:
             if TXT_AMT.fullmatch(t):
-                amts.append(0 if t == "-" else (-1 if t.startswith(("(", "-")) else 1) * int(re.sub(r"[^\d]", "", t)))
+                amts.append(0 if t in ("-", "_") else (-1 if t.startswith(("(", "-")) else 1) * int(re.sub(r"[^\d]", "", t)))
                 continue
             if amts and lab:
                 key = None
@@ -261,7 +273,7 @@ def items_from_text(xml: str, got: dict) -> None:
                     n = amts
                     cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) >= 2 else (n[0], None)
                     hd = "".join(lab[-3:])
-                    if key in LOSS and "손실" in hd and "이익" not in hd:
+                    if key in LOSS and loss_name(hd):
                         cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
                     if key == "법인세비용" and "수익" in hd and "비용" not in hd:
                         cur, prev = -cur, (-prev if prev is not None else None)

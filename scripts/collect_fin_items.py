@@ -368,12 +368,13 @@ def main(argv: list[str]) -> int:
                     (ROOT / "data/dart/xml" / f"{code}_{x['rcept_no']}.xml").write_text(xml, encoding="utf-8")
                     for tr in re.findall(r"<TR[^>]*>(.*?)</TR>", xml, re.S | re.I):   # 표 줄을 그대로 로그(재무상태표 확인용)
                         cells = [re.sub(r"\s+", "", N.clean(c)) for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I)]
-                        if cells and re.search(r"자산|부채|자본|유동", cells[0]) and any(re.search(r"\d{1,3},\d{3}", c) for c in cells[1:]):
+                        if cells and re.search(r"자산|부채|자본|유동|순이익|순손실|법인세|잉여금", cells[0]) and any(re.search(r"\d{1,3},\d{3}", c) for c in cells[1:]):
                             print("  [TR]", x["rcept_no"], " | ".join(cells)[:220], flush=True)
                     t = re.sub(r"\s+", " ", N.unescape(re.sub(r"<[^>]+>", " ", xml)))
-                    for m in re.finditer(r"(?:재\s*무\s*상\s*태\s*표|대\s*차\s*대\s*조\s*표)\s*제\s*\d+", t):
-                        print("  [TXT]", x["rcept_no"], t[m.start(): m.start() + 5000], flush=True)
-                        break
+                    for pat in (r"(?:재\s*무\s*상\s*태\s*표|대\s*차\s*대\s*조\s*표)\s*제\s*\d+", r"(?:포\s*괄\s*)?손\s*익\s*계\s*산\s*서\s*제\s*\d+"):
+                        for m in re.finditer(pat, t):
+                            print("  [TXT]", x["rcept_no"], t[m.start(): m.start() + 5000], flush=True)
+                            break
                 got = items_from_audit(xml)
                 if code not in ovs or ovs[code]["fy"] < y:
                     ov = overview_from_audit(xml)

@@ -1,7 +1,8 @@
 ---
 /** 첫 화면 게시판 2칸(리디자인 v3 2단계): 왼쪽 '리포트'(REPORT_FILES 순서 그대로 — 운영자 지시 2026-10-12 로봇 자료가 첫 번째), 오른쪽 '자료 갱신 현황'(무엇이 언제 기준인지).
  *  회전 카드(ReportCarousel)는 제목이 접힘선 아래로 밀리던 문제(감사 H3)로 첫 화면에서 이 목록으로 바꿨다. 날짜는 자료의 기준·받은 날 그대로. */
-import { REPORT_FILES } from '../lib/reportFiles';
+import { REPORT_FILES, reportCounts } from '../lib/reportFiles';
+const RC = reportCounts();
 import { monthly, monthLabel } from '../lib/stats';
 import { dartQuarters } from '../lib/dart';
 import { kosisIndex } from '../lib/kosis';
@@ -21,7 +22,7 @@ const ups = [
 ---
 <div class="board2">
   <section aria-labelledby="h-rep">
-    <div class="b-head"><h2 id="h-rep">리포트</h2><a href="/policy/">리포트 전체 보기</a></div>
+    <div class="b-head"><h2 id="h-rep">리포트 <span class="b-n">{RC.all}건</span></h2><a href="/policy/">리포트 전체 보기</a></div>
     <ul class="b-list">{REPORT_FILES.slice(0, 5).map(f => <li><a href={`/policy/${f.slug}/`}>{f.title}</a><span class="b-date">{f.date.replaceAll('-', '.')}</span></li>)}</ul>
   </section>
   <section aria-labelledby="h-up">
@@ -36,6 +37,7 @@ const ups = [
   .b-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: var(--s1); }
   .b-head h2 { font-size: var(--h3); margin: 0; }
   .b-head a { font-size: var(--small); }
+  .b-n { font-size: var(--small); font-weight: 400; color: var(--muted); margin-left: 4px; }
   .b-list { list-style: none; margin: 0; padding: 0; }
   .b-list li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); padding: 12px 0; border-bottom: 1px solid var(--line); }
   .b-list a { color: var(--ink); text-decoration: none; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

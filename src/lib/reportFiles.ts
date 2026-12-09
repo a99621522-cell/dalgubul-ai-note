@@ -289,3 +289,12 @@ export const REPORT_FILES: ReportFile[] = [
     href: '/files/supply-chain-map-guide.docx', size: '11.4MB', pdf: '/files/supply-chain-map-guide.pdf', pdfSize: '15MB', hwpx: '/hwpx/supply-chain-map-guide.hwpx', hwpxSize: '9.9MB', date: '2026-09-30' },
 ];
 export const reportBySlug = (slug: string) => REPORT_FILES.find(f => f.slug === slug);
+/** 리포트 개수(운영자 지시 2026-12-09 '리포트에 몇개 올라갔는지 숫자 포함시켜') — /policy/ 머리·첫 화면 게시판이 같이 쓴다 */
+export function reportCounts() {
+  const all = REPORT_FILES.length;
+  const listed = REPORT_FILES.filter(f => f.topics.includes('상장기업')).length;
+  const unlisted = REPORT_FILES.filter(f => f.topics.includes('비상장기업')).length;
+  const latest = REPORT_FILES.reduce((m, f) => (f.date > m ? f.date : m), '');
+  const latestN = REPORT_FILES.filter(f => f.date === latest).length;
+  return { all, listed, unlisted, company: listed + unlisted, latest, latestN };
+}

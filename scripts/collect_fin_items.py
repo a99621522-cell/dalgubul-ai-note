@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""대구 본사 회사 재무제표 항목별 값(운영자 지시 2026-12-09 '재무제표도 각 항목 셀 별로 넣어').
+
+대상: scripts/state/dart_corp.json 의 대구 상장사 + scripts/company_report/queue.csv 의 비상장(감사보고서) 회사.
+  상장 — DART 단일회사 전체 재무제표 API(fnlttSinglAcntAll, 사업보고서 11011, 연결 먼저·없으면 별도) 2023~2025
+  비상장 — 최근 감사보고서 두 건 원문의 재무상태표·손익계산서·현금흐름표 표(당기·전기) → 2023~2025(늦은 보고서 값 우선)
+항목은 ITEMS 의 표준 이름으로 맞춘다(과목 칸 정규식, 띄어쓰기를 지운 글자). 못 맞춘 과목은 버린다.
+→ data/dart/fin_items.csv  corp_code,name,kind,fy,fs,item,value(원),src(rcept_no)
+  python3 scripts/collect_fin_items.py [--only listed|unlisted] [--limit N] [--codes 고유번호,…]
+API 실패는 로그 후 건너뛴다. 이미 받은 (회사, 보고서)는 다시 받지 않는다(--force 면 다시).
+"""
+from __future__ import annotations
+
+import csv
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import collect_dart_notes as N  # noqa: E402  get·doc_xml·clean·nums·stmt_of·ROMAN
+
+OUT = ROOT / "data/dart/fin_items.csv"
+R = N.ROMAN
+NOTE = r"(\(주석?[\d,\s]*\))?"
+
+
+def P(alts: str) -> str:
+    return rf"^(?:{R})?(?:{alts}){NOTE}$"
+
+
+# (표준 항목, 재무제표, 과목 정규식) — 위에서부터 처음 맞는 하나. 같은 항목은 한 번만(첫 줄)
+ITEMS = [
+    ("유동자산", "BS", P(r"유동자산")),
+    ("현금및현금성자산", "BS", P(r"현금및현금성자산|현금및현금등가물")),
+    ("매출채권", "BS", P(r"매출채권|매출채권및기타채권|매출채권및기타유동채권")),
+    ("재고자산", "BS", P(r"재고자산")),
+    ("비유동자산", "BS", P(r"비유동자산")),
+    ("유형자산", "BS", P(r"유형자산")),
+    ("무형자산", "BS", P(r"무형자산")),
+    ("자산총계", "BS", P(r"자산총계")),
+    ("유동부채", "BS", P(r"유동부채")),
+    ("단기차입금", "BS", P(r"단기차입금")),
+    ("유동성장기부채", "BS", P(r"유동성장기(차입금|부채)")),
+    ("비유동부채", "BS", P(r"비유동부채")),
+    ("장기차입금", "BS", P(r"장기차입금")),
+    ("부채총계", "BS", P(r"부채총계")),
+    ("자본금", "BS", P(r"자본금")),
+    ("이익잉여금", "BS", P(r"이익잉여금(\(결손금\))?|결손금|미처분이익잉여금")),
+    ("자본총계", "BS", P(r"자본총계")),
+    ("매출액", "IS", P(r"매출액|매출|영업수익|수익\(매출액\)")),
+    ("매출원가", "IS", P(r"매출원가|영업원가")),
+    ("매출총이익", "IS", P(r"매출총(이익|손실|손익|이익\(손실\))")),
+    ("판매비와관리비", "IS", P(r"판매비와관리비|판매비및관리비|판매관리비")),
+    ("영업이익", "IS", P(r"영업(이익|손실|손익|이익\(손실\)|손실\(이익\))")),
+    ("기타수익", "IS", P(r"기타(영업외)?수익|영업외수익")),
+    ("기타비용", "IS", P(r"기타(영업외)?비용|영업외비용")),
+    ("금융수익", "IS", P(r"금융수익")),
+    ("금융비용", "IS", P(r"금융(원가|비용)")),
+    ("이자비용", "IS", P(r"이자비용")),
+    ("법인세비용차감전순이익", "IS", P(r"법인세(비용)?차감전(계속사업)?순?(이익|손실|손익|이익\(손실\))")),
+    ("법인세비용", "IS", P(r"법인세비용(\(수익\))?|법인세등|법인세수익")),
+    ("당기순이익", "IS", P(r"당기순(이익|손실|손익|이익\(손실\)|손실\(이익\))")),
+    ("영업활동현금흐름", "CF", P(r"영업활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
+    ("투자활동현금흐름", "CF", P(r"투자활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
+    ("재무활동현금흐름", "CF", P(r"재무활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
+    ("유형자산의취득", "CF", P(r"유형자산(의)?취득")),
+    ("감가상각비", "CF", P(r"감가상각비")),
+]
+ITEM_ORDER = [k for k, _, _ in ITEMS]
+LOSS = {"매출총이익", "영업이익", "법인세비용차감전순이익", "당기순이익"}
+UNIT = {"원": 1, "천원": 1000, "백만원": 1000000}
+UNIT_RE = re.compile(r"단위\s*[:：]?\s*(백만원|천원|원)")
+
+
+def match(head: str, st: str | None) -> str | None:
+    for key, s, pat in ITEMS:
+        if (st is None or st == s or (st == "CIS" and s == "IS")) and re.match(pat, head):
+            return key
+    return None
+
+
+def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
+    """감사보고서 원문 → {항목: (당기, 전기)} — collect_dart_notes.fin_from_audit 와 같은 표 읽기(단위·표 제목·칸 수)"""
+    unit, got, ctx = 1, {}, None
+    for tok in re.finditer(r"<TABLE.*?</TABLE>|<(?:P|TITLE|SPAN)[^>]*>(.*?)</(?:P|TITLE|SPAN)>", xml, re.S | re.I):
+        if tok.group(0)[:6].upper() != "<TABLE":
+            txt = N.clean(tok.group(1) or "")
+            st = N.stmt_of(txt)
+            if st:
+                ctx = st
+            mu = UNIT_RE.search(txt.replace(" ", ""))
+            if mu:
+                unit = UNIT[mu.group(1)]
+            continue
+        trs = re.findall(r"<TR[^>]*>(.*?)</TR>", tok.group(0), re.S | re.I)
+        for tr in trs[:3]:
+            mu = UNIT_RE.search(N.clean(tr).replace(" ", ""))
+            if mu:
+                unit = UNIT[mu.group(1)]
+                break
+        for tr in trs[:2]:
+            st = N.stmt_of(N.clean(tr))
+            if st:
+                ctx = st
+                break
+        if ctx not in ("BS", "IS", "CF"):
+            continue
+        for tr in trs:
+            cells = [N.clean(c) for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I)]
+            if not cells or not cells[0]:
+                continue
+            head = re.sub(r"\s+", "", cells[0])
+            key = match(head, ctx)
+            if not key or key in got:
+                continue
+            n = N.nums(cells[1:])
+            if not n or len(n) == 3:
+                continue
+            cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
+            if key in LOSS and "손실" in head and "이익" not in head:
+                cur, prev = -abs(cur), (-abs(prev) if prev is not None else None)
+            got[key] = (cur * unit, prev * unit if prev is not None else None)
+    return got
+
+
+def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
+    for fs in ("CFS", "OFS"):
+        j = N.get("fnlttSinglAcntAll.json", corp_code=code, bsns_year=year, reprt_code="11011", fs_div=fs) or {}
+        rows = j.get("list") or []
+        if not rows:
+            continue
+        got = {}
+        for r in rows:
+            sj = r.get("sj_div", "")
+            head = re.sub(r"\s+", "", r.get("account_nm", ""))
+            key = match(head, sj)
+            if not key or key in got:
+                continue
+            v = re.sub(r"[^\d-]", "", r.get("thstrm_amount") or "")
+            if v and v != "-":
+                got[key] = int(v)
+        return ("연결" if fs == "CFS" else "별도"), got, rows[0].get("rcept_no", "")
+    return "", {}, ""
+
+
+def main(argv: list[str]) -> int:
+    only = argv[argv.index("--only") + 1] if "--only" in argv else ""
+    limit = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else 0
+    codes = set(argv[argv.index("--codes") + 1].split(",")) if "--codes" in argv else set()
+    old = list(csv.DictReader(open(OUT, encoding="utf-8"))) if OUT.exists() else []
+    have = {(r["corp_code"], r["src"]) for r in old}
+    rows = {(r["corp_code"], r["fy"], r["item"]): r for r in old}
+    corp = json.loads((ROOT / "scripts/state/dart_corp.json").read_text(encoding="utf-8"))
+    listed = [(k, v["name"]) for k, v in corp.items() if isinstance(v, dict) and v.get("daegu") and v.get("corp_cls") in ("Y", "K", "N")]
+    q = [(r["corp_code"], r["name"]) for r in csv.DictReader(open(ROOT / "scripts/company_report/queue.csv", encoding="utf-8"))]
+    n_done = 0
+    if only in ("", "listed"):
+        for code, name in listed:
+            if codes and code not in codes:
+                continue
+            for y in ("2025", "2024", "2023"):
+                fs, got, src = listed_items(code, y)
+                for k, v in got.items():
+                    rows[(code, y, k)] = {"corp_code": code, "name": name, "kind": "상장", "fy": y, "fs": fs, "item": k, "value": v, "src": src}
+                print(f"[상장] {name} {y} {fs} {len(got)}항목", flush=True)
+            n_done += 1
+            if limit and n_done >= limit:
+                break
+    if only in ("", "unlisted"):
+        for code, name in q:
+            if codes and code not in codes:
+                continue
+            j = N.get("list.json", corp_code=code, bgn_de="20240101", end_de=time.strftime("%Y%m%d"), page_count=100) or {}
+            reps = [x for x in j.get("list", []) if "감사보고서" in (x.get("report_nm") or "") and "연결" not in x.get("report_nm", "")]
+            # 같은 사업연도는 늦은 접수(정정)만, 늦은 해부터 두 건
+            by_y = {}
+            for x in reps:
+                m = re.search(r"\((\d{4})\.\d{2}\)", x.get("report_nm", ""))
+                if m and (m.group(1) not in by_y or x["rcept_no"] > by_y[m.group(1)]["rcept_no"]):
+                    by_y[m.group(1)] = x
+            for y in sorted(by_y, reverse=True)[:2]:
+                x = by_y[y]
+                if (code, x["rcept_no"]) in have and "--force" not in argv:
+                    continue
+                xml = N.doc_xml(x["rcept_no"])
+                if not xml:
+                    continue
+                got = items_from_audit(xml)
+                py = str(int(y) - 1)
+                for k, (cur, prev) in got.items():
+                    rows[(code, y, k)] = {"corp_code": code, "name": name, "kind": "비상장", "fy": y, "fs": "별도", "item": k, "value": cur, "src": x["rcept_no"]}
+                    if prev is not None and (code, py, k) not in rows:   # 전기 값은 그해 보고서가 없을 때만
+                        rows[(code, py, k)] = {"corp_code": code, "name": name, "kind": "비상장", "fy": py, "fs": "별도", "item": k, "value": prev, "src": x["rcept_no"] + "(전기)"}
+                print(f"[비상장] {name} {y} {len(got)}항목", flush=True)
+            n_done += 1
+            if limit and n_done >= limit:
+                break
+    out = sorted(rows.values(), key=lambda r: (r["kind"] != "상장", r["name"], r["fy"], ITEM_ORDER.index(r["item"]) if r["item"] in ITEM_ORDER else 99))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    with open(OUT, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["corp_code", "name", "kind", "fy", "fs", "item", "value", "src"])
+        w.writeheader()
+        w.writerows(out)
+    print(f"→ {OUT} {len(out)}행, 회사 {len({r['corp_code'] for r in out})}곳")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

@@ -1,0 +1,48 @@
+name: DART 대구 회사 재무제표 항목별(상장 API·비상장 감사보고서)
+
+# 운영자 지시 2026-12-09 '재무제표도 각 항목 셀 별로 넣어' — scripts/collect_fin_items.py → data/dart/fin_items.csv
+# → scripts/company_report/make_xlsx.py 의 '재무제표(항목별)' 시트. 입력 args 예: --only listed --limit 3 / --codes 00454441
+on:
+  workflow_dispatch:
+    inputs:
+      args:
+        description: "추가 인자(--only listed|unlisted, --limit N, --codes 고유번호,…, --force)"
+        required: false
+        default: ""
+      commit:
+        description: "결과를 커밋할까(false 면 로그만)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dart-fin-items
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r scripts/requirements.txt
+      - name: 받기
+        env:
+          DART_KEY: ${{ secrets.DART_KEY }}
+          PYTHONUNBUFFERED: "1"
+          ARGS_IN: ${{ inputs.args }}
+        run: python3 scripts/collect_fin_items.py $ARGS_IN
+      - name: 커밋
+        if: inputs.commit == 'true'
+        run: |
+          git config user.name dalgubul-bot
+          git config user.email bot@users.noreply.github.com
+          git add data/dart/fin_items.csv
+          git diff --cached --quiet && { echo "변경 없음"; exit 0; }
+          git commit -m "data: DART 대구 회사 재무제표 항목별 $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}" && break; sleep $((i * 5)); done

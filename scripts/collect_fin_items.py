@@ -69,7 +69,7 @@ ITEMS = [
     ("투자활동현금흐름", "CF", P(r"투자활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
     ("재무활동현금흐름", "CF", P(r"재무활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
     ("유형자산의취득", "CF", P(r"유형자산(의)?취득")),
-    ("감가상각비", "CF", P(r"감가상각비")),
+    ("감가상각비", "CF", P(r"(유형자산)?감가상각비")),
 ]
 ITEM_ORDER = [k for k, _, _ in ITEMS]
 LOSS = {"매출총이익", "영업이익", "법인세비용차감전순이익", "당기순이익"}
@@ -78,6 +78,7 @@ UNIT_RE = re.compile(r"단위\s*[:：]?\s*(백만원|천원|원)")
 
 
 def match(head: str, st: str | None) -> str | None:
+    head = head.rstrip(":：")
     for key, s, pat in ITEMS:
         if (st is None or st == s or (st == "CIS" and s == "IS")) and re.match(pat, head):
             return key
@@ -139,10 +140,39 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
             if key in LOSS and "손실" in head and "이익" not in head:
                 cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
+            if key == "법인세비용" and "수익" in head and "비용" not in head:   # '법인세수익' 양수 = 수익
+                cur, prev = -cur, (-prev if prev is not None else None)
             got[key] = (cur * unit, prev * unit if prev is not None else None)
-    if len(got) < 15:
-        items_from_text(xml, got)
+    alt: dict = {}
+    items_from_text(xml, alt)   # 재무제표를 글로 실은 보고서 — 표 쪽이 주석 표를 잘못 집었을 수 있다(2026-12-09 아진피앤피)
+    if score(alt) > score(got) or (len(got) < 15 and len(alt) > len(got)):
+        got = alt
+    return norm_signs(got)
+
+
+COST = {"매출원가", "판매비와관리비", "기타비용", "금융비용", "이자비용"}
+
+
+def norm_signs(got: dict) -> dict:
+    """비용 과목은 양수로(보고서마다 괄호를 쓰기도 안 쓰기도 함). '법인세수익' 과목은 수익 = 음수 비용으로."""
+    for k in COST & got.keys():
+        c, p_ = got[k]
+        got[k] = (abs(c), abs(p_) if p_ is not None else None)
     return got
+
+
+def score(x: dict) -> int:
+    """재무상태표 합계가 맞으면 높게 — 맞는 합계 하나에 100점 + 읽은 과목 수"""
+    near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
+    n = len(x)
+    c = lambda k: x[k][0]
+    if all(k in x for k in ("유동자산", "비유동자산", "자산총계")) and near(c("유동자산") + c("비유동자산"), c("자산총계")):
+        n += 100
+    if all(k in x for k in ("부채총계", "자본총계", "자산총계")) and near(c("부채총계") + c("자본총계"), c("자산총계")):
+        n += 100
+    if all(k in x for k in ("매출액", "매출원가", "매출총이익")) and near(c("매출액") - abs(c("매출원가")), c("매출총이익")):
+        n += 50
+    return n
 
 
 DEBUG = "--debug" in sys.argv
@@ -218,6 +248,8 @@ def items_from_text(xml: str, got: dict) -> None:
                     hd = "".join(lab[-3:])
                     if key in LOSS and "손실" in hd and "이익" not in hd:
                         cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
+                    if key == "법인세비용" and "수익" in hd and "비용" not in hd:
+                        cur, prev = -cur, (-prev if prev is not None else None)
                     got[key] = (cur * unit, prev * unit if prev is not None else None)
                 lab, amts = [], []
             elif amts:
@@ -243,7 +275,7 @@ def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
                 continue
             v = re.sub(r"[^\d-]", "", r.get("thstrm_amount") or "")
             if v and v != "-":
-                got[key] = int(v)
+                got[key] = abs(int(v)) if key in COST else int(v)
         return ("연결" if fs == "CFS" else "별도"), got, rows[0].get("rcept_no", "")
     return "", {}, ""
 

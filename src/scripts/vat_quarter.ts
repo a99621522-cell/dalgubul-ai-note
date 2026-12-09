@@ -389,7 +389,7 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
     새 판정 없음 — 시설 유형·과세 몫·공종 분류는 화면 계산에 쓴 값 그대로. 판정은 참고이며 기관의 판단이 아니다 */
 export type EvidCtx = { D: Data; org: Org | null; laws: { fetched?: string; arts: Record<string, string> } | null; works: Record<string, Works> ; workFiles?: Record<string, { name: string; data: Uint8Array }>; ctr?: CtrCtx | null; salesCmp?: SalesCmp[] };
 const LAWFULL: Record<string, string> = { act: '부가가치세법', decree: '부가가치세법 시행령', rule: '부가가치세법 시행규칙', basic: '국세기본법', special: '조세특례제한법', special_decree: '조세특례제한법 시행령', waste: '폐기물관리법' };
-const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토·형질변경)·기존 건축물 철거 — 공제 안 함(시행령 제80조 제1~3호, 재소비-208)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽·석축 — 토지와 구분되는 구축물인지 확인 전이라 공제 몫에 넣지 않음(시행령 제80조)', civil: '건물 건립의 토목공사 — 토지 관련으로 보아 공제 몫에 넣지 않음(내역서를 다시 올리면 공종별로 다시 나눔)', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
+const WCLS: Record<string, string> = { tax: '과세 시설 전용 — 전액 공제', common: '같이 쓰는 공종 — 과세 면적 비율', land: '토지 조성(부지 정지·절토·성토·형질변경)·기존 건축물 철거 — 공제 안 함(시행령 제80조 제1~3호, 재소비-208)', free: '무료 구역 전용 — 공제 안 함', wall: '옹벽·석축 — 토지와 구분되는 구축물이라 과세 면적 비율로 공제(집행기준 39-80-1, 조심2014부3273·조심2013부1373, 심사부가2010-0206·심사부가2008-0092)', civil: '건물 건립의 토목공사 — 토지 관련으로 보아 공제 몫에 넣지 않음(내역서를 다시 올리면 공종별로 다시 나눔)', ovh: '간접비 — 직접공사비 비율대로', skip: '관급자재 등 — 셈에서 뺌' };
 const SHARED_RULINGS = ['sc-2017du55329', 'tt-2014seo3012', 'nts-2017-1499', 'guide-40-81-6'];
 /* 공사 내역서 공종마다 공제·불공제 근거(운영자 2026-12-10 '흙막이 공사가 환급 받을 수 있다는 근거를 환급 근거에 넣었어?') — 분류는 vat_works 그대로, 여기서는 근거 글과 회신(rules.yml rulings)만 붙인다 */
 const W_UNDER = /흙막이|가시설|버팀|띠장|엄지|H-?PILE|C\.?I\.?P|S\.?G\.?R|ANCHOR|앵커|그라우팅|터파기|지하층|영구배수|차수|계측|흙운반.*터파기/i;
@@ -400,7 +400,7 @@ function worksBasis(l: { label: string; cls: string }, bld: boolean): { t: strin
   if (l.cls === 'common' && W_STRUCT.test(x)) return { t: '토지와 구분되는 구축물·구내 포장 — 공제, 과세 면적 비율(집행기준 39-80-1)', r: ['guide-39-80-1'] };
   if (l.cls === 'land' && /철거|해체|깨기|폐기물/.test(x)) return { t: '신축을 위한 기존 건축물·구조물 철거 — 토지의 자본적 지출이라 불공제(시행령 제80조, 재소비-208)', r: ['mof-cons-208', 'guide-39-80-1'] };
   if (l.cls === 'land') return { t: `부지 조성(흙깎기·흙쌓기·부지 정지·임목) — 토지 관련이라 불공제(시행령 제80조, 부가가치세과-437${/흙운반|운반/.test(x) ? ', 흙의 출처는 서면3팀-1740 사실판단' : ''})`, r: ['nts-vat-2013-437', 'guide-39-80-1', ...(/운반/.test(x) ? ['nts-s3-1740'] : [])] };
-  if (l.cls === 'wall') return { t: '옹벽·석축 — 부지를 지키는 것이면 토지 관련, 별도 구축물이면 공제로 갈려 기관 판단 전까지 공제 몫에 넣지 않음(집행기준 39-80-1, 시행령 제80조)', r: [] };
+  if (l.cls === 'wall') return { t: `${/흙막이|가시설/.test(x) ? '옹벽·구조물을 쌓으려 절토면을 받치는 흙막이 가시설 — 그 구축물의 공사비라' : '옹벽·석축(콘크리트·석재 구조물) — 토지와 구분되는 감가상각자산인 구축물이라'} 과세 면적 비율로 공제(집행기준 39-80-1, 조세심판원 조심2014부3273·조심2013부1373, 국세청 심사부가2010-0206·심사부가2008-0092). 부지를 깎고 쌓은 흙깎기·흙쌓기·부지 정지는 따로 불공제(심사부가2013-0213)`, r: ['guide-39-80-1', 'tt-2014-3273', 'tt-2013-1373', 'review-2010-0206', 'review-2008-0092', 'review-2013-0213'] };
   return { t: WCLS[l.cls] ?? '', r: [] };
 }
 const CRLF = (s: string) => s.replace(/\r?\n/g, '\r\n');
@@ -422,15 +422,17 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     if (typeof sh === 'number' && sh > 0 && sh < 1) { shared = true; L.push(`  과세 몫: ${(sh * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적(또는 공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)`); }
     const w = ev.works[f.fac] ?? Object.entries(ev.works).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1];
     if (w || pf?.works) works = true;
-    if (w) { wsrc.push(safeName(w.src)); L.push(`  공사 내역서로 공종을 나눔: 토지 조성·옹벽·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
+    if (w) { wsrc.push(safeName(w.src)); L.push(`  공사 내역서로 공종을 나눔: 토지 조성·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
       { const bld = !!pf?.works || /건립|신축|증축/.test(f.fac); const ub = bld ? w.lines.filter(l => l.cls === 'common' && W_UNDER.test(l.label.replace(/\s+/g, ''))) : []; for (const l of w.lines) for (const r of worksBasis(l, bld).r) if (!rul.includes(r)) rul.push(r);
+        const wl = w.wallOk !== false ? w.lines.filter(l => l.cls === 'wall') : [];
+        if (wl.length) L.push(`  옹벽·석축(${wl.length}줄, ${fmt(Math.round(wl.reduce((n, l) => n + l.amt, 0)))}원)은 콘크리트·석재로 따로 쌓은 구조물이라 토지와 구분되는 감가상각자산인 구축물로 보아 과세 면적 비율로 공제 — 부가가치세 집행기준 39-80-1, 조세심판원 조심2014부3273(임야를 평탄화한 부지 위 시설을 지키는 옹벽)·조심2013부1373(건물을 앉히려 쌓은 석축·옹벽), 국세청 심사부가2010-0206(성토·절토면을 지키는 철근콘크리트 옹벽)·심사부가2008-0092(공장 부지 경사면 옹벽·석축)(03_국세청회신·판례). 부지를 깎고 쌓은 흙깎기·흙쌓기·부지 정지는 토지 가치를 높이는 공사라 뺌(심사부가2013-0213)`);
         if (ub.length) L.push(`  지하층 공사(흙막이·버팀보·터파기 등 ${ub.length}줄, ${fmt(Math.round(ub.reduce((n, l) => n + l.amt, 0)))}원)는 건물을 짓는 공사라 토지 관련이 아니므로 과세 면적 비율로 공제 — 국세청 부가22601-1375·부가46015-240·부가46015-65, 부가가치세 집행기준 39-80-1(03_국세청회신·판례). 부지 조성·기존 건축물 철거 공종은 뺌(시행령 제80조, 재소비-208)`); }
       evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).filter(([, v]) => Math.round(v) !== 0).map(([k, v]) => [k, Math.round(v), WCLS[k] ?? '']) /* 0원 분류는 적지 않음 — 세무서에 내는 표(2026-12-07 재검토) */, [], ['공종', '분류', '금액(원)', '근거'], ...w.lines.map(l => [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt), worksBasis(l, !!pf?.works || /건립|신축|증축/.test(f.fac)).t])])); }
     const note = pf?.note ?? of?.note; if (note) L.push(`  조사 메모: ${note}`);
     /* [이렇게 하세요]는 화면에서 담당자가 할 일(칸에 넣기·다음 신고)이라 세무서에 내는 근거 글에서 뺀다(2026-12-08 분기 서류 재검토) */
     const lw = pf?.law ?? parent?.law; const lwItems = (lw?.items ?? []).filter(x => !/이렇게 하세요|할 일/.test(x.t)); for (const x of lwItems) L.push(`  [${x.t}] ${x.b}`); for (const r of lw?.rulings ?? []) if (!rul.includes(r)) rul.push(r);
     facs.push({ fac: f.fac, n: f.n, claim: f.claim, type: ft?.name ?? '', status: ft ? (ft.status === 'taxable' ? '과세' : ft.status === 'exempt' ? '면세' : '확인') : '', cond: ft?.cond ?? '', share: typeof sh === 'number' && sh > 0 && sh < 1 ? `${(sh * 100).toFixed(1)}% — 과세 면적(공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)` : '전액',
-      works: w ? `공사 내역서로 토지 조성·옹벽·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}%` : '', note: note ?? '', law: lwItems.map(x => `[${x.t}] ${x.b}`).join('\n\n') });
+      works: w ? `공사 내역서로 토지 조성·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}%` : '', note: note ?? '', law: lwItems.map(x => `[${x.t}] ${x.b}`).join('\n\n') });
     for (const e of [...(pf?.evidence ?? []), ...(parent?.evidence ?? [])]) evid.set(e.name, e.text);
     /* 담당자가 올린 공사 내역서 원본(준공·설계 내역서)과 나라장터 계약 목록(계약일·업체·금액·준공) — 같은 시설 묶음(이름 첫 낱말이 같은 시설) */
     const head = (n: string) => n.split(/[\s(]/)[0]; const fam = (n: string) => head(n) === head(f.fac);
@@ -525,7 +527,7 @@ export function compareXlsx(items: QItem[], org: string, today: string): Blob {
   E.push(['경정의 뼈대', '사용료를 부가가치세 포함으로 받아 과세 매출로 신고하는 시설에 쓴 매입세액을 불공제 사유에서 빼 (18) 공제받는 매입세액으로 옮김. 매출 쪽 칸과 가산세는 당초 그대로.', '부가가치세법 제38조(과세사업 매입세액 공제), 제26조 제1항 제18호·시행령 제46조 제3호(지자체 과세 사업), 국세기본법 제45조의2(경정청구)']);
   if (full.length) E.push(['과세 전용 시설 — 전액 공제(실지귀속)', full.map(([f, o]) => `${f}(${o.n}개 분기, ${fmt(o.claim)}원)`).join(' · '), '부가가치세법 제40조, 집행기준 40-81-6 제1호']);
   if (mixed.length) E.push(['과세·면세가 섞인 시설 — 사용 면적 비율로 안분', mixed.map(([f, o]) => `${f} ${rng(o.share)}(${o.n}개 분기, ${fmt(o.claim)}원)`).join(' · '), '부가가치세법 시행령 제81조 제4항(공급가액이 없을 때 사용 면적 비율), 대법원 2017두55329']);
-  if (works.length) E.push(['조성·건립 공사비 — 준공(공사)내역서 공종으로 나눔', `${works.map(([f]) => f).join(' · ')}: 토지 조성 공종(부지 정지·절토·성토·옹벽)은 공제 안 함, 건물·시설물 공종은 과세 면적 비율. 내역서는 분기 서류의 「${ATT_DIR}」 폴더에 함께 냄.`, '부가가치세법 시행령 제80조 제1~3호, 재소비 46015-208, 시행령 제81조 제4항']);
+  if (works.length) E.push(['조성·건립 공사비 — 준공(공사)내역서 공종으로 나눔', `${works.map(([f]) => f).join(' · ')}: 토지 조성 공종(부지 정지·절토·성토)은 공제 안 함, 건물·시설물 공종과 옹벽·석축(토지와 구분되는 구축물)은 과세 면적 비율. 내역서는 분기 서류의 「${ATT_DIR}」 폴더에 함께 냄.`, '부가가치세법 시행령 제80조 제1~3호, 재소비 46015-208, 시행령 제81조 제4항, 집행기준 39-80-1, 조심2014부3273, 심사부가2010-0206']);
   if (cardTot > 0) E.push(['카드 지출', `지방자치단체구매카드로 산 지출(${R.filter(({ it }) => (it.q?.split.card ?? 0) > 0).length}개 분기, ${fmt(cardTot)}원)은 세금계산서가 아니라 (15) 그 밖의 공제매입세액(신용카드매출전표등 수령명세서)으로 — (16) 합계도 그만큼 증가.`, '부가가치세법 제46조 제3항, 시행령 제88조 제5항, 별지 제16호서식(1)']);
   E.push(['제22호 명세서 매수', '세액을 전부 공제로 옮긴 세금계산서만 매수에서 빼고, 과세 몫만 옮긴 세금계산서는 불공제에 남으므로 매수 그대로. 공급가액은 (17)에서 뺀 금액을 사유별 세액 감소에 비례해 나눔.', '별지 제22호서식 작성 방법']);
   if (added.length) E.push(['당초 신고에 없던 세금계산서를 더한 분기', added.map(({ it }) => `${per(it)}: (10)·(16)에 ${fmt(it.q!.split.addFull)}원 더하고 함께 쓰는 시설 몫 ${fmt(it.q!.split.addNd)}원은 3-1 안분으로 (17)에 더함 — 매입처별 세금계산서합계표 밑자료(04)를 함께 냄`).join(' / '), '부가가치세법 시행령 제74조 제2호(경정청구와 함께 내는 합계표), 제81조 제4항']);

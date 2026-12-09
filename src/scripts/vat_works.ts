@@ -3,14 +3,17 @@
  *  (조성공사 본공사: 토지 조성 공종이 섞여 청구를 미룬 시설)에 공종별 금액이 들어오면 청구로 옮긴다. 새 판정 규칙 없음 — 나누는 기준은
  *  부가가치세법 제39조 제1항 제7호·시행령 제80조(토지 조성 불공제), 제39조 제1항 제7호·제10조 제1항(무료 구역 = 고유사무), 시행령 제81조 제4항(공통 = 면적 비율).
  *  공제 몫 = (유료 구장 전용 + (공통 + 옹벽*) × 유료 면적 비율) ÷ 직접공사비 — 간접비(일반관리비·이윤·보험료)는 직접공사비 비율대로라 비율에 영향 없음.
- *  *옹벽·석축·보강토는 넣지 않는다 — 경사지를 깎고 쌓아 만든 부지를 지키는 것은 토지 관련 매입세액(시행령 제80조, 부가46015-1970, 심사부가2013-0213: 구축물·감가상각 주장 기각). 부지 조성과 무관한 별도 구축물만 공제 여지(집행기준 — 토지와 구분되는 감가상각자산인 구축물) — wallOk 는 그런 경우를 위해 남김.
+ *  *옹벽·석축·보강토(와 그것을 쌓는 흙막이 가시설)는 공통 공종처럼 면적 비율로 넣는다(2026-12-09 운영자 '근거가 있으면 넣고 근거도 반영해', WORKS_V 5) — 콘크리트·석재 구조물은 토지와 구분되는 감가상각자산인 구축물
+ *   (집행기준 39-80-1, 조심2014부3273 2014-12-31 임야를 평탄화한 공장 부지의 보강토 옹벽 공제, 조심2013부1373 2013-07-03 건물을 앉히려 쌓은 석축·옹벽 공제,
+ *   심사부가2010-0206 2010-12-23 성토·절토면을 지키는 철근콘크리트 옹벽 공제, 심사부가2008-0092 2008-09-30 공장 부지 경사면 옹벽·석축 공제 — 법인세법 시행규칙 별표 5 구축물).
+ *   부지를 깎고 쌓은 토공(흙깎기·흙쌓기·부지 정지)은 그대로 토지 관련(land)으로 빼서, 옹벽까지 토지 가치로 본 심사부가2013-0213 과 갈린다. wallOk=false 는 기관이 옹벽을 빼기로 할 때만.
  *  건물 건립공사(works 또는 이름에 건립·신축·증축)의 토목 시트(또는 '토목공사' 묶음) 줄은 공종별로 가른다(wclsCivil) — 운영자 지시 2026-12-07 '토목공정 전체를 제외하지 말고 국세청 답변 해당 법령 판례를 근거로 공정별로 구분해서 작성해'
  *  (같은 날 아침의 '토목공사 전부 제외'를 되돌림). 기준: ① 지하층 터파기·흙막이 가시설(H-PILE·CIP·SGR·ANCHOR·버팀보·띠장)·영구배수·차수·계측·터파기 잔토 운반 = 건물 공사(건물 원가) → 면적 비율
  *  — 국세청 부가22601-1375(1992-09-02 지하층 신축 터파기·잔토 붕괴를 막는 흙막이 공제), 부가46015-240(1993-03-05 지하토목 중기사용료·버팀목·버팀철근 공제), 부가46015-65(1998-01-10 콘도 지하층 터파기·흙막이 공제, 각 층 건축물 대지조성은 불공제), 집행기준 39-80-1 공제 사례
  *  ② 우수·오수·배수·관로·맨홀·측구·집수정·구내 포장·경계석·구조물·교통안전시설·부대공·도급자재 = 토지와 구분되는 구축물 → 면적 비율(집행기준 39-80-1: 옹벽·석축·하수도·맨홀·구내 콘크리트 포장 공제) ③ 흙깎기·흙쌓기·절토·성토·부지 정지·대지조성·형질변경·임목·표토·측량·시추 = 토지 조성 → 불공제(시행령 제80조 제1·3호, 부가-437 2013-05-16 공장부지 조성)
- *  ④ 기존 건축물·구조물 철거(철거·해체·깨기·폐기물 상차) = 토지의 자본적 지출 → 불공제(시행령 제80조 제2호, 재소비-208 2004-02-24; 과세사업에 쓰던 자기 건물 철거만 공제 — 서면3팀-2528, 지자체 옛 행정 시설은 아님) ⑤ 옹벽·석축·보강토 = 판단(wall). 절토·성토·사토가 터파기인지 토지 조성인지는 사실판단(서면3팀-1740 2004-08-25)이라 소제목까지 읽어 가른다(readWorks 의 '.N)' 줄).
+ *  ④ 기존 건축물·구조물 철거(철거·해체·깨기·폐기물 상차) = 토지의 자본적 지출 → 불공제(시행령 제80조 제2호, 재소비-208 2004-02-24; 과세사업에 쓰던 자기 건물 철거만 공제 — 서면3팀-2528, 지자체 옛 행정 시설은 아님) ⑤ 옹벽·석축·보강토 = 구축물(wall — v 5 부터 면적 비율, 머리 주석 *). 절토·성토·사토가 터파기인지 토지 조성인지는 사실판단(서면3팀-1740 2004-08-25)이라 소제목까지 읽어 가른다(readWorks 의 '.N)' 줄).
  *  건축 공종 안의 토공사(터파기·되메우기)는 건물 기초라 그대로 건물 공사. 운동장·차고지 조성공사(건물 아님)는 줄마다(wcls) 가른다 — 같은 회신·집행기준을 조성공사에 맞춘 것(2026-12-07 두산·진밭골 실물 대조, 운영자 '진밭골 등 다른 공사는 관련 없어?'):
- *  토공·흙깎기·흙쌓기·부지 정지·임목과 그 사토 운반('토공 — 운반') = 토지 조성(불공제), 기존 구조물·포장 철거(깨기·폐기물 상차·처리) = 토지 자본적 지출(재소비-208), 옹벽·석축과 그 자재(PC패널·구조물(옹벽)자재)·건물 없는 조성공사의 흙막이 가시설 = 판단(wall),
+ *  토공·흙깎기·흙쌓기·부지 정지·임목과 그 사토 운반('토공 — 운반') = 토지 조성(불공제), 기존 구조물·포장 철거(깨기·폐기물 상차·처리) = 토지 자본적 지출(재소비-208), 옹벽·석축과 그 자재(PC패널·구조물(옹벽)자재)·건물 없는 조성공사의 흙막이 가시설 = 구축물(wall, 면적 비율),
  *  배수·우수·오수·관로·데크·식재·골재·하차비 = 구축물·공용(면적 비율), 환경관리비·환경개선비·품질시험비·안전시설·스마트안전장비 = 간접(ovh, 비율에 영향 없음). 이름만으로 모르는 줄(운반·도급자재대·하차비·골재)은 바로 위 묶음 이름을 붙여 가른다(GENERIC).
  *  결과는 이 브라우저 localStorage(vat-works-v1)에만 둔다 — 시설 이름 → 공종별 합계. */
 import type { Org, OrgFacility } from './vat_rules';
@@ -27,12 +30,12 @@ export async function worksFilesAll(): Promise<Record<string, { name: string; da
 export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'civil' | 'ovh' | 'skip';
 /** disc — 공사 종류(건축·토목·기계·조경·전기·통신·소방): 시트 이름이나 위 묶음 줄('02. 토목공사')에서 */
 export type WLine = { label: string; cls: WCls; amt: number; disc?: string };
-/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
+/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조), 5 = 옹벽·석축(wall)을 구축물로 면적 비율에 넣음(2026-12-09). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
 export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[] };
-export const WORKS_V = 4;
+export const WORKS_V = 5;
 /** 건물 건립공사인데 옛 규칙(토목 줄 전부 제외 또는 소제목 없이 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(저장분에는 토공사 소제목이 없어 다시 못 가름) */
 export const worksStale = (_f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && (w.v ?? 1) < WORKS_V;   /* v 4 부터 조성공사(건물 아님)도 — 조경석쌓기·설비 이설 기준이 바뀜(2026-12-07) */
-export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료 구역·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '불공제로 둠(옹벽·석축 — 부지를 조성·보전하는 것은 토지 관련(심사부가2013-0213), 성토·절토면을 지키는 철근콘크리트 옹벽을 구축물로 보아 공제한 심사례(심사부가2010-0206)도 있어 판단)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
+export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료 구역·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '면적 비율(옹벽·석축 — 토지와 구분되는 구축물: 집행기준 39-80-1, 조심2014부3273·조심2013부1373, 심사부가2010-0206·심사부가2008-0092)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
 const KEY = 'vat-works-v1';
 
 export const worksAll = (): Record<string, Works> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Works>; } catch { return {}; } };
@@ -55,8 +58,8 @@ export function wcls(label: string, hint = '', disc = ''): WCls {
   if (/토공|흙깎|흙깍|흙쌓|절토|성토|부지정지|부지조성|벌목|벌개|임목|표토|사토|순성토|형질|정지공/.test(l) && !/옹벽|흙막이/.test(l)) return 'land';
   /* 조성공사의 기존 구조물·포장 철거(깨기·폐기물 상차·처리) = 토지 자본적 지출(시행령 제80조 제2호, 재소비-208) — 2026-12-07 두산·진밭골 실물 대조 */
   if (/철거|깨기|헐기|폐기물|상차|부산물|(건물|건축물|구조물|시설물)해체|해체공사/.test(l)) return 'land';
-  /* 옹벽·석축과 그 자재(PC패널식 옹벽·구조물(옹벽)자재), 건물 없는 조성공사의 흙막이 가시설(절토부·성토부를 지키는 가시설) = 부지 조성 판단(wall) */
-  if (/옹벽|보강토|성곽|석축|사면|법면|PC패널|패널식|흙막이|가시설|조경석쌓|돌쌓기|자연석쌓/i.test(l)) return 'wall';   /* 조경석·자연석 쌓기는 경사지 흙을 받치는 석축 성격(판단) — 2026-12-07 진밭골 */
+  /* 옹벽·석축과 그 자재(PC패널식 옹벽·구조물(옹벽)자재), 건물 없는 조성공사의 흙막이 가시설(옹벽·구조물을 쌓으려 절토면을 받치는 가설) = 구축물 공사(wall) */
+  if (/옹벽|보강토|성곽|석축|사면|법면|PC패널|패널식|흙막이|가시설|조경석쌓|돌쌓기|자연석쌓/i.test(l)) return 'wall';   /* 조경석·자연석 쌓기는 경사지 흙을 받치는 석축(구축물) — 2026-12-07 진밭골 */
   if (/진입도로|도로|주차|아스콘|아스팔트|잔디블|점토블|보도|도막|탄성|우레탄|마사토|투수|농구|족구|놀이|경계석|차선|카스토퍼/.test(l)) return 'free';   /* 식재·조경은 부지 전체 공용이라 면적 비율(토지 가치를 높이지 않는 조경 공제 — 심사부가99-0991) */
   if (/인조잔디|클레이|휀스|펜스|울타리|골대|네트|운동시설|스포츠조명|팀벤치|선수/.test(l)) return 'tax';
   return 'common';
@@ -147,7 +150,7 @@ export function worksTarget(org: Org | null, text: string): OrgFacility | null {
   return best;
 }
 
-export function worksCalc(lines: WLine[], area: number, wallOk = false): { eff: number; sums: Record<WCls, number> } {
+export function worksCalc(lines: WLine[], area: number, wallOk = true): { eff: number; sums: Record<WCls, number> } {
   const sums = { tax: 0, common: 0, land: 0, free: 0, wall: 0, civil: 0, ovh: 0, skip: 0 } as Record<WCls, number>; for (const l of lines) sums[l.cls] += l.amt;
   const direct = sums.tax + sums.common + sums.land + sums.free + sums.wall + sums.civil; if (!(direct > 0)) return { eff: 0, sums };
   const eff = (sums.tax + (sums.common + (wallOk ? sums.wall : 0)) * area) / direct; return { eff: Math.round(eff * 10000) / 10000, sums };
@@ -157,7 +160,7 @@ export function worksCalc(lines: WLine[], area: number, wallOk = false): { eff: 
 export const isBuilding = (f: Pick<OrgFacility, 'name' | 'works'>) => !!f.works || /건립|신축|증축/.test(f.name);
 
 /** 저장 — 시설의 원래 유료 면적 비율(area)은 처음 넣을 때의 share */
-export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = false): Works {
+export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = true): Works {
   /* 주차·차고지 칸을 빌려주는 것이 사업인 시설(공영차고지 등 — 사용허가·임대 과세)은 포장·주차면·차선이 그 과세사업 자체라 '무료 주차장'이 아니라 공제 */
   if (/^(use_permit|lease)$/.test(f.type)) lines = lines.map(l => l.cls === 'free' && /주차|아스콘|아스팔트|포장|차선|카스토퍼|경계석|보도/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
   /* 무료 공용 주차장·진입로(예시 설정 parking: common)는 유료·무료 이용자가 함께 쓰는 공용 면적 — 불공제가 아니라 면적 비율(부가가치세 집행기준 40-81-6, 사례의 무료 주차장). 유료 주차장(지자체 직영 = 면세)은 그대로 불공제 */
@@ -182,7 +185,7 @@ export async function worksRefresh(org: Org | null, read: (f: File) => Promise<F
   if (!org) return []; const m = worksAll(); const stale = org.facilities.filter(f => worksStale(f, m[f.name])); if (!stale.length) return [];
   const files = await worksFilesAll(); const done: string[] = [];
   for (const f of stale) { const b = files[f.name]; if (!b) continue;
-    try { const ts = await read(new File([b.data as BlobPart], b.name)); const bk = readWorksBook(ts); if (!bk) continue; worksPut(f, b.name, bk.lines, m[f.name]?.wallOk); done.push(f.name); } catch { /* 원본을 못 읽으면 다시 올리기 할 일 그대로 */ } }
+    try { const ts = await read(new File([b.data as BlobPart], b.name)); const bk = readWorksBook(ts); if (!bk) continue; worksPut(f, b.name, bk.lines); done.push(f.name);   /* v 5 — 옛 저장분의 wallOk:false(옹벽 뺌)는 따르지 않음 */ } catch { /* 원본을 못 읽으면 다시 올리기 할 일 그대로 */ } }
   return done;
 }
 
@@ -196,5 +199,5 @@ export function applyWorks(org: Org | null) {
 export function worksHtml(fac: string, w: Works, esc: (s: string) => string, fmt: (n: number) => string): string {
   const s = w.sums; const direct = s.tax + s.common + s.land + s.free + s.wall + s.civil; const p = (x: number) => direct ? `${Math.round(x / direct * 1000) / 10}%` : '';
   const rows = (['tax', 'common', 'wall', 'land', 'free', 'civil', 'ovh'] as WCls[]).filter(k => s[k] > 0).map(k => `<tr><td>${esc(WCLS_LABEL[k])}</td><td class="num">${fmt(s[k])}</td><td class="num">${k === 'ovh' ? '' : p(s[k])}</td></tr>`).join('');
-  return `<b>${esc(fac)}</b> — 공제 몫 <b>${Math.round(w.eff * 1000) / 10}%</b>(유료 구장 전용 전액 + 같이 쓰는 공사 × 유료 면적 ${Math.round(w.area * 1000) / 10}%${w.wallOk ? ' + 옹벽 × 면적' : ', 옹벽은 넣지 않음'}${s.civil > 0 ? ', 건물 건립의 토목공사는 뺌' : ''}) <details><summary>공종별 합계·줄 ${w.lines.length}개</summary><table class="data-table"><thead><tr><th>분류</th><th>금액(원)</th><th>직접공사비 중</th></tr></thead><tbody>${rows}</tbody></table><ul class="note">${w.lines.map(l => `<li>${esc(l.label)} — ${fmt(l.amt)}원 · ${esc(WCLS_LABEL[l.cls])}</li>`).join('')}</ul></details>`;
+  return `<b>${esc(fac)}</b> — 공제 몫 <b>${Math.round(w.eff * 1000) / 10}%</b>(유료 구장 전용 전액 + 같이 쓰는 공사 × 유료 면적 ${Math.round(w.area * 1000) / 10}%${w.wallOk ? ' + 옹벽·석축(구축물) × 면적' : ', 옹벽은 넣지 않음'}${s.civil > 0 ? ', 건물 건립의 토목공사는 뺌' : ''}) <details><summary>공종별 합계·줄 ${w.lines.length}개</summary><table class="data-table"><thead><tr><th>분류</th><th>금액(원)</th><th>직접공사비 중</th></tr></thead><tbody>${rows}</tbody></table><ul class="note">${w.lines.map(l => `<li>${esc(l.label)} — ${fmt(l.amt)}원 · ${esc(WCLS_LABEL[l.cls])}</li>`).join('')}</ul></details>`;
 }

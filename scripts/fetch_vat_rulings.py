@@ -92,7 +92,9 @@ def from_ulex(url: str) -> str:
     j = t.find("관련 문서", i) if i >= 0 else -1
     body = t[i:] if i >= 0 else t
     body = re.split(r"\n\s*(?:관련문서|관련 문서|함께 본 문서|AI분석 결과)\s*\n", body)[0]
-    return body.strip() + f"\n\n출처: U-LEX 법률우주(2차 게재, 국세청 질의회신 원문), {url}"
+    body = re.sub(r"\s*확인\s*$", "", body.strip())
+    kind = "결정문" if "【재결요지】" in body else "판결문" if "【판결요지】" in body else "국세청 질의회신 원문"
+    return body + f"\n\n출처: U-LEX 법률우주(2차 게재, {kind}), {url}"
 
 
 def from_tt(url: str) -> str:

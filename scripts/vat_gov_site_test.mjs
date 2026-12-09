@@ -127,7 +127,7 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
   const hs = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); await pg.setViewportSize({ width: 1366, height: 768 });
   ok('G26b 「세무서에 냈음」을 누르면 \'제출함\'으로 맨 아래 · 휴대폰 폭 가로 스크롤 없음', sent.last && sent.cls && hs <= 0, JSON.stringify({ ...sent, hs })); }
 if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른 지자체 구조(공단 대행·군 명의)가 화면에 남지 않는지 — 접힌 펼침까지 */
-  const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template').forEach(x => x.remove()); return m.textContent.replace(/\s+/g, ' '); });
+  const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template,.ruling-src').forEach(x => x.remove()); return m.textContent   /* 유권해석 원문(.ruling-src)은 인용이라 뺌 */.replace(/\s+/g, ' '); });
   const rx = /군$/.test(name) ? /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비).{0,30}/g : /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비|군 명의|군 세입|군이 직접|군 대행).{0,30}/g;   // 군 지자체는 '군 명의' 가 맞는 말
   const bad = [...txt.matchAll(rx)].map(m => m[0]);
   ok('G14 공단·대행·군 문구 없음(접힌 곳 포함)', bad.length === 0, bad.slice(0, 3).join(' | '));
@@ -163,7 +163,7 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
       const L = JSON.parse(localStorage.getItem('vat-works-files-v1') || '{}'); L[fac] = name; localStorage.setItem('vat-works-files-v1', JSON.stringify(L));
       await new Promise((res, rej) => { const r = indexedDB.open('vat-store', 1); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); }; r.onerror = () => rej(r.error); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(b64, `vat-works-files-v1|${fac}`); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }; }); }, [tk, mf0.name, mf0.buffer.toString('base64')]);
     await pg.reload(); await pg.waitForTimeout(6000); const w2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')); const t2 = (await pg.textContent('#rf-mytodo').catch(() => '')) ?? '';
-    ok('G19c 옛 판 저장분 + 브라우저에 남은 원본 → 열 때 자동으로 공종별 다시 나눔(v 4, 다시 올리기 할 일 없음)', w2[tk]?.v === 4 && (w2[tk]?.sums?.civil ?? 0) === 0 && w2[tk]?.src === mf0.name && !/공사 내역서 다시 올리기/.test(t2), JSON.stringify({ v: w2[tk]?.v, civil: w2[tk]?.sums?.civil, src: w2[tk]?.src, todo: /다시 올리기/.test(t2) })); }
+    ok('G19c 옛 판 저장분 + 브라우저에 남은 원본 → 열 때 자동으로 공종별 다시 나눔(v 4 이상, 다시 올리기 할 일 없음)', (w2[tk]?.v ?? 0) >= 4 && (w2[tk]?.sums?.civil ?? 0) === 0 && w2[tk]?.src === mf0.name && !/공사 내역서 다시 올리기/.test(t2), JSON.stringify({ v: w2[tk]?.v, civil: w2[tk]?.sums?.civil, src: w2[tk]?.src, todo: /다시 올리기/.test(t2) })); }
   await pg.evaluate(() => { localStorage.removeItem('vat-works-v1'); localStorage.removeItem('vat-works-files-v1'); });
   /* G22 공사 종류마다 시트가 따로인 준공내역서(2026-12-03 수성구 실물 배치를 본뜬 지어낸 값) — 요약 줄·관급자재·일위대가를 빼고 공종별로 합친다 */
   const mf = wf.find(f => /준공내역서/.test(f.name)); const goTo = land.find(n => /고산/.test(n));

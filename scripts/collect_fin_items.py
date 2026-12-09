@@ -146,6 +146,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 continue
             # '-'·'_' 칸(금액 없음)을 0 으로 — 빼면 전기 금액이 당기 자리로 밀린다(2026-12-09 비젼디지텍·에스.씨.엠 법인세)
             n = [x for x in (0 if re.fullmatch(r"\s*[-_–—－]\s*", c) else (N.nums([c]) or [None])[0] for c in vals) if x is not None]
+            if DEBUG and key in ("법인세비용", "법인세비용차감전순이익"):
+                print(f"  [칸] {ctx} {head[:20]} {vals} -> {n}", flush=True)
             if len(n) == 3:
                 continue
             cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)

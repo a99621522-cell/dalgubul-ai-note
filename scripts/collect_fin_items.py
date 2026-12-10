@@ -90,7 +90,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
     """감사보고서 원문 → {항목: (당기, 전기)} — collect_dart_notes.fin_from_audit 와 같은 표 읽기(단위·표 제목·칸 수)"""
     unit, got, ctx = 1, {}, None
     tabs: list[tuple[str, dict]] = []   # 표마다 따로 읽고 마지막에 큰 표부터 합친다
-    for tok in re.finditer(r"<TABLE.*?</TABLE>|<(?:P|TITLE|SPAN)[^>]*>(.*?)</(?:P|TITLE|SPAN)>", xml, re.S | re.I):
+    # '<P' 뒤에 낱말 경계 — '<PGBRK>'(쪽 나눔)를 문단 시작으로 읽어 뒤의 재무상태표 표를 통째로 삼키던 것(2026-12-10 비젼사이언스)
+    for tok in re.finditer(r"<TABLE.*?</TABLE>|<(?:P|TITLE|SPAN)(?=[\s>])[^>]*>(.*?)</(?:P|TITLE|SPAN)>", xml, re.S | re.I):
         if tok.group(0)[:6].upper() != "<TABLE":
             txt = N.clean(tok.group(1) or "")
             st = N.stmt_of(txt)

@@ -14,7 +14,7 @@ status: `todo`(아직) · `doing`(쓰는 중) · `written`(HWPX 만듦, 목록 �
    Ⅱ 내력·새 사업 까닭 → Ⅲ 제품·기술 → Ⅳ 신사업(연구개발비·유형자산 취득·종속기업·특수관계자) → Ⅴ 일정 → Ⅵ 대구 접점(팩토리온·국민연금·벤처·지원 이력) → 주석·출처),
    도우미 `hw.py`·`rep.py`·`rb.py`, `scripts/hwpx_blocks.build_hwpx(form=True, cover=False)` → `public/hwpx/<slug>.hwpx` + `docs/drafts/<회사>_<주제>_<YYYYMMDD>.hwpx`,
    `python3 scripts/hwpx_check.py` PASS·WARN 0. 평가·전망·회사 목표 수치·사람 이름·순위 낱말 금지, 원문에 없는 수치 금지, 원문 못 연 보도는 '검색 요지'.
-4. 회사마다 [slug, title, topics, summary] 한 줄을 `pending_entries.jsonl` 에 더하고 queue 를 `written` 으로.
+4. 회사마다 [slug, title, topics, summary] 한 줄을 `pending_entries.jsonl` 에 더하고 queue 를 `written` 으로. 회사마다 운영자가 확인할 것 한 줄을 `checks.csv`(slug, corp_code, name, check)에 더한다 — 관리표의 「확인 필요」 칸(운영자 지시 2026-12-10). 건너뛴 회사는 queue 의 slug 칸에 까닭을 적으면 순서표에 보인다.
 5. 30곳이 끝나면 `pending_entries.jsonl` 을 `src/lib/reportFiles.ts` `REPORT_FILES` 맨 앞에 넣고(hwpxSize 는 파일 크기, date 는 그날),
    `pending_entries.jsonl` 을 비우고 queue 를 `site` 로 → `python3 scripts/company_report/make_xlsx.py`(관리표 엑셀 `docs/drafts/대구기업_리포트_관리표.xlsx` 다시 만들기, `pip install openpyxl` 필요) → 커밋·PR·병합(main) → 배포 확인 → 운영자에게 회사 이름·주소·확인 필요 항목을 짧게 알리고 관리표 엑셀 파일을 보낸다(운영자 지시 2026-12-09 '작성한 기업들은 엑셀파일로 만들어서 관리하게 쉽게').
 

@@ -266,6 +266,9 @@ def main() -> int:
                 if isinstance(c.value, str) and c.value.startswith("https://"):
                     c.hyperlink, c.style = c.value, "Hyperlink"
 
+    # 리포트마다 운영자가 확인할 것(작성 때 적은 메모, 운영자 지시 2026-12-10 '엑셀에도 반영해')
+    cp = ROOT / "scripts/company_report/checks.csv"
+    checks = {r["slug"]: r["check"] for r in csv.DictReader(open(cp, encoding="utf-8"))} if cp.exists() else {}
     # 기업 리포트(회사 하나에 한 줄)
     comp_rows, other_rows = [], []
     allr = [dict(f, pending=False) for f in files] + pend
@@ -293,7 +296,7 @@ def main() -> int:
         else:
             dist, grp, sales = "", "", None
         comp_rows.append([name, kind, dist, grp, sales, f["title"], f["date"], "작성 — 목록 등록 전" if f["pending"] else "사이트에 있음",
-                          f"{SITE}/policy/{f['slug']}/", f"{SITE}{f['hwpx']}" if f.get("hwpx") else "", f["slug"], ""])
+                          f"{SITE}/policy/{f['slug']}/", f"{SITE}{f['hwpx']}" if f.get("hwpx") else "", f["slug"], checks.get(f["slug"], ""), ""])
     comp_rows.sort(key=lambda r: (r[1] != "상장", r[0]))
     comp_rows = [[i] + r for i, r in enumerate(comp_rows, 1)]
 
@@ -307,7 +310,8 @@ def main() -> int:
             plan = (today + timedelta(days=1 + n_todo // PER_DAY)).isoformat()
             n_todo += 1
         site = f"{SITE}/policy/{r['slug']}/" if r["slug"] and r["status"] in ("site", "written") else ""
-        qrows.append([i, r["name"], r["district"], r["group"], r["ksic"], r["fy"], int(r["sales_eok"] or 0), ko.get(r["status"], r["status"]), r["date"], plan, site, r["corp_code"], ""])
+        note = r["slug"] if r["status"] == "skip" else checks.get(r["slug"], "")   # 건너뛴 곳은 까닭, 쓴 곳은 확인할 것
+        qrows.append([i, r["name"], r["district"], r["group"], r["ksic"], r["fy"], int(r["sales_eok"] or 0), ko.get(r["status"], r["status"]), r["date"], plan, site, r["corp_code"], note, ""])
 
     ws = wb.active
     ws.title = "요약"
@@ -373,11 +377,11 @@ def main() -> int:
                     c.number_format = "#,##0"
         ws_f.cell(row=len(frows) + 3, column=2, value="단위: 백만 원(공시 원 단위 ÷ 100만, 반올림). 상장 = DART 사업보고서 전체 재무제표(연결 먼저, 없으면 별도). 비상장 = DART 감사보고서 원문 재무제표 표(별도, 당기·전기). 같은 과목이 회사마다 다른 이름으로 공시돼 맞추지 못한 과목은 빈칸. 손실·유출은 음수. '합계 대조'가 '맞음'이 아니면 그 줄은 원문을 확인(값은 원문 그대로 두고 고치지 않음). '번호'는 '기업 데이터(가공용)' 시트 번호와 같다.")
     sheet(wb.create_sheet("기업 리포트"),
-          ["번호", "회사", "구분", "구·군", "업종", "매출(억 원, 최근)", "리포트 제목", "올린 날", "상태", "사이트 주소", "한글 파일", "slug", "메모"],
-          comp_rows, [6, 18, 7, 9, 12, 10, 60, 11, 14, 48, 52, 32, 20])
+          ["번호", "회사", "구분", "구·군", "업종", "매출(억 원, 최근)", "리포트 제목", "올린 날", "상태", "사이트 주소", "한글 파일", "slug", "확인 필요", "메모"],
+          comp_rows, [6, 18, 7, 9, 12, 10, 60, 11, 14, 48, 52, 32, 60, 20])
     sheet(wb.create_sheet("비상장 순서표"),
-          ["순서", "회사", "구·군", "산업 묶음", "업종 코드", "사업연도", "매출(억 원)", "상태", "작성일", "예정일(어림)", "사이트 주소", "DART 고유번호", "메모"],
-          qrows, [6, 20, 9, 12, 9, 8, 10, 18, 11, 12, 48, 12, 20])
+          ["순서", "회사", "구·군", "산업 묶음", "업종 코드", "사업연도", "매출(억 원)", "상태", "작성일", "예정일(어림)", "사이트 주소", "DART 고유번호", "확인 필요·건너뛴 까닭", "메모"],
+          qrows, [6, 20, 9, 12, 9, 8, 10, 18, 11, 12, 48, 12, 60, 20])
     sheet(wb.create_sheet("그 밖의 리포트"), ["올린 날", "제목", "주제", "사이트 주소"], other_rows, [11, 70, 30, 48])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     wb.save(OUT)

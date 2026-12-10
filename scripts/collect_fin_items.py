@@ -124,7 +124,7 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 tst = "IS"
         if tst:
             ctx = tst
-        if DEBUG and len(got) < 30:
+        if DEBUG and (len(got) < 30 or any("자산총계" in N.clean(tr).replace(" ", "") for tr in trs[:60])):
             hs = [re.sub(r"\s+", "", N.clean((re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I) or [""])[0]))[:14] for tr in trs[:6]]
             c1 = [N.clean(c)[:16] for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", trs[min(3, len(trs) - 1)] if trs else "", re.S | re.I)]
             print(f"  [표] tst={tst} ctx={ctx} 줄{len(trs)} {hs} | {c1}", flush=True)
@@ -156,6 +156,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                     continue
             else:
                 n = [x for x in vv if x is not None]
+                if len(n) == 3 and n[0] == n[1]:   # 소계 칸과 합계 칸에 같은 당기 금액(2026-12-10 케이.피.씨 비유동자산)
+                    n = n[1:]
                 if not n or len(n) == 3:
                     continue
                 cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
@@ -281,6 +283,9 @@ def items_from_text(xml: str, got: dict) -> None:
         toks = sec.split(" ")
         toks.append("<끝>")
         for t in toks:
+            t = t.strip("`'‘’")   # 금액 끝에 붙은 '`'(2026-12-10 에이비테크 '23,039,413,455`')
+            if t in ("()", "( )"):   # 빈 괄호(2026-12-10 국제텍 '1,931,115,378 () 2,051,983,958')
+                continue
             if TXT_AMT.fullmatch(t):
                 if t in ("-", "_"):
                     dash.append(len(amts))
@@ -295,7 +300,9 @@ def items_from_text(xml: str, got: dict) -> None:
                         break
                 if key and key not in got:
                     n = amts
-                    if len(n) == 3 and len(dash) == 1:   # 4칸 표를 글로 펼친 줄의 빈 소계 칸 '-' — 빼야 당기·전기 자리가 맞다(2026-12-09 청운다이텍·아이앤피)
+                    if len(n) == 3 and not dash and n[0] == n[1]:   # 소계·합계에 같은 당기 금액 — '11467548905 11,467,548,905 9,159,003,302'(2026-12-10 설텍·케이.피.씨)
+                        n = n[1:]
+                    elif len(n) == 3 and len(dash) == 1:   # 4칸 표를 글로 펼친 줄의 빈 소계 칸 '-' — 빼야 당기·전기 자리가 맞다(2026-12-09 청운다이텍·아이앤피)
                         n = [x for i, x in enumerate(n) if i not in dash]
                     cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) >= 2 else (n[0], None)
                     hd = "".join(lab[-3:])
@@ -307,7 +314,7 @@ def items_from_text(xml: str, got: dict) -> None:
                 lab, amts, dash = [], [], []
             elif amts:
                 amts, dash = [], []
-            if re.fullmatch(r"\d{1,2}(,\d{1,2})*|\(주석?[\d,]*\)", t):   # 주석 번호
+            if re.fullmatch(r",?\d{1,2}(,\d{1,2})*,?|\(주석?[\d,]*\)", t):   # 주석 번호 — '19 ,29'·'4, 21,22,30' 처럼 쉼표가 떨어진 것도(2026-12-10 브이디에스·엘에스메카피온)
                 continue
             lab.append(t)
             lab = lab[-8:]

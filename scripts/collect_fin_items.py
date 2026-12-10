@@ -64,8 +64,8 @@ ITEMS = [
     ("금융비용", "IS", P(r"금융(원가|비용)")),
     ("이자비용", "IS", P(r"이자비용")),
     ("법인세비용차감전순이익", "IS", P(r"법인세(비용)?차감전(계속사업)?순?(이익|손실|손익)(\((순)?(이익|손실)\))?")),
-    ("법인세비용", "IS", P(r"법인세비용(\(수익\))?|법인세등|법인세수익")),
-    ("당기순이익", "IS", P(r"당기순(이익|손실|손익)(\((순)?(이익|손실)\))?")),
+    ("법인세비용", "IS", P(r"(계속(사업|영업)(손익)?)?(법인세비용(\(수익\))?|법인세등|법인세수익(\(비용\))?)")),   # '계속사업손익법인세비용(수익)'(2026-12-09 제이에스엔)
+    ("당기순이익", "IS", P(r"당기순(이익|손실|손익)(\((순)?(이익|손실|실)\))?")),   # '당기순이익(순실)' 오타(2026-12-09 에스제이이노테크)
     ("영업활동현금흐름", "CF", P(r"영업활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
     ("투자활동현금흐름", "CF", P(r"투자활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
     ("재무활동현금흐름", "CF", P(r"재무활동(으로인한|으로부터의|에서의|으로부터)?(순)?현금(흐름|유입|유출|유입\(유출\))")),
@@ -159,11 +159,11 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 if not n or len(n) == 3:
                     continue
                 cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
-            if DEBUG and key in ("법인세비용", "법인세비용차감전순이익"):
+            if DEBUG and key in ("법인세비용", "법인세비용차감전순이익", "당기순이익"):
                 print(f"  [칸] {ctx} {head[:20]} {vals} -> {cur} / {prev}", flush=True)
             if key in LOSS and loss_name(head):
                 cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
-            if key == "법인세비용" and "수익" in head and "비용" not in head:   # '법인세수익' 양수 = 수익
+            if key == "법인세비용" and tax_gain(head):   # '법인세수익'·'법인세수익(비용)' 양수 = 수익
                 cur, prev = -cur, (-prev if prev is not None else None)
             got[key] = (cur * unit, prev * unit if prev is not None else None)
         if DEBUG and got:
@@ -176,6 +176,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             got.setdefault(k, v)
     alt: dict = {}
     items_from_text(xml, alt)   # 재무제표를 글로 실은 보고서 — 표 쪽이 주석 표를 잘못 집었을 수 있다(2026-12-09 아진피앤피)
+    if DEBUG:
+        print(f"  [고름] 표 {score(got)}점 {len(got)}과목 · 글 {score(alt)}점 {len(alt)}과목", flush=True)
     if score(alt) > score(got) or (len(got) < 15 and len(alt) > len(got)):
         got = alt
     return norm_signs(got)
@@ -189,6 +191,12 @@ def loss_name(head: str) -> bool:
     괄호 안 낱말은 보지 않는다(2026-12-09 삼익테크·신정기공·케이비팩토리: '…손실(이익)' 을 이익 과목으로 읽던 것)."""
     base = re.sub(r"\([^)]*\)", "", head)
     return "손실" in base and "이익" not in base
+
+
+def tax_gain(head: str) -> bool:
+    """'법인세수익'·'법인세수익(비용)' 처럼 본 낱말이 수익인 과목 — '법인세비용(수익)'은 아님"""
+    base = re.sub(r"\([^)]*\)", "", head)
+    return "수익" in base and "비용" not in base
 
 
 def norm_signs(got: dict) -> dict:
@@ -210,6 +218,8 @@ def score(x: dict) -> int:
         n += 100
     if all(k in x for k in ("매출액", "매출원가", "매출총이익")) and near(c("매출액") - abs(c("매출원가")), c("매출총이익")):
         n += 50
+    if all(k in x for k in ("법인세비용차감전순이익", "당기순이익")) and abs(c("법인세비용차감전순이익") - (c("법인세비용") if "법인세비용" in x else 0) - c("당기순이익")) <= max(1000, abs(c("당기순이익")) * 0.001):
+        n += 50   # 세전 − 법인세 = 순이익(법인세 줄이 없으면 세전 = 순) — 글 읽기가 빈 당기 칸에 전기 금액을 넣은 것을 가린다(2026-12-09 경희정공)
     return n
 
 
@@ -267,11 +277,13 @@ def items_from_text(xml: str, got: dict) -> None:
         sec = text[a: min(b, a + 20000)]
         mu = UNIT_RE.search(sec[:500].replace(" ", ""))
         unit = UNIT[mu.group(1)] if mu else 1
-        lab, amts = [], []
+        lab, amts, dash = [], [], []
         toks = sec.split(" ")
         toks.append("<끝>")
         for t in toks:
             if TXT_AMT.fullmatch(t):
+                if t in ("-", "_"):
+                    dash.append(len(amts))
                 amts.append(0 if t in ("-", "_") else (-1 if t.startswith(("(", "-")) else 1) * int(re.sub(r"[^\d]", "", t)))
                 continue
             if amts and lab:
@@ -283,16 +295,18 @@ def items_from_text(xml: str, got: dict) -> None:
                         break
                 if key and key not in got:
                     n = amts
+                    if len(n) == 3 and len(dash) == 1:   # 4칸 표를 글로 펼친 줄의 빈 소계 칸 '-' — 빼야 당기·전기 자리가 맞다(2026-12-09 청운다이텍·아이앤피)
+                        n = [x for i, x in enumerate(n) if i not in dash]
                     cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) >= 2 else (n[0], None)
                     hd = "".join(lab[-3:])
                     if key in LOSS and loss_name(hd):
                         cur, prev = -cur, (-prev if prev is not None else None)   # 과목이 '손실'이면 양수 = 손실, 괄호(음수) = 이익
-                    if key == "법인세비용" and "수익" in hd and "비용" not in hd:
+                    if key == "법인세비용" and tax_gain(hd):
                         cur, prev = -cur, (-prev if prev is not None else None)
                     got[key] = (cur * unit, prev * unit if prev is not None else None)
-                lab, amts = [], []
+                lab, amts, dash = [], [], []
             elif amts:
-                amts = []
+                amts, dash = [], []
             if re.fullmatch(r"\d{1,2}(,\d{1,2})*|\(주석?[\d,]*\)", t):   # 주석 번호
                 continue
             lab.append(t)
@@ -326,7 +340,7 @@ def fix_signs(rows: dict) -> int:
     by = {}
     for (c, fy, k), r in rows.items():
         by.setdefault((c, fy), {})[k] = r
-    near = lambda a, b: abs(a - b) <= max(abs(b) * 0.02, 1e6)
+    near = lambda a, b: abs(a - b) <= max(abs(b) * 0.001, 1000)   # 0.1% — 2% 는 중단영업 차이를 부호 오류로 보고 법인세를 뒤집었다(2026-12-09 제이에스엔)
     n = 0
     for x in by.values():
         v = lambda k: int(x[k]["value"])

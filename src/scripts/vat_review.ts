@@ -10,14 +10,14 @@ import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, inSpans, bizStatusOf, ctrMoney, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, caseQuarters, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
-import { quarterItems, quarterFiles, quarterIndex, compareXlsx, addChecks, attachWorksOn, type QItem } from './vat_quarter';
+import { quarterItems, quarterFiles, quarterIndex, compareXlsx, addChecks, attachWorksOn, filingRows, ND, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
 import { xlsxBlob, csvRows } from './xlsx_write';
 import { applyDefaults } from './vat_ask';
 import { facLawText, importFeeSheet } from './vat_focus';
 import { startFromLink } from './vat_org';
-import { loadBig, saveBig } from './vat_store';
+import { loadBig, saveBig, delBig } from './vat_store';
 import { VAT_BUILD, salesFacility } from './vat_rules';
 import type { SalesCmp } from './vat_quarter';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes, corrReason } from './vat_diag';
@@ -532,7 +532,7 @@ function init(D: Data) {
     /* 받음·안 받음·모름(2026-12-08 '2 질문을 담당자가 아는 말로') — 받음은 붙은 시설(직접·자동) 그대로 용도 '이 시설만', 붙은 시설이 없으면 「시설 바꾸기」를 펼쳐 고르게 */
     emit({ U, total, capTotal, undAll, needDed, noDate: noDate(), bare: bareSum(), noinv: noInvSum(), sumPlus, per: per.map(p => ({ k: p.k, name: pName(p.k), filed: p.F.filed, deduct: p.F.deduct, open: p.open, days: p.P.days, claim: p.P.claim, due: p.P.due, diff: p.diff, should: p.should })), sup: { n: supList.length, assigned: assigned.length, ctr: supList.filter(x => { const a = assignOf(x.rows[0]); return a.how === '자동' && a.a?.via === 'ctr'; }).length, taxAll, taxAssigned, todo: supList.length - assigned.length, top: supTop }, rows: st.rows.length, facTax: Object.fromEntries(facOpen), facInfo, recalc, biz: bizInfo, uncov });
     $('rv-stat')!.textContent = `${st.rows.length}건 · ${ps.length}개 과세기간 · 공급자 ${supList.length}곳 · 저장됨(이 브라우저)`;
-    void rowDiff(per.map(p => ({ k: p.k, claim: p.open ? Math.max(0, p.diff ?? 0) : 0 })), total);
+    diffBox();
     wireInquiry(res);
     document.querySelectorAll<HTMLInputElement>('[data-sales]').forEach(i => { const v = st.sales?.[i.dataset.sales!]; i.value = v ? fmt(v) : ''; i.addEventListener('change', () => { (st.sales ??= {})[i.dataset.sales!] = i.value.trim() === '' ? null : num(i.value); save(); build(); }); });
     document.querySelectorAll<HTMLInputElement>('[data-have]').forEach(c => c.addEventListener('change', () => { const h = (st.have ??= {}); if (c.checked) h[c.dataset.have!] = { ...(h[c.dataset.have!] ?? {}), at: today }; else delete h[c.dataset.have!]; save(); build(); }));
@@ -751,7 +751,7 @@ function init(D: Data) {
   function qtrList() { const el = $('rf-qtr-body'); if (!el) return;
     if (!(st.fdocs ?? []).length) { el.innerHTML = '<p class="note">지난 신고서를 올리면 신고서(분기)마다 서류를 만듭니다.</p>'; return; }
     if (qAt !== qGen && $('rf-all-msg')?.classList.contains('rf-busy')) { el.innerHTML = '<p class="note rf-busy">지출 정리가 끝나면 분기별 금액을 만듭니다…</p>'; return; }
-    if (qAt !== qGen) { qLast = quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2)); qAt = qGen; }   /* 계산은 한 번의 다시 계산(emit)마다 한 번만 — 결과 화면이 같은 계산 뒤 여러 번 다시 그려져 5년치 2만 건에서 '페이지 응답 없음'이 났다(2026-12-04 운영자 화면) */
+    qEnsure();   /* 계산은 한 번의 다시 계산(emit)마다 한 번만 — 결과 화면이 같은 계산 뒤 여러 번 다시 그려져 5년치 2만 건에서 '페이지 응답 없음'이 났다(2026-12-04 운영자 화면) */
     if (!qLast.length) { el.innerHTML = '<p class="note">이번에 청구할 신고서가 없습니다 — 「세무서에 내기 전 확인」을 먼저 보세요.</p>'; return; }
     const tot = qLast.reduce((n, x) => n + x.c.delta, 0); const S = sentOf();
     const ix = qLast.map((it, i) => { const cd = it.q?.cdue || qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5); return { it, i, cd, left, sent: S[it.key]?.sent ?? '', got: S[it.key]?.got ?? '' }; });
@@ -911,35 +911,88 @@ function init(D: Data) {
       return [...m.values()].sort((a, b) => a.k.localeCompare(b.k)); })(), filedState: Object.fromEntries(Object.entries(st.filed).map(([k, f]) => [k, { filed: f.filed, deduct: f.deduct }])), ctx: ctx ? { gov: ctx.gov.key, name: ctx.gov.name } : null, addChk: (() => { try { return (st.fdocs ?? []).length ? addChecks(quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2))) : []; } catch { return []; } })() } })); renderConf(); }
   /* 지난 계산과 달라진 줄(운영자 2026-12-08 — 평가 4 '계산 버전과 바뀐 줄 목록을 앱 안에'): 청구 세액이 있는 건마다 열쇠(작성일자|승인번호|공급자 번호|공급가액|세액|품목 40자)와 청구 세액을 이 브라우저(IndexedDB)에 두고,
      다음 계산에서 합계·건·과세기간이 달라졋으면 어느 줄이 더해지고·빠지고·바뀌었는지 보이고 CSV 로 받는다. 같은 자료로 같은 결과면 지난 것을 그대로 둔다 — 운영자가 보던 rowdiff 와 같은 열쇠 */
-  const DIFF_KEY = 'vat-review-rows-v1'; type RowSnap = { v: 1; at: string; build: string; n: number; total: number; per: Record<string, number>; rows: Record<string, number> };
-  let diffPrev: RowSnap | null | undefined;
-  async function rowDiff(per: { k: string; claim: number }[], total: number) {
+  /* 마우스를 올리면 짧은 까닭(운영자 2026-12-10 '마우스 커서가 가면 이유가 뜨고 클릭하면 이유를 자세히') — 표가 가로 스크롤 상자 안이라 body 에 붙인 말풍선 하나를 자리 잡아 띄운다 */
+  function diffTip(w: { head: string; lines: string[] } | undefined, how: string): string { if (!w) return `${how} — 누르면 자세히`; const h = w.head.replace(/^(더함|빼함) — /, ''); const l = (w.lines[1] ?? w.lines[0] ?? '').replace(/\s+/g, ' ');   /* 첫 줄(당초 신고)은 신고서마다 같은 말이라 둘째 줄(경정 후) */ return `${h}${l ? ` · ${l.length > 110 ? l.slice(0, 108) + '…' : l}` : ''} (누르면 자세히)`; }
+  let tipEl: HTMLElement | null = null;
+  function tipShow(b: HTMLElement) { const t = b.dataset.tip; if (!t) return; if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'rf-dw-tip'; tipEl.id = 'rf-dw-tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); document.addEventListener('keydown', e => { if (e.key === 'Escape') tipHide(); }); window.addEventListener('scroll', tipHide, { passive: true }); }
+    tipEl.textContent = t; tipEl.hidden = false; b.setAttribute('aria-describedby', 'rf-dw-tip'); const r = b.getBoundingClientRect(); const w = Math.min(420, window.innerWidth - 16); tipEl.style.maxWidth = `${w}px`; const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - tw - 8)); const top = r.bottom + 6 + th > window.innerHeight ? r.top - th - 6 : r.bottom + 6; tipEl.style.left = `${left}px`; tipEl.style.top = `${Math.max(8, top)}px`; }
+  function tipHide() { if (tipEl) tipEl.hidden = true; }
+  /* 기존 신고서 대비 더함·빼함(운영자 2026-12-10 '더함 빼함을 기존 신고서 대비 더함 빼함으로 바꿔. 이 사이트 수정한 날짜로 하지 말고' — 앞서는 이 브라우저의 지난 계산과 견줬다) —
+     경정청구하는 신고서(분기 서류와 같은 qLast)마다 그 신고기간 줄을 당초 신고와 경정 후로 견준다. 신고서는 건별이 아니라 칸 합계라 줄의 당초 공제 = 세액 × 그 신고서 (18) ÷ (16)(어림),
+     경정 후 = 이번 청구에 넣은 줄의 공제 몫(분기 서류 06 과 같은 값), 이번 청구에 넣지 않은 줄(확인 뒤 묶음)은 당초 그대로라 보이지 않는다. 세금계산서가 없는 지출 줄(합계표 기준으로 뺀 하수급인 지급 등)은 당초에도 신고에 없어 따로 한 줄로 */
+  type DRow = { r: CbRow; it: QItem; a: number; b: number; how: '더함' | '빼함' };
+  type DDoc = { it: QItem; t16: number | null; t17: number | null; t18: number | null; t18b: number | null; rate: number | null; nd: string; pool: number; scaled: boolean };
+  const isNoInv = (r: CbRow) => /합계표에 이 업체 세금계산서 없음|합계표 세액을 넘는 몫/.test(r.label);
+  const inDoc = (r: CbRow, d: FiledDoc) => { const m = Number(r.d.slice(5, 7)); return Number(r.d.slice(0, 4)) === d.year && m >= d.from && m <= d.to; };
+  const rkey = (r: CbRow) => [r.d, r.apno ?? '', r.sreg, r.amt, r.tax, (r.desc ?? '').slice(0, 40), r.fac].join('|');
+  const pc = (v: number) => `${Math.round(v * 1000) / 10}%`;
+  function diffWhy(x: DRow, R: DDoc): { head: string; lines: string[] } {
+    const { r, it, a, b } = x; const q = it.q;
+    const was = R.rate === null ? `당초 신고서(${it.label})의 (16)·(18) 칸을 읽지 못해 이 줄의 당초 공제를 0원으로 봤습니다.`
+      : R.rate === 0 ? `당초 신고서(${it.label})는 이 신고기간 매입세액 ${fmt(R.t16 ?? 0)}원을 모두 (17) 공제받지 못할 매입세액에 넣었습니다${R.nd ? `(${R.nd})` : ''} — 이 줄도 당초 공제 0원.`
+      : R.scaled ? `당초 신고서(${it.label})는 매입세액 ${fmt(R.t16 ?? 0)}원 가운데 ${fmt(R.t18 ?? 0)}원을 공제했습니다${R.nd ? ` — 불공제 ${R.nd}` : ''}. 올린 이 신고기간 매입(세액 ${fmt(R.pool)}원)이 신고서 매입세액보다 많아 당초 신고에 없던 세금계산서가 섞여 있으므로, 당초 공제 ${fmt(R.t18 ?? 0)}원을 줄마다 세액 비율(${pc(R.rate)})로 나눴습니다 — 이 줄의 당초 공제 ${fmt(a)}원은 어림입니다.`
+      : `당초 신고서(${it.label})는 매입세액 ${fmt(R.t16 ?? 0)}원 가운데 ${fmt(R.t18 ?? 0)}원(${pc(R.rate)})을 공제했습니다${R.nd ? ` — 불공제 ${R.nd}` : ''}. 신고서는 건별이 아니라 칸 합계라 이 줄의 당초 공제 ${fmt(a)}원은 그 비율로 나눈 어림입니다.`;
+    const share = r.share != null && r.share < 1 ? ` · 과세 몫 ${pc(r.share)}` : '';
+    const tail = (r.why ?? []).filter(t => t && !(r.share != null && r.share < 1 && /전액 공제합니다/.test(t))).slice(-2);   /* 과세 몫이 1 아래인 줄에 '전액 공제' 일반 문장이 붙지 않게 */
+    if (x.how === '빼함' && b < 0) return { head: '빼함 — 수정세금계산서(마이너스)', lines: [was, `이 줄은 마이너스 세금계산서(수정세금계산서)라 같은 업체 공제 몫에서 ${fmt(-b)}원을 뺍니다 — 당초 세금계산서의 공급가액을 줄이거나 계약을 해제한 것(부가가치세법 시행령 제70조). 시설: ${r.fac}${share}.`, ...tail] };
+    if (x.how === '빼함') return { head: `빼함 — 지금 판정: ${r.label}`, lines: [was, `경정 후: 공제 0원 — ${r.fac}. 지금 판정으로는 공제 대상이 아니라, 당초 공제 몫 ${fmt(a)}원만큼 이 신고서에서 덜 돌려받습니다(돌려받을 세액은 신고서 전체로 셈).`, ...tail] };
+    const lines = [was];
+    if (r.sum) { const H = cbRows.filter(h => !h.sum && isNoInv(h) && q && inDoc(h, q.d) && h.fac === r.fac); const ht = H.reduce((n, h) => n + h.tax, 0);
+      lines.push(`홈택스 매입처별 세금계산서합계표에 ${r.sup}(${r.sreg})가 이 기관에 발급한 세금계산서 세액이 올린 지출 자료의 이 업체 세액보다 ${fmt(r.tax)}원 많습니다. 하도급대금을 하수급인에게 직접 주면 원도급사가 하수급인 몫까지 기성 전체로 세금계산서를 발급하므로, 그 차이를 세무서가 가진 세금계산서 세액으로 셉니다.`,
+        `경정 후: ${r.fac}${share} — 공제 ${fmt(b)}원. 이 업체의 이 과세기간 공사 지급이 9할 이상 이 시설이라 이 시설로 셉니다.`,
+        H.length ? `대신 넣지 않은 줄: 같은 신고기간·같은 시설의 합계표에 세금계산서가 없는 업체 지급 ${fmt(H.length)}줄, 세액 ${fmt(ht)}원(${[...new Set(H.map(h => h.sup))].slice(0, 3).join(' · ')}) — 원도급사 세금계산서와 같은 돈이라 둘 다 세면 두 번 청구가 됩니다.` : '',
+        '근거: 부가가치세법 제38조, 시행령 제74조 제2호(합계표를 경정청구서와 함께 내면 공제). 세무서가 요구하면 원도급 계약서·직접지급 합의서·기성검사조서를 냅니다.');
+      return { head: '더함 — 매입처별 세금계산서합계표의 원도급사 세금계산서 몫', lines: lines.filter(Boolean) }; }
+    lines.push(`경정 후: ${r.fac}${share} — 공제 ${fmt(b)}원(세액 ${fmt(r.tax)}원). ${r.card ? '지방자치단체구매카드 지출이라 (15) 그 밖의 공제매입세액(신용카드매출전표등 수령명세서)으로 넣습니다.' : '(17) 공제받지 못할 매입세액에서 빼 (18) 공제받는 매입세액으로 옮깁니다.'}`);
+    if (r.dpay && r.dpay !== r.d) lines.push(`지출일 ${r.dpay}이 아니라 세금계산서 작성일자 ${r.d}${r.apno ? `(승인번호 ${r.apno})` : ''}의 과세기간으로 셉니다 — 매입세액은 세금계산서 작성일자가 속한 과세기간에 공제합니다(부가가치세법 제38조, 시행령 제74조).`);
+    if (q && q.split.addFull > 0) lines.push(`이 신고서는 당초 (10)에 넣지 않았던 세금계산서 몫 ${fmt(q.split.addFull)}원을 (10)·(16)에 더합니다 — 어느 줄인지는 건별로 가를 수 없어 줄의 당초 공제는 비율 어림입니다.`);
+    lines.push(...tail);
+    return { head: `더함 — ${r.card ? '카드 지출, ' : ''}${r.label}`, lines };
+  }
+  try { void delBig('vat-review-rows-v1'); } catch { /* 옛 '지난 계산' 기준 저장분 — 더는 쓰지 않음 */ }
+  function qEnsure() { if (qAt !== qGen) { qLast = quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2)); qAt = qGen; } }
+  /* 펼칠 때만 계산(5년치 2만여 줄) — 분기 카드(qtrList)와 같이, 펼쳐 둔 채면 다시 계산할 때마다 다시 그림 */
+  const DIFF_HEAD = '<b>기존 신고서 대비 더함·빼함</b>';
+  function diffBox() {
     const el = $('rf-diff'); if (!el) return;
-    const key = (r: CbRow) => [r.d, r.apno ?? '', r.sreg, r.amt, r.tax, (r.desc ?? '').slice(0, 40)].join('|');
-    const rows: Record<string, number> = {}; const nm = new Map<string, string>(); for (const r of cbRows) if (r.claim > 0) { const k = key(r); rows[k] = (rows[k] ?? 0) + r.claim; nm.set(k, r.sup); }
-    /* 합계·과세기간별 금액은 화면 머리·분기 서류와 같은 수 — 고친 신고서의 1·2등급 청구 합(claimSplit, 머리 문장이 쓰는 값). 후보 합(④ 결과)도, 청구 줄의 단순 합도 그 수와 다르다(2026-12-08 실자료: 머리와 달라 보이던 것). 그 값이 없을 때만 넘겨받은 후보 합 */
-    const cs = lastClaim; const perR: Record<string, number> = cs ? cs.per : Object.fromEntries(per.map(p => [p.k, p.claim]));
-    const cur: RowSnap = { v: 1, at: new Date().toISOString(), build: VAT_BUILD, n: st.rows.length, total: cs ? cs.now : total, per: perR, rows };
-    if (diffPrev === undefined) { try { const j = JSON.parse((await loadBig(DIFF_KEY)) ?? 'null') as RowSnap | null; diffPrev = j && j.v === 1 && j.rows ? j : null; } catch { diffPrev = null; } }
-    const prev = diffPrev; const when = (s: string) => s.slice(0, 16).replace('T', ' ');
-    const ver = `<span class="note">계산 버전 ${esc(VAT_BUILD)}</span>`;
-    if (!prev) { el.innerHTML = `<p class="note rf-diff-line" id="rf-diff-line">${ver} · 이번 계산(${when(cur.at)}, 매입 ${fmt(cur.n)}건)을 이 브라우저에 적어 두었습니다 — 다음에 금액이 달라지면 여기에 바뀐 줄이 나옵니다.</p>`; saveBig(DIFF_KEY, JSON.stringify(cur)); diffPrev = cur; return; }
-    const A = Object.entries(cur.rows), B = Object.entries(prev.rows);
-    const same = prev.total === cur.total && A.length === B.length && A.every(([k, v]) => prev.rows[k] === v);
-    if (same) { el.innerHTML = `<p class="note rf-diff-line" id="rf-diff-line">${ver} · 지난 계산(${when(prev.at)}${prev.build !== VAT_BUILD ? `, 버전 ${esc(prev.build)}` : ''})과 금액·줄이 같습니다.</p>`; return; }
-    type Ch = { k: string; a: number; b: number; how: '더함' | '빠짐' | '바뀜' }; const ch: Ch[] = [];
-    for (const [k, v] of A) { const p = prev.rows[k]; if (p == null) ch.push({ k, a: 0, b: v, how: '더함' }); else if (p !== v) ch.push({ k, a: p, b: v, how: '바뀜' }); }
-    for (const [k, v] of B) if (cur.rows[k] == null) ch.push({ k, a: v, b: 0, how: '빠짐' });
-    ch.sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a));
-    const perL = [...new Set([...Object.keys(cur.per), ...Object.keys(prev.per)])].sort().map(k => ({ k, a: prev.per[k] ?? 0, b: cur.per[k] ?? 0 })).filter(x => x.a !== x.b);
-    const sg = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`; const cnt = (h: Ch['how']) => ch.filter(x => x.how === h).length;
-    el.innerHTML = `<details class="vat-more rf-diff" id="rf-diff-box" open><summary>${ver} · <b>지난 계산과 달라진 것</b> — 합계 ${fmt(prev.total)}원 → ${fmt(cur.total)}원(${sg(cur.total - prev.total)}원) · 바뀐 줄 ${fmt(ch.length)}개(더함 ${fmt(cnt('더함'))} · 빠짐 ${fmt(cnt('빠짐'))} · 바뀜 ${fmt(cnt('바뀜'))})</summary>
-      <p class="note">지난 계산 ${when(prev.at)}(매입 ${fmt(prev.n)}건${prev.build !== VAT_BUILD ? ` · 계산 버전 ${esc(prev.build)}` : ''}) → 이번 ${when(cur.at)}(매입 ${fmt(cur.n)}건). 자료를 더 올렸거나 시설·확인 답을 바꿨거나 계산 규칙이 바뀌면 달라집니다 — 어느 쪽인지 아래 줄로 확인하세요.</p>
-      ${perL.length ? `<ul class="meta-list">${perL.map(x => `<li>${esc(pName(x.k))}: ${fmt(x.a)}원 → ${fmt(x.b)}원 (${sg(x.b - x.a)}원)</li>`).join('')}</ul>` : ''}
-      ${ch.length ? `<div class="scroll-x" tabindex="0" role="region" aria-label="표 가로 스크롤"><table class="data-table vat-table" data-stack="off"><caption>바뀐 줄 — 청구 세액 차이 큰 순(앞 30줄, 전부는 CSV)</caption><thead><tr><th scope="col">구분</th><th scope="col">작성일자</th><th scope="col">공급자</th><th scope="col">품목·사업명</th><th scope="col">세액</th><th scope="col">지난 청구</th><th scope="col">이번 청구</th></tr></thead><tbody>${ch.slice(0, 30).map(x => { const [d, , sreg, , tax, desc] = x.k.split('|'); return `<tr><td>${x.how}</td><td>${esc(d)}</td><td>${esc(nm.get(x.k) ?? sreg)}</td><td>${esc(desc)}</td><td>${fmt(Number(tax))}</td><td>${fmt(x.a)}</td><td>${fmt(x.b)}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
-      <div class="actions"><button type="button" class="btn secondary" id="rf-diff-csv">바뀐 줄 CSV 받기</button> <button type="button" class="btn secondary" id="rf-diff-keep">이번 계산을 기준으로 삼기</button> <span class="note">기준으로 삼으면 다음 계산부터 이번 결과와 견줍니다</span></div></details>`;
-    $('rf-diff-csv')?.addEventListener('click', () => downloadText(`바뀐_줄_${org?.org ?? ''}_${today}.csv`.replace(/\s+/g, '_'), toCsv([['구분', '작성일자', '승인번호', '공급자', '공급자 사업자번호', '공급가액', '세액', '품목·사업명', '지난 청구 세액', '이번 청구 세액', '차이'], ...ch.map(x => { const [d, apno, sreg, amt, tax, desc] = x.k.split('|'); return [x.how, d, apno, nm.get(x.k) ?? '', sreg, Number(amt), Number(tax), desc, x.a, x.b, x.b - x.a]; })]), 'text/csv;charset=utf-8'));
-    $('rf-diff-keep')?.addEventListener('click', () => { saveBig(DIFF_KEY, JSON.stringify(cur)); diffPrev = cur; const d = $('rf-diff-box'); if (d) d.outerHTML = `<p class="note rf-diff-line" id="rf-diff-line">${ver} · 이번 계산(${when(cur.at)})을 기준으로 삼았습니다.</p>`; });
+    if (!(st.fdocs ?? []).length) { el.innerHTML = ''; return; }
+    const open = ($('rf-diff-box') as HTMLDetailsElement | null)?.open;
+    el.innerHTML = `<details class="vat-more rf-diff" id="rf-diff-box"${open ? ' open' : ''}><summary id="rf-diff-sum">${DIFF_HEAD} — 펼치면 올린 당초 신고서와 이번 경정청구를 줄마다 견줍니다</summary><div id="rf-diff-body"></div></details>`;
+    if (open) diffFill();
+  }
+  document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (d.id === 'rf-diff-box' && d.open && built) diffFill(); }, true);
+  function diffFill() {
+    const el = $('rf-diff-body'), sm = $('rf-diff-sum'); if (!el || !sm) return;
+    if (qAt !== qGen && $('rf-all-msg')?.classList.contains('rf-busy')) { el.innerHTML = '<p class="note rf-busy">지출 정리가 끝나면 다시 펼쳐 보세요 — 그때 만듭니다.</p>'; return; }
+    qEnsure(); if (!qLast.length) { el.innerHTML = '<p class="note">이번에 경정청구할 신고서가 없습니다.</p>'; return; }
+    const docs: DDoc[] = []; const rowsD: DRow[] = []; let noInvN = 0, noInvT = 0;
+    for (const it of qLast) { const q = it.q; if (!q) continue; const F = filingRows(it.c, q.d, q); const g = (n: number) => F.buys.find(z => z.n === n);
+      const t16 = g(16)?.t0 ?? null, t17 = g(17)?.t0 ?? null; const t18 = g(18)?.t0 ?? (t16 != null && t17 != null ? t16 - t17 : null);
+      const pool = cbRows.filter(r => inDoc(r, q.d) && (r.sum || !isNoInv(r)) && r.tax > 0).reduce((n, r) => n + r.tax, 0);
+      const rate0 = t16 && t16 > 0 && t18 != null ? Math.max(0, Math.min(1, t18 / t16)) : t16 === 0 ? 0 : null;
+      /* 올린 매입이 신고서 (16)보다 많으면(당초 신고에 없던 세금계산서가 섞임) 당초 공제 (18)을 넘게 나누지 않도록 (18) ÷ 올린 매입 세액으로 */
+      const scaled = rate0 != null && t18 != null && rate0 > 0 && pool > 0 && t18 / pool < rate0; const rate = scaled ? t18! / pool : rate0;
+      const nd = Object.entries(q.d.nd?.reasons ?? {}).filter(([n, c]) => Number(n) >= 1 && Number(n) <= 8 && (c?.tax ?? 0) > 0).sort((x, y) => (y[1]?.tax ?? 0) - (x[1]?.tax ?? 0)).map(([n, c]) => `${ND.find(z => z[0] === Number(n))?.[1] ?? `사유 ${n}`} ${fmt(c?.tax ?? 0)}원`).join(' · ');
+      const R: DDoc = { it, t16, t17, t18, t18b: g(18)?.t1 ?? null, rate, nd, pool, scaled }; docs.push(R);
+      const inClaim = new Set(q.rows.map(rkey)); const r0 = rate ?? 0;
+      for (const r of q.rows) { const a = r.sum || !isNoInv(r) ? Math.round(r.tax * r0) : 0; const b = r.claim; if (b === a) continue; rowsD.push({ r, it, a, b, how: b > a ? '더함' : '빼함' }); }
+      for (const r of cbRows) { if (!inDoc(r, q.d)) continue; if (isNoInv(r) && !r.sum) { noInvN++; noInvT += r.tax; continue; } if (r0 <= 0 || r.claim !== 0 || r.tax <= 0 || inClaim.has(rkey(r))) continue; rowsD.push({ r, it, a: Math.round(r.tax * r0), b: 0, how: '빼함' }); } }
+    rowsD.sort((x, y) => Math.abs(y.b - y.a) - Math.abs(x.b - x.a));
+    const why = rowsD.map(x => diffWhy(x, docs.find(d => d.it === x.it)!));
+    const add = rowsD.filter(x => x.how === '더함'), sub = rowsD.filter(x => x.how === '빼함'); const sumOf = (L: DRow[]) => L.reduce((n, x) => n + Math.abs(x.b - x.a), 0);
+    const tot = qLast.reduce((n, x) => n + x.c.delta, 0); const net = sumOf(add) - sumOf(sub);
+    const docLine = (R: DDoc) => { const A = add.filter(x => x.it === R.it), S = sub.filter(x => x.it === R.it); return `<li>${esc(R.it.label)}: 공제받는 매입세액 (18) 당초 ${R.t18 == null ? '못 읽음' : `${fmt(R.t18)}원`} → 경정 후 ${R.t18b == null ? '—' : `${fmt(R.t18b)}원`} · 돌려받을 세액 ${fmt(R.it.c.delta)}원 · 더함 ${fmt(A.length)}줄 ${fmt(sumOf(A))}원${S.length ? ` · 빼함 ${fmt(S.length)}줄 ${fmt(sumOf(S))}원` : ''}</li>`; };
+    sm.innerHTML = `${DIFF_HEAD} — 경정청구 신고서 ${fmt(docs.length)}장 · 돌려받을 세액 ${fmt(tot)}원 · 더함 ${fmt(add.length)}줄 ${fmt(sumOf(add))}원${sub.length ? ` · 빼함 ${fmt(sub.length)}줄 ${fmt(sumOf(sub))}원` : ''}`;
+    el.innerHTML = `<p class="note">올린 당초 신고서(홈택스에 낸 그대로)와 이번 경정청구를 줄마다 견줍니다. 당초 신고서는 건별이 아니라 칸 합계라, 줄의 '당초 공제'는 그 신고서의 공제받는 매입세액 (18) ÷ 매입세액 합계 (16) 비율로 나눈 어림입니다${Math.abs(net - tot) > 1 ? ` — 그래서 줄 합(${fmt(net)}원)이 돌려받을 세액(${fmt(tot)}원)과 조금 다를 수 있습니다(당초 신고에 없던 세금계산서·안분 몫)` : ''}. 확인이 끝나야 넣는 줄은 당초 그대로라 여기 없습니다.</p>
+      <ul class="meta-list">${docs.map(docLine).join('')}</ul>
+      ${noInvN ? `<p class="note">세금계산서가 없는 지출 줄(하도급 직불 등 — 그 과세기간 매입처별 세금계산서합계표에 그 업체가 없음) ${fmt(noInvN)}줄, 세액 ${fmt(noInvT)}원은 당초 신고에도 없었고 이번에도 넣지 않아 더함·빼함이 아닙니다 — 원도급사 합계표 줄(더함)로 셉니다.</p>` : ''}
+      ${rowsD.length ? `<div class="scroll-x" tabindex="0" role="region" aria-label="표 가로 스크롤"><table class="data-table vat-table" data-stack="off"><caption>줄별 — 차이 큰 순(앞 30줄, 전부는 CSV). 「더함·빼함」에 마우스를 올리면 까닭이, 누르면 자세한 설명이 나옵니다 <button type="button" class="link-btn" id="rf-dw-all">모두 펼치기</button></caption><thead><tr><th scope="col">구분</th><th scope="col">신고서</th><th scope="col">작성일자</th><th scope="col">공급자</th><th scope="col">품목·사업명</th><th scope="col">세액</th><th scope="col">당초 공제</th><th scope="col">경정 후 공제</th><th scope="col">차이</th></tr></thead><tbody>${rowsD.slice(0, 30).map((x, i) => { const w = why[i]; const r = x.r; return `<tr><td><button type="button" class="link-btn rf-dw-btn" aria-expanded="false" aria-controls="rf-dw-${i}" data-tip="${esc(diffTip(w, x.how))}">${x.how} <span aria-hidden="true">▸</span></button></td><td>${esc(x.it.label)}</td><td>${esc(r.d)}</td><td>${esc(r.sup || r.sreg)}</td><td>${esc((r.desc ?? '').slice(0, 60))}</td><td>${fmt(r.tax)}</td><td>${fmt(x.a)}</td><td>${fmt(x.b)}</td><td>${x.b - x.a > 0 ? '+' : '−'}${fmt(Math.abs(x.b - x.a))}</td></tr><tr class="rf-dw" id="rf-dw-${i}" hidden><td colspan="9"><p class="rf-dw-h"><b>${esc(w.head)}</b></p>${w.lines.map(t => `<p>${esc(t)}</p>`).join('')}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+      <div class="actions"><button type="button" class="btn secondary" id="rf-diff-csv">더함·빼함 줄 CSV 받기</button></div>`;
+    $('rf-diff-csv')?.addEventListener('click', () => downloadText(`기존신고서대비_더함빼함_${org?.org ?? ''}_${today}.csv`.replace(/\s+/g, '_'), toCsv([['구분', '신고서', '작성일자', '승인번호', '지출일', '공급자', '공급자 사업자번호', '공급가액', '세액', '품목·사업명', '시설', '당초 공제(어림)', '경정 후 공제', '차이', '까닭'], ...rowsD.map((x, i) => [x.how, x.it.label, x.r.d, x.r.apno ?? '', x.r.dpay ?? '', x.r.sup, x.r.sreg, x.r.amt, x.r.tax, x.r.desc, x.r.fac, x.a, x.b, x.b - x.a, [why[i].head, ...why[i].lines].join(' / ')])]), 'text/csv;charset=utf-8'));
+    const tgl = (b: HTMLElement, open?: boolean) => { const r = document.getElementById(b.getAttribute('aria-controls') ?? ''); if (!r) return; const o = open ?? b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(o)); r.hidden = !o; const a = b.querySelector('span'); if (a) a.textContent = o ? '▾' : '▸'; };
+    el.querySelectorAll<HTMLElement>('.rf-dw-btn').forEach(b => { b.addEventListener('click', () => { tipHide(); tgl(b); }); b.addEventListener('mouseenter', () => tipShow(b)); b.addEventListener('focus', () => tipShow(b)); b.addEventListener('mouseleave', tipHide); b.addEventListener('blur', tipHide); });
+    $('rf-dw-all')?.addEventListener('click', e => { const bs = [...el.querySelectorAll<HTMLElement>('.rf-dw-btn')]; const o = bs.some(b => b.getAttribute('aria-expanded') !== 'true'); bs.forEach(b => tgl(b, o)); (e.currentTarget as HTMLElement).textContent = o ? '모두 접기' : '모두 펼치기'; });
   }
   function save() { saveBig(KEY, JSON.stringify({ ...st, saved: new Date().toISOString() })); }
   /* 저장된 결과 화면이 지금 자료·결정·기관 설정과 같은지 — 무엇이든 바뀌면 다시 계산 */

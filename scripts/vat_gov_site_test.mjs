@@ -217,9 +217,17 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? 
     if (!has) r37.skip = '2021년 제2기 확정 청구 몫 없음(이 지자체 시설 등급)';
     if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), btn.first().click()]); const buf = fs.readFileSync(await dl.path()); const T = s => buf.includes(Buffer.from(s));
       r37.zip = JSON.stringify({ b04: T('04_매입처별_세금계산서합계표_밑자료.csv'), b04b: T('04b_신용카드매출전표등_수령명세서_밑자료.csv'), g15: T('04b 신용카드매출전표등 수령명세서 밑자료'), c15: T('(15) 「작성하기」'), mart04: (() => { const u = buf.toString('utf8'), n = '04_매입처별_세금계산서합계표_밑자료.csv'; const i = u.indexOf(n) + n.length, j = u.indexOf('PK\u0003\u0004', i); return u.slice(i, j < 0 ? i + 4000 : j).includes('시험마트'); })() }); } }
+  let ok40 = null;
+/* G40 기존 신고서 대비 더함·빼함(운영자 2026-12-10) — 펼치면 계산, 줄 단추에 마우스를 올리면 까닭 말풍선, 누르면 자세한 까닭 줄이 열림, 신고서마다 더함 − 빼함 = 돌려받을 세액 */
+if (fid && !r37.skip) { await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { if (d.querySelector('#rf-diff-box')) d.open = true; }); const d = document.getElementById('rf-diff-box'); d.open = true; d.scrollIntoView(); });
+  await pg.waitForSelector('#rf-diff-body .rf-dw-btn', { timeout: 30000 }).catch(() => {}); const b = pg.locator('.rf-dw-btn').first(); const n = await pg.locator('.rf-dw-btn').count();
+  let tip = '', open = '', det = ''; if (n) { await b.hover(); await pg.waitForTimeout(200); tip = (await pg.locator('#rf-dw-tip').isVisible()) ? (await pg.textContent('#rf-dw-tip')) ?? '' : ''; await b.click(); await pg.waitForTimeout(200); open = await b.getAttribute('aria-expanded') ?? ''; det = await pg.locator('tr.rf-dw').first().innerText(); }
+  const sumOk = await pg.evaluate(() => [...document.querySelectorAll('#rf-diff-body .meta-list li')].every(li => { const t = li.textContent ?? ''; const v = (re) => Number((t.match(re)?.[1] ?? '0').replace(/,/g, '')); return v(/더함 [\d,]+줄 ([\d,]+)원/) - v(/빼함 [\d,]+줄 ([\d,]+)원/) === v(/돌려받을 세액 ([\d,]+)원/); }));
+  ok40 = () => ok('G40 기존 신고서 대비 더함·빼함 — 말풍선·누르면 까닭·신고서마다 합 = 돌려받을 세액', n > 0 && /누르면 자세히/.test(tip) && open === 'true' && /당초 신고서/.test(det) && /경정 후/.test(det) && sumOk, JSON.stringify({ n, tip: tip.slice(0, 60), open, sumOk })); }
   const z = r37.zip ? JSON.parse(r37.zip) : {}; if (!fid) r37.skip = '과세 전용 시설(sports·lodging·lease) 없음';
   /* 과세 전용 시설이 없거나 그 분기 청구 몫이 없는 지자체는 건너뜀(수성구에서 실제로 확인) */
   ok(`G37 카드 매입 → (15)·04b 수령명세서 밑자료, 세금계산서 줄만 04 — 카드 줄은 04 에 없음${r37.skip ? ` (건너뜀: ${r37.skip})` : ''}`, !!r37.skip || (!!fid && r37.card === '시험건설:inv|시험마트:card' && z.b04 && z.b04b && z.g15 && z.c15 && !z.mart04), JSON.stringify(r37).slice(0, 400));
+  if (ok40) ok40(); else console.log(`SKIP G40 — ${r37.skip || '과세 전용 시설 없음'}`);
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 /* e호조 감사 지적 시험 자료는 산림조합·보조사업 점검 어느 쪽이 있어도 올린다(2026-12-07 수성구 산림조합 점검을 audit_off 로 끈 뒤 G31 이 자료 없이 돌아 실패하던 것) */
 if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' || c.id === 'subsidy_refund')) { const AF = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'hometax', 'ehojo_audit.csv');

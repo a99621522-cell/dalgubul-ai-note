@@ -103,7 +103,7 @@ async function filingPdf(K: Kit, it: QItem, org: string, reg: string): Promise<v
 }
 
 /* ── 03 공제받지 못할 매입세액 명세서(별지 제22호서식) ── */
-const ND: [number, string][] = [[1, '① 필요적 기재사항 누락 등'], [2, '② 사업과 직접 관련 없는 지출'], [3, '③ 개별소비세법 제1조 제2항 제3호에 따른 자동차 구입·유지 및 임차'], [4, '④ 기업업무추진비 및 이와 유사한 비용 관련'], [5, '⑤ 면세사업등 관련'], [6, '⑥ 토지의 자본적 지출 관련'], [7, '⑦ 사업자등록 전 매입세액'], [8, '⑧ 금·구리 스크랩 거래계좌 미사용 관련 매입세액']];
+export const ND: [number, string][] = [[1, '① 필요적 기재사항 누락 등'], [2, '② 사업과 직접 관련 없는 지출'], [3, '③ 개별소비세법 제1조 제2항 제3호에 따른 자동차 구입·유지 및 임차'], [4, '④ 기업업무추진비 및 이와 유사한 비용 관련'], [5, '⑤ 면세사업등 관련'], [6, '⑥ 토지의 자본적 지출 관련'], [7, '⑦ 사업자등록 전 매입세액'], [8, '⑧ 금·구리 스크랩 거래계좌 미사용 관련 매입세액']];
 export function ndRows(c: CorrDoc, d?: FiledDoc, cutAmt?: number | null, full?: number | null): { n: number; label: string; n0: number | null; a0: number | null; t0: number | null; n1: number | null; a1: number | null; t1: number | null }[] {
   const after = new Map<number, number | null>(); for (const p of c.parts) for (const r of p.rows) { const m = r.label.match(/^([①-⑧])/); if (m) after.set('①②③④⑤⑥⑦⑧'.indexOf(m[1]) + 1, r.after); }
   const R = ND.map(([n, label]) => { const x = d?.nd?.reasons[n]; const t0 = x?.tax ?? null; return { n, label, n0: x?.n ?? null, a0: x?.amt ?? null, t0, n1: x?.n ?? null as number | null, a1: x?.amt ?? null as number | null, t1: after.has(n) ? after.get(n)! : t0 }; });

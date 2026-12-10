@@ -6,7 +6,7 @@
  *  *옹벽·석축·보강토(와 그것을 쌓는 흙막이 가시설)는 공통 공종처럼 면적 비율로 넣는다(2026-12-09 운영자 '근거가 있으면 넣고 근거도 반영해', WORKS_V 5) — 콘크리트·석재 구조물은 토지와 구분되는 감가상각자산인 구축물
  *   (집행기준 39-80-1, 조심2014부3273 2014-12-31 임야를 평탄화한 공장 부지의 보강토 옹벽 공제, 조심2013부1373 2013-07-03 건물을 앉히려 쌓은 석축·옹벽 공제,
  *   심사부가2010-0206 2010-12-23 성토·절토면을 지키는 철근콘크리트 옹벽 공제, 심사부가2008-0092 2008-09-30 공장 부지 경사면 옹벽·석축 공제 — 법인세법 시행규칙 별표 5 구축물).
- *   부지를 깎고 쌓은 토공(흙깎기·흙쌓기·부지 정지)은 그대로 토지 관련(land)으로 빼서, 옹벽까지 토지 가치로 본 심사부가2013-0213 과 갈린다. wallOk=false 는 기관이 옹벽을 빼기로 할 때만.
+ *   부지를 깎고 쌓은 토공(흙깎기·흙쌓기·부지 정지)은 그대로 토지 관련(land)으로 빼서, 옹벽까지 토지 가치로 본 심사부가2013-0213 과 갈린다. wallOk=false 는 예시 설정 confirmed.wall === false 인 시설(조성공사 — 옹벽이 건물·시설을 받치는지 부지 경계인지 도면으로 아직 모름)만: 그 몫은 이번 청구에서 빼고 「확인 뒤 청구」(4등급, wallHeld)로 둔다(2026-12-10 운영자 '그렇게 해').
  *  건물 건립공사(works 또는 이름에 건립·신축·증축)의 토목 시트(또는 '토목공사' 묶음) 줄은 공종별로 가른다(wclsCivil) — 운영자 지시 2026-12-07 '토목공정 전체를 제외하지 말고 국세청 답변 해당 법령 판례를 근거로 공정별로 구분해서 작성해'
  *  (같은 날 아침의 '토목공사 전부 제외'를 되돌림). 기준: ① 지하층 터파기·흙막이 가시설(H-PILE·CIP·SGR·ANCHOR·버팀보·띠장)·영구배수·차수·계측·터파기 잔토 운반 = 건물 공사(건물 원가) → 면적 비율
  *  — 국세청 부가22601-1375(1992-09-02 지하층 신축 터파기·잔토 붕괴를 막는 흙막이 공제), 부가46015-240(1993-03-05 지하토목 중기사용료·버팀목·버팀철근 공제), 부가46015-65(1998-01-10 콘도 지하층 터파기·흙막이 공제, 각 층 건축물 대지조성은 불공제), 집행기준 39-80-1 공제 사례
@@ -160,7 +160,7 @@ export function worksCalc(lines: WLine[], area: number, wallOk = true): { eff: n
 export const isBuilding = (f: Pick<OrgFacility, 'name' | 'works'>) => !!f.works || /건립|신축|증축/.test(f.name);
 
 /** 저장 — 시설의 원래 유료 면적 비율(area)은 처음 넣을 때의 share */
-export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = true): Works {
+export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f.confirmed?.wall !== false): Works {
   /* 주차·차고지 칸을 빌려주는 것이 사업인 시설(공영차고지 등 — 사용허가·임대 과세)은 포장·주차면·차선이 그 과세사업 자체라 '무료 주차장'이 아니라 공제 */
   if (/^(use_permit|lease)$/.test(f.type)) lines = lines.map(l => l.cls === 'free' && /주차|아스콘|아스팔트|포장|차선|카스토퍼|경계석|보도/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
   /* 무료 공용 주차장·진입로(예시 설정 parking: common)는 유료·무료 이용자가 함께 쓰는 공용 면적 — 불공제가 아니라 면적 비율(부가가치세 집행기준 40-81-6, 사례의 무료 주차장). 유료 주차장(지자체 직영 = 면세)은 그대로 불공제 */
@@ -185,19 +185,27 @@ export async function worksRefresh(org: Org | null, read: (f: File) => Promise<F
   if (!org) return []; const m = worksAll(); const stale = org.facilities.filter(f => worksStale(f, m[f.name])); if (!stale.length) return [];
   const files = await worksFilesAll(); const done: string[] = [];
   for (const f of stale) { const b = files[f.name]; if (!b) continue;
-    try { const ts = await read(new File([b.data as BlobPart], b.name)); const bk = readWorksBook(ts); if (!bk) continue; worksPut(f, b.name, bk.lines); done.push(f.name);   /* v 5 — 옛 저장분의 wallOk:false(옹벽 뺌)는 따르지 않음 */ } catch { /* 원본을 못 읽으면 다시 올리기 할 일 그대로 */ } }
+    try { const ts = await read(new File([b.data as BlobPart], b.name)); const bk = readWorksBook(ts); if (!bk) continue; worksPut(f, b.name, bk.lines); done.push(f.name);   /* v 5 — 옛 저장분의 wallOk 는 따르지 않고 예시 설정 confirmed.wall 로 정함 */ } catch { /* 원본을 못 읽으면 다시 올리기 할 일 그대로 */ } }
   return done;
 }
 
 /** 시설 목록에 반영(메모리) — 공종별 금액이 들어온 본공사는 토지 공종 확인을 마친 것으로 보고 공제 몫을 바꾼다 */
 export function applyWorks(org: Org | null) {
   if (!org) return; const m = worksAll();
-  for (const f of org.facilities) { const w = m[f.name]; if (!w) continue; f.share = w.eff; f.confirmed = { ...(f.confirmed ?? {}), land: true };
+  let dirty = false;
+  for (const f of org.facilities) { let w = m[f.name]; if (!w) continue;
+    /* 옹벽 넣을지는 저장분이 아니라 예시 설정(confirmed.wall)을 따른다 — 설정이 바뀌면 공제 몫을 다시 계산해 저장(공종 분류표·증빙도 같은 값을 읽게) */
+    const wo = f.confirmed?.wall !== false; if (w.wallOk !== wo) { w = { ...w, wallOk: wo, eff: worksCalc(w.lines, w.area, wo).eff }; m[f.name] = w; dirty = true; }
+    f.share = w.eff; f.confirmed = { ...(f.confirmed ?? {}), land: true };
     (f.answers ??= {}).works = { label: `공사 내역서(${w.src}, ${w.at})로 공종을 나눠 공제 몫 ${Math.round(w.eff * 1000) / 10}%${worksStale(f, w) ? ' — 옛 규칙으로 나뉜 저장분이라 내역서를 다시 올리면 국세청 회신·집행기준 39-80-1 기준(지하 터파기·흙막이·구축물은 공제 몫, 부지 정지·철거는 토지 관련)으로 다시 나눔' : ''}`, at: w.at }; }
+  if (dirty) worksSave(m);
 }
+
+/** 이번 청구에서 뺀 옹벽·석축 몫(공제 몫 차이) — 넣었을 때 공제 몫 − 지금 공제 몫. 확인 뒤 청구(4등급) 금액을 어림하는 데 쓴다 */
+export function wallHeld(w: Works | undefined): number { if (!w || w.wallOk || !(w.sums.wall > 0)) return 0; return Math.max(0, worksCalc(w.lines, w.area, true).eff - w.eff); }
 
 export function worksHtml(fac: string, w: Works, esc: (s: string) => string, fmt: (n: number) => string): string {
   const s = w.sums; const direct = s.tax + s.common + s.land + s.free + s.wall + s.civil; const p = (x: number) => direct ? `${Math.round(x / direct * 1000) / 10}%` : '';
   const rows = (['tax', 'common', 'wall', 'land', 'free', 'civil', 'ovh'] as WCls[]).filter(k => s[k] > 0).map(k => `<tr><td>${esc(WCLS_LABEL[k])}</td><td class="num">${fmt(s[k])}</td><td class="num">${k === 'ovh' ? '' : p(s[k])}</td></tr>`).join('');
-  return `<b>${esc(fac)}</b> — 공제 몫 <b>${Math.round(w.eff * 1000) / 10}%</b>(유료 구장 전용 전액 + 같이 쓰는 공사 × 유료 면적 ${Math.round(w.area * 1000) / 10}%${w.wallOk ? ' + 옹벽·석축(구축물) × 면적' : ', 옹벽은 넣지 않음'}${s.civil > 0 ? ', 건물 건립의 토목공사는 뺌' : ''}) <details><summary>공종별 합계·줄 ${w.lines.length}개</summary><table class="data-table"><thead><tr><th>분류</th><th>금액(원)</th><th>직접공사비 중</th></tr></thead><tbody>${rows}</tbody></table><ul class="note">${w.lines.map(l => `<li>${esc(l.label)} — ${fmt(l.amt)}원 · ${esc(WCLS_LABEL[l.cls])}</li>`).join('')}</ul></details>`;
+  return `<b>${esc(fac)}</b> — 공제 몫 <b>${Math.round(w.eff * 1000) / 10}%</b>(유료 구장 전용 전액 + 같이 쓰는 공사 × 유료 면적 ${Math.round(w.area * 1000) / 10}%${w.wallOk ? ' + 옹벽·석축(구축물) × 면적' : s.wall > 0 ? `, 옹벽·석축 ${fmt(s.wall)}원은 부지 경계인지 도면·공유재산대장으로 확인한 뒤 청구 — 지금은 넣지 않음` : ''}${s.civil > 0 ? ', 건물 건립의 토목공사는 뺌' : ''}) <details><summary>공종별 합계·줄 ${w.lines.length}개</summary><table class="data-table"><thead><tr><th>분류</th><th>금액(원)</th><th>직접공사비 중</th></tr></thead><tbody>${rows}</tbody></table><ul class="note">${w.lines.map(l => `<li>${esc(l.label)} — ${fmt(l.amt)}원 · ${esc(WCLS_LABEL[l.cls])}</li>`).join('')}</ul></details>`;
 }

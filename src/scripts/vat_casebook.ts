@@ -31,7 +31,7 @@ const days = (to: string, today: string) => Math.round((new Date(to).getTime() -
 const tax = (d: FiledDoc, n: number) => d.cells[n]?.tax ?? null;
 const amt = (d: FiledDoc, n: number) => d.cells[n]?.amt ?? null;
 
-export type CbIn = { subOf?: Record<string, string> /* 하위 시설(예시 설정 split 의 to) → 상위 시설 — 확인 질문은 상위 시설에만 묻고 답을 하위 시설이 이어받는다 */; entrust?: Record<string, string> /* 위탁(수탁자 자기 사업)으로 바꿀 예정인 시설 — 간주공급 경고 */; pmFac?: string[] /* 과세기간별 공급가액 비율 시설 — 넣은 실적 비율이라 추정 아님 */; org: string; reg: string; today: string; docs: FiledDoc[]; rows: CbRow[]; revText?: Record<string, string>; cand?: CbCand[]; corr?: Map<string, CorrDoc[]>; revByFac?: Record<string, number>; areaFac?: string[]; needArea?: string[]; needLand?: string[]; conf?: Conf; deptByFac?: Record<string, string>; bizSt?: Record<string, string> };
+export type CbIn = { subOf?: Record<string, string> /* 하위 시설(예시 설정 split 의 to) → 상위 시설 — 확인 질문은 상위 시설에만 묻고 답을 하위 시설이 이어받는다 */; entrust?: Record<string, string> /* 위탁(수탁자 자기 사업)으로 바꿀 예정인 시설 — 간주공급 경고 */; pmFac?: string[] /* 과세기간별 공급가액 비율 시설 — 넣은 실적 비율이라 추정 아님 */; org: string; reg: string; today: string; docs: FiledDoc[]; rows: CbRow[]; revText?: Record<string, string>; cand?: CbCand[]; corr?: Map<string, CorrDoc[]>; revByFac?: Record<string, number>; areaFac?: string[]; needArea?: string[]; needLand?: string[]; wallHeld?: Record<string, number> /* 이번 청구에서 뺀 옹벽·석축의 공제 몫(시설 이름 → 넣었을 때 공제 몫 − 지금 공제 몫, vat_works wallHeld) — 4등급 「확인 뒤 청구」 줄로 */; conf?: Conf; deptByFac?: Record<string, string>; bizSt?: Record<string, string> };
 /** 제출 전 확인(화면에서 누름, 2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') — 시설별 관람석·강습료·과세 매출 신고, 당초 안분 기준, 3등급 수정신고를 같이 낼지. 'yes'·'no' 만, 비면 모름 */
 export type Conf = { fac?: Record<string, { seats?: 'yes' | 'no' | 'taxed' | 'split'; lessons?: 'yes' | 'no' | 'split'; sales?: 'yes' | 'no'; unreported?: string[] }>; apport?: 'supply' | 'other'; g3?: 'together' | 'later'; at?: string };   /* revByFac: 시설 이름 → 세입예산 연 수입(원, 기관 설정 메모의 세입예산서 줄) */   /* corr: 신고서 숫자만으로 고친 값(진단의 안분 재계산 등) */
 const short = (n: string) => n.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
@@ -65,7 +65,7 @@ function buildCases(D: Data, o: CbIn, pick?: (g: Grade) => boolean): { cases: Ca
   /* 등급 고르기(세무서 설득 꾸러미 '먼저 낼 묶음' = 1·2등급) — 고른 쟁점의 시설만 남기고 돌려받을 몫을 그 합으로 */
   if (pick) for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue; const all = issuesOf(D, o, c, facsOf, docs); const sel = all.filter(i => pick(i.grade)); const g = sel.reduce((n, i) => n + i.amt, 0);
     /* 건수·세액은 그 시설의 청구 몫이 있는 줄 전부(수정세금계산서의 음수 줄도) — 공제 몫은 비례 배분한 쟁점 금액이 아니라 그 시설 줄의 공제 몫 합(2026-12-08 2024년 제2기 확정 재검토: 음수 줄이 빠져 건수·세액이 실제보다 크게 적히던 것) */
-    c.held = all.filter(i => !pick(i.grade)).map(i => { const R = c.rows.filter(r => r.claim !== 0 && r.fac === i.fac); return { fac: i.fac, grade: i.grade, n: R.length, tax: R.reduce((n, r) => n + r.tax, 0), amt: R.reduce((n, r) => n + r.claim, 0), why: i.why }; });
+    c.held = all.filter(i => !pick(i.grade) && !i.wall /* 옹벽 확인 뒤 몫은 시설 줄이 청구에 그대로 있어 '뺀 시설'이 아님 — 사유서 문장·공종 분류표로 */).map(i => { const R = c.rows.filter(r => r.claim !== 0 && r.fac === i.fac); return { fac: i.fac, grade: i.grade, n: R.length, tax: R.reduce((n, r) => n + r.tax, 0), amt: R.reduce((n, r) => n + r.claim, 0), why: i.why }; });
     if (c.mode === 'corr') { if (!g) { c.gain = 0; c.corr = undefined; c.mode = 'none'; } continue; }
     const keep = new Set(sel.map(i => i.fac)); c.gainAmt = c.gainAmt != null && c.gain ? Math.round(c.gainAmt * g / c.gain) : c.gainAmt; c.gain = g;
     c.rows = c.rows.filter(r => !r.claim || keep.has(r.fac)); Object.assign(c, cardPart(c.rows, c.d, c.gain)); if (c.est) c.est = { ...c.est, amt: g, byFac: c.est.byFac.filter(x => keep.has(x.fac)) }; }
@@ -74,7 +74,7 @@ function buildCases(D: Data, o: CbIn, pick?: (g: Grade) => boolean): { cases: Ca
 /** 쟁점 등급(세무서 설득 꾸러미, 2026-11-24 docs/prompts/vat_persuade_taxoffice.md) — 판정이 아니라 제출 방법을 정하는 꼬리표.
  *  1 계산 정정(신고서 숫자만) · 2 증빙으로 끝남(과세 시설 지출) · 3 매출과 함께(신고서 과세표준 명세에 그 업종 매출이 없는 시설) · 4 해석 다툼(기준 '확인' 시설·관람석 가능 경기장·추정 과세 몫·본청 공통) */
 export type Grade = 1 | 2 | 3 | 4;
-export type Issue = { key: string; k: string; name: string; pre: boolean; grade: Grade; fac: string; type?: string; amt: number; why: string; est: boolean; q: string[]; left: number; cdue: string; due: string; gap?: string };
+export type Issue = { key: string; k: string; name: string; pre: boolean; grade: Grade; fac: string; type?: string; amt: number; why: string; est: boolean; q: string[]; left: number; cdue: string; due: string; gap?: string; wall?: boolean /* 옹벽·석축 확인 뒤 청구 몫 — c.gain 바깥 */ };
 export const GAP: Record<string, [RegExp, string]> = { lodging: [/^55/, '숙박업'], lease: [/^70/, '부동산임대업'], sports: [/^(809|9113)/, '스포츠시설 운영업'] };
 /** 그 과세기간 신고서(예정·확정)의 과세표준 명세에 매출이 없는 업종(시설 유형 열쇠). 그 기간 명세를 못 읽었으면 전체 신고서로, 아무 명세도 없으면 빈 집합(모름 — 3등급으로 보내지 않음) */
 export function gapTypes(docs: FiledDoc[], k?: string): Set<string> {
@@ -122,8 +122,13 @@ function issuesOf(D: Data, o: CbIn, c: Case, facsOf: (c: Case) => FacSum[], docs
   const base = { key: `${c.k}|${c.pre ? 0 : 1}`, k: c.k, name: c.name, pre: c.pre, left: c.left, cdue: c.cdue, due: c.due };
   if (c.mode === 'corr' && c.corr) return [{ ...base, grade: o.conf?.apport === 'other' ? 4 : 1, fac: '(신고서 숫자로 다시 계산)', amt: c.corr.delta, why: o.conf?.apport === 'other' ? '당초 명세서가 공급가액 비율이 아닌 기준으로 나눔(청구인 확인) — 나눌 기준을 질의로 정한 뒤 청구' : `당초 명세서의 공통매입세액 ${[...new Set(c.corr.parts.map(x => x.sec.replace(/\(.*\)/, '')))].join('·') || '안분'} 계산을 신고서 숫자로 다시 하면 불공제가 줄어듦`, est: false, q: ['Q20', 'Q21'] }];
   const F = facsOf(c).filter(f => f.claim > 0); const tot = F.reduce((n, f) => n + f.claim, 0); if (!tot || c.gain <= 0) return [];
-  const gap = gapTypes(docs, c.k); const out = F.map(f => ({ ...base, ...gradeFac(D, o, f, gap, c.k), fac: f.fac, type: f.type, amt: Math.floor(c.gain * f.claim / tot), est: c.mode === 'cand' }));
-  const rest = c.gain - out.reduce((n, x) => n + x.amt, 0); if (out.length) out[0].amt += rest; return out;
+  const gap = gapTypes(docs, c.k); const out: Issue[] = F.map(f => ({ ...base, ...gradeFac(D, o, f, gap, c.k), fac: f.fac, type: f.type, amt: Math.floor(c.gain * f.claim / tot), est: c.mode === 'cand' }));
+  const rest = c.gain - out.reduce((n, x) => n + x.amt, 0); if (out.length) out[0].amt += rest;
+  /* 조성공사의 옹벽·석축(부지 경계인지 도면으로 아직 모름 — 예시 설정 confirmed.wall === false)은 공제 몫에서 빼 두었다 — 넣었을 때 늘어날 몫을 4등급(확인 뒤 청구)으로 따로 센다.
+     그 시설 몫(c.gain × 시설 공제 ÷ 합계)에 공제 몫 비(뺀 몫 ÷ 지금 몫)를 곱한 어림 — 이번 청구(c.gain)에는 들어 있지 않다(2026-12-10 운영자 '그렇게 해') */
+  for (const f of F) { const h = o.wallHeld?.[f.fac] ?? 0; if (!(h > 0) || !(typeof f.share === 'number' && f.share > 0)) continue; const amt = Math.floor(c.gain * f.claim / tot * h / f.share); if (amt <= 0) continue;
+    out.push({ ...base, grade: 4, why: '조성공사의 옹벽·석축이 건물·시설을 받치는 구축물인지, 부지 경계(흙깎기·흙쌓기 면)를 받치는 토지 조성인지 도면으로 아직 확인하지 않음 — 부지 조성 옹벽은 토지 가치로 보아 불공제(심사부가2013-0213, 부가가치세과-437)라 이번 청구에서 빼고, 도면(옹벽 위치·높이)과 공유재산대장(옹벽을 구축물로 따로 올려 감가상각하는지)으로 구축물임을 확인하면 면적 비율로 더 청구(조심2014부3273 — 공장 부지 보강토 옹벽 공제, 집행기준 39-80-1)', q: ['Q19'], fac: f.fac, type: f.type, amt, est: c.mode === 'cand', wall: true }); }
+  return out;
 }
 /** 경정청구할 신고서(기한 안·확정신고 전 예정 제외·돌려받을 몫 > 0)의 쟁점 목록 — 금액 큰 순이 아니라 신고서 순 */
 export function caseIssues(D: Data, o: CbIn): Issue[] { const { cases, docs, facsOf } = buildCases(D, o); return cases.filter(c => c.left >= 0 && !c.nextFin && c.gain > 0).flatMap(c => issuesOf(D, o, c, facsOf, docs)); }
@@ -175,7 +180,9 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
     /* 건물 건립공사를 준공내역서로 나눈 분기 — 지하층 터파기·흙막이를 공제 쪽에 넣은 근거 한 문장(운영자 2026-12-10 '흙막이 공사가 환급 받을 수 있다는 근거를 환급 근거에 넣었어?') */
     const WK = worksAll(); const wkS = F.some(f => /건립|신축|증축/.test(f.fac) && (WK[f.fac]?.lines ?? []).some(l => l.cls === 'common' && /흙막이|터파기|지하층|버팀|가시설/.test(l.label.replace(/\s+/g, '')))) ? ' 건립공사는 준공내역서로 공종을 나눠, 건물 지하층을 짓기 위한 터파기·흙막이 가시설(버팀보·CIP·SGR·앵커)·영구배수 공사는 토지 관련이 아니라 건물 공사이므로 과세 면적 비율로 공제하고(국세청 부가22601-1375·부가46015-240·부가46015-65, 부가가치세 집행기준 39-80-1) 부지 조성·흙깎기·기존 건축물 철거 공종은 공제에서 뺐음(같은 법 시행령 제80조).' : '';
     /* 옹벽·석축(wall)을 공제 몫에 넣은 시설(WORKS_V 5)이 이 분기에 있으면 그 근거 — 2026-12-09 운영자 '근거가 있으면 넣고 근거도 반영해' */
-    const wlS = F.some(f => { const w = WK[f.fac] ?? Object.entries(WK).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1]; return !!w && w.wallOk !== false && w.lines.some(l => l.cls === 'wall'); }) ? ' 조성공사의 옹벽·석축은 콘크리트·석재로 따로 쌓은 구조물로 토지와 구분되는 감가상각자산인 구축물이므로 과세 면적 비율로 공제하였음(부가가치세 집행기준 39-80-1, 조세심판원 조심2014부3273·조심2013부1373, 국세청 심사부가2010-0206·심사부가2008-0092; 흙깎기·흙쌓기·부지 정지 공종은 토지 관련으로 뺌).' : '';
+    const wkOf = (fac: string) => WK[fac] ?? Object.entries(WK).find(([k]) => k.split('(')[0] === fac.split('(')[0])?.[1];
+    const wlH = F.some(f => { const w = wkOf(f.fac); return !!w && w.wallOk === false && w.lines.some(l => l.cls === 'wall'); }) ? ' 조성공사의 옹벽·석축 가운데 건물·시설을 받치는지 도면으로 확인하지 않은 것은 이번 청구의 공제 몫에 넣지 않았음.' : '';
+    const wlS = (F.some(f => { const w = wkOf(f.fac); return !!w && w.wallOk !== false && w.lines.some(l => l.cls === 'wall'); }) ? ' 조성공사의 옹벽·석축은 콘크리트·석재로 따로 쌓은 구조물로 토지와 구분되는 감가상각자산인 구축물이므로 과세 면적 비율로 공제하였음(부가가치세 집행기준 39-80-1, 조세심판원 조심2014부3273·조심2013부1373, 국세청 심사부가2010-0206·심사부가2008-0092; 흙깎기·흙쌓기·부지 정지 공종은 토지 관련으로 뺌).' : '') + wlH;
     const tail = `${apS}${wkS}${wlS}${cardS} 세부 근거는 붙임 엑셀·사유서.`;
     /* 개관 전(건립·조성 중) 분기는 '사용료를 과세 매출로 신고하는 시설'이 그 분기의 사실이 아니다 — 공사비는 과세사업에 '사용될' 재화·용역의 매입세액(법 제38조 제1항 제1호)이고 개관 뒤 사용료를 과세 매출로 신고한다는 문장으로(2026-12-08 실자료 재검토, 2021~2025년 공사 분기) */
     const building = F.some(f => /건립|조성|신축|건설/.test(f.fac));

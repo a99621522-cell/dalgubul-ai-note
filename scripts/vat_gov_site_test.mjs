@@ -147,6 +147,12 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
   const w = await pg.evaluate(() => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')); const hit = Object.keys(w).filter(k => land.includes(k));
   const li = await pg.locator('#rf-all-list li', { hasText: '공사 내역서' }).count();
   ok('G16 공사 내역서 → 본공사 공종 나눔(공제 몫 저장·목록 표시)', hit.length >= 1 && li >= 1 && hit.every(k => w[k].eff > 0 && w[k].eff < 1), `${hit.length}곳 ${hit.map(k => w[k].eff).join(',')} · 목록 ${li}`);
+  /* G41 조성공사 옹벽 확인 뒤 청구(운영자 2026-12-10 '그렇게 해'): 예시 설정 confirmed.wall === false 시설은 옹벽·석축(wall)을 공제 몫에서 뺌 — wallOk false, eff = (전용 + 공통 × 면적) ÷ 직접공사비 < 옹벽을 넣은 값 */
+  { const wn = (D.presets[0].facilities ?? []).filter(f => f.confirmed?.wall === false).map(f => f.name); const wk = Object.keys(w).filter(k => wn.includes(k) && (w[k].sums?.wall ?? 0) > 0);
+    if (wk.length) { const chk = wk.map(k => { const x = w[k], S = x.sums, d = S.tax + S.common + S.land + S.free + S.wall + S.civil; const no = (S.tax + S.common * x.area) / d, yes = (S.tax + (S.common + S.wall) * x.area) / d; return x.wallOk === false && Math.abs(x.eff - no) < 2e-4 && yes > x.eff; });
+      const ht = (await pg.textContent('#rf-all-list').catch(() => '')) ?? '';
+      ok('G41 옹벽 확인 뒤 — confirmed.wall:false 시설은 옹벽을 공제 몫에서 뺌(목록에 도면 확인 문구)', chk.every(Boolean) && /도면·공유재산대장으로 확인한 뒤 청구/.test(ht), `${wk.length}곳 ${chk.join(',')}`); }
+    else console.log('SKIP G41 — 옹벽 줄이 있는 confirmed.wall:false 시설 내역서 없음'); }
   /* G16b 건물 건립공사(테크노스포츠센터)의 토목 줄은 공종별(wclsCivil, 운영자 2026-12-07 '토목공정 전체를 제외하지 말고 국세청 답변 해당 법령 판례를 근거로 공정별로') — 기입표의 '토목 — 토공(부지 조성)' 5억 = 토지 조성(land), '토목 — 주차장·보도 포장' 3억 = 구축물(common, 집행기준 39-80-1 구내 포장 공제), civil 없음 */
   /* G23e 준공내역서 첨부(운영자 2026-12-07 '수성구 증빙자료에는 준공내역서를 첨부하도록해' → '다른 자치단체도'): 공사 내역서가 반영된 시설이 든 분기 zip 에는 07 안(04_시설_증빙)뿐 아니라 「첨부_준공내역서/」(공종 분류표·원본)도 들어가고 00 안내·첨부서류 칸에 적힘(attach_works: false 지자체만 07 안에만) */
   { const aw = D.govs?.[0]?.attach_works ?? true;

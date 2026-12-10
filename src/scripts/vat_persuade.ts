@@ -92,7 +92,7 @@ export function summaryRows(D: Data, o: CbIn, pl: Plan): { head: string[]; parts
   { const ks = [...new Set(firstIss.filter(i => i.grade === 2).map(i => i.k))].sort(); const docs = o.docs ?? [];
     const L = ks.map(k => { const cs = docs.filter(d => `${d.year}-${d.half}` === k).flatMap(d => (d.base?.length ? d.base.map(b => `${b.code} ${fmt(b.amt)}원`) : (d.codes ?? []).map(c => `${c.code}${c.zero ? ' 0원' : ''}`))); return cs.length ? `${pName(k)}: ${[...new Set(cs)].join(', ')}` : ''; }).filter(Boolean);
     if (L.length) parts.push({ h: '3-1. 당초 신고서 과세표준 명세(업종코드 · 금액)', lines: [...L, '청구한 시설의 사용료는 위 업종 코드의 과세 매출로 신고하였습니다(시설별 세입 실적과의 대사는 청구인 붙임).'] }); }
-  const dis = groups(laterIss).map(g => g.grade === 3 ? `${facList(g.facs)}: 그 시설 사용료의 과세 매출 신고를 확인하고 있어 이번 청구에 넣지 않았습니다(${fmt(g.amt)}원, ${[...g.ks].sort().map(pName).join(', ')}).` : `${facList(g.facs)}: ${g.why} — 이번 청구에 넣지 않았고, 서면질의(또는 세법해석 사전답변)로 기준을 정한 뒤 따로 청구합니다(${fmt(g.amt)}원, ${[...g.ks].sort().map(pName).join(', ')}).`);
+  const dis = groups(laterIss).map(g => g.grade === 3 ? `${facList(g.facs)}: 그 시설 사용료의 과세 매출 신고를 확인하고 있어 이번 청구에 넣지 않았습니다(${fmt(g.amt)}원, ${[...g.ks].sort().map(pName).join(', ')}).` : `${facList(g.facs)}: ${g.why} — 이번 청구에 넣지 않았고, ${/^조성공사의 옹벽·석축/.test(g.why) ? '도면·공유재산대장으로 확인한 뒤' : '서면질의(또는 세법해석 사전답변)로 기준을 정한 뒤'} 따로 청구합니다(${fmt(g.amt)}원, ${[...g.ks].sort().map(pName).join(', ')}).`);
   if (pl.urgent.length) dis.push(`경정청구 기한이 90일 안에 끝나는 몫이 있습니다(${[...new Set(pl.urgent.map(i => `${pName(i.k)} ${i.cdue}`))].join(', ')}) — 기한을 지키려면 그 몫만 따로 청구하는 안을 관할 세무서와 상의합니다(국세기본법 제45조의2 제1항).`);
   if (dis.length) dis.push('이번 청구에서 뺀 세금계산서는 당초 신고대로 공제받지 못할 매입세액에 남아 있으며, 따로 청구할 때 같은 세금계산서를 이번 청구와 겹치지 않게 적습니다(붙임 04 2항·06).');
   parts.push({ h: '4. 청구인이 먼저 밝히는 것', lines: dis.length ? dis : [P?.disclose_none ?? ''] });
@@ -190,7 +190,7 @@ function answerText(D: Data, pl: Plan, o: CbIn): string {
 }
 
 function inquiryFile(D: Data, o: CbIn, pl: Plan): string {
-  const g4 = groups(pl.issues.filter(i => i.grade === 4)); if (!g4.length) return '';
+  const g4 = groups(pl.issues.filter(i => i.grade === 4 && !i.wall /* 옹벽은 해석이 아니라 도면 사실 확인 — 질의서 없음 */)); if (!g4.length) return '';
   const L = [`해석이 필요한 몫 — 질의서 초안 (${o.today}). 갑설·을설은 쟁점을 보이는 두 읽기이며 기관의 입장이 아닙니다. 보내는 길(국세청 서면질의 / 세법해석 사전답변)은 기관이 고릅니다.`, ''];
   for (const g of g4) { const facs = facList(g.facs, 8); let q = /본청·행정/.test(g.why) ? (D.inquiries ?? []).find(x => x.key === 'admin_common') : undefined;
     if (!q) { const t = pl.issues.find(i => g.facs.has(i.fac) && i.type)?.type; q = (D.inquiries ?? []).find(x => x.fac === t); }

@@ -37,7 +37,7 @@ def P(alts: str) -> str:
 ITEMS = [
     ("유동자산", "BS", P(r"유동자산")),
     ("현금및현금성자산", "BS", P(r"현금및현금성자산|현금및현금등가물")),
-    ("매출채권", "BS", P(r"매출채권|매출채권및기타채권|매출채권및기타유동채권")),
+    ("매출채권", "BS", P(r"매출채권|매출채권및기타채권|매출채권및기타유동채권|매출채권및수취채권")),
     ("재고자산", "BS", P(r"재고자산")),
     ("비유동자산", "BS", P(r"비유동자산")),
     ("매각예정자산", "BS", P(r"매각예정(비유동)?자산(집단)?|매각예정분류자산")),
@@ -56,7 +56,7 @@ ITEMS = [
     ("매출액", "IS", P(r"매출액|매출|영업수익|수익\(매출액\)")),
     ("매출원가", "IS", P(r"매출원가|영업원가")),
     ("매출총이익", "IS", P(r"매출총(이익|손실|손익)(\((매출총)?(이익|손실)\))?")),
-    ("판매비와관리비", "IS", P(r"판매비와관리비|판매비및관리비|판매관리비")),
+    ("판매비와관리비", "IS", P(r"판매비와(일반)?관리비|판매비및(일반)?관리비|판매관리비")),
     ("영업이익", "IS", P(r"영업(이익|손실|손익)(\((영업)?(이익|손실)\))?")),
     ("기타수익", "IS", P(r"기타(영업외)?수익|영업외수익")),
     ("기타비용", "IS", P(r"기타(영업외)?비용|영업외비용")),
@@ -90,7 +90,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
     """감사보고서 원문 → {항목: (당기, 전기)} — collect_dart_notes.fin_from_audit 와 같은 표 읽기(단위·표 제목·칸 수)"""
     unit, got, ctx = 1, {}, None
     tabs: list[tuple[str, dict]] = []   # 표마다 따로 읽고 마지막에 큰 표부터 합친다
-    for tok in re.finditer(r"<TABLE.*?</TABLE>|<(?:P|TITLE|SPAN)[^>]*>(.*?)</(?:P|TITLE|SPAN)>", xml, re.S | re.I):
+    # '<P' 뒤에 낱말 경계 — '<PGBRK>'(쪽 나눔)를 문단 시작으로 읽어 뒤의 재무상태표 표를 통째로 삼키던 것(2026-12-10 비젼사이언스)
+    for tok in re.finditer(r"<TABLE.*?</TABLE>|<(?:P|TITLE|SPAN)(?=[\s>])[^>]*>(.*?)</(?:P|TITLE|SPAN)>", xml, re.S | re.I):
         if tok.group(0)[:6].upper() != "<TABLE":
             txt = N.clean(tok.group(1) or "")
             st = N.stmt_of(txt)
@@ -124,7 +125,7 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                 tst = "IS"
         if tst:
             ctx = tst
-        if DEBUG and len(got) < 30:
+        if DEBUG and (len(got) < 30 or any("자산총계" in N.clean(tr).replace(" ", "") for tr in trs[:60])):
             hs = [re.sub(r"\s+", "", N.clean((re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", tr, re.S | re.I) or [""])[0]))[:14] for tr in trs[:6]]
             c1 = [N.clean(c)[:16] for c in re.findall(r"<T[DHE][^>]*>(.*?)</T[DHE]>", trs[min(3, len(trs) - 1)] if trs else "", re.S | re.I)]
             print(f"  [표] tst={tst} ctx={ctx} 줄{len(trs)} {hs} | {c1}", flush=True)
@@ -140,7 +141,7 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             key = match(head, ctx)
             if not key or key in got:
                 continue
-            vals = [re.sub(r"[=＝]+", "", c) for c in cells[1:]]   # '(294,351,483)=====' 처럼 밑줄 표시가 붙은 칸(2026-12-09 비젼디지텍)
+            vals = [re.sub(r"[=＝`‘’]+", "", c) for c in cells[1:]]   # '(294,351,483)=====' 처럼 밑줄 표시가 붙은 칸(2026-12-09 비젼디지텍)
             n = N.nums(vals)
             if not n:
                 continue
@@ -156,6 +157,8 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
                     continue
             else:
                 n = [x for x in vv if x is not None]
+                if len(n) == 3 and n[0] == n[1]:   # 소계 칸과 합계 칸에 같은 당기 금액(2026-12-10 케이.피.씨 비유동자산)
+                    n = n[1:]
                 if not n or len(n) == 3:
                     continue
                 cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) == 2 else (n[0], None)
@@ -176,11 +179,19 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             got.setdefault(k, v)
     alt: dict = {}
     items_from_text(xml, alt)   # 재무제표를 글로 실은 보고서 — 표 쪽이 주석 표를 잘못 집었을 수 있다(2026-12-09 아진피앤피)
-    if DEBUG:
-        print(f"  [고름] 표 {score(got)}점 {len(got)}과목 · 글 {score(alt)}점 {len(alt)}과목", flush=True)
-    if score(alt) > score(got) or (len(got) < 15 and len(alt) > len(got)):
-        got = alt
-    return norm_signs(got)
+    # 재무제표마다(재무상태표·손익계산서·현금흐름표) 표와 글 중 합계가 맞는 쪽을 고른다 — 문서 전체로 한쪽만 고르면
+    # 쪽 나눔 뒤 표가 다 읽히게 된 뒤 주석 표(천 원 단위)가 본 손익계산서를 밀어내던 것(2026-12-10 대지철강·에이비테크)
+    out: dict = {}
+    for st in ("BS", "IS", "CF"):
+        t = {k: v for k, v in got.items() if ITEM_ST[k] == st}
+        x = {k: v for k, v in alt.items() if ITEM_ST[k] == st}
+        pick, other = (x, t) if st_score(x, st) > st_score(t, st) else (t, x)
+        if DEBUG:
+            print(f"  [고름] {st} 표 {st_score(t, st)}점 {len(t)}과목 · 글 {st_score(x, st)}점 {len(x)}과목 → {'글' if pick is x else '표'}", flush=True)
+        out.update(pick)
+        for k in NOTE_ITEMS & other.keys() - pick.keys():   # 주석에만 나오는 과목은 다른 쪽에서 채운다
+            out[k] = other[k]
+    return norm_signs(out)
 
 
 COST = {"매출원가", "판매비와관리비", "기타비용", "금융비용", "이자비용"}
@@ -205,6 +216,33 @@ def norm_signs(got: dict) -> dict:
         c, p_ = got[k]
         got[k] = (abs(c), abs(p_) if p_ is not None else None)
     return got
+
+
+ITEM_ST = {k: s for k, s, _ in ITEMS}
+NOTE_ITEMS = {"이자비용", "감가상각비", "유형자산의취득"}
+
+
+def st_score(x: dict, st: str) -> int:
+    """재무제표 하나의 점수 — 합계가 맞는 식 하나에 100점 + 읽은 과목 수(0.1% 안)"""
+    ok = lambda a, b: abs(a - b) <= max(1000, abs(b) * 0.001)
+    c = lambda k: x[k][0]
+    has = lambda *ks: all(k in x for k in ks)
+    n = len(x)
+    if st == "BS":
+        if has("유동자산", "비유동자산", "자산총계") and (ok(c("유동자산") + c("비유동자산"), c("자산총계")) or ok(c("유동자산") + c("비유동자산") + (c("매각예정자산") if "매각예정자산" in x else 0), c("자산총계"))):
+            n += 100
+        if has("부채총계", "자본총계", "자산총계") and ok(c("부채총계") + c("자본총계"), c("자산총계")):
+            n += 100
+        if has("유동부채", "비유동부채", "부채총계") and ok(c("유동부채") + c("비유동부채"), c("부채총계")):
+            n += 100
+    elif st == "IS":
+        if has("매출액", "매출원가", "매출총이익") and ok(c("매출액") - abs(c("매출원가")), c("매출총이익")):
+            n += 100
+        if has("매출총이익", "판매비와관리비", "영업이익") and ok(c("매출총이익") - abs(c("판매비와관리비")), c("영업이익")):
+            n += 100
+        if has("법인세비용차감전순이익", "당기순이익") and ok(c("법인세비용차감전순이익") - (c("법인세비용") if "법인세비용" in x else 0), c("당기순이익")):
+            n += 100
+    return n
 
 
 def score(x: dict) -> int:
@@ -281,6 +319,9 @@ def items_from_text(xml: str, got: dict) -> None:
         toks = sec.split(" ")
         toks.append("<끝>")
         for t in toks:
+            t = t.strip("`'‘’")   # 금액 끝에 붙은 '`'(2026-12-10 에이비테크 '23,039,413,455`')
+            if t in ("()", "( )"):   # 빈 괄호(2026-12-10 국제텍 '1,931,115,378 () 2,051,983,958')
+                continue
             if TXT_AMT.fullmatch(t):
                 if t in ("-", "_"):
                     dash.append(len(amts))
@@ -295,7 +336,9 @@ def items_from_text(xml: str, got: dict) -> None:
                         break
                 if key and key not in got:
                     n = amts
-                    if len(n) == 3 and len(dash) == 1:   # 4칸 표를 글로 펼친 줄의 빈 소계 칸 '-' — 빼야 당기·전기 자리가 맞다(2026-12-09 청운다이텍·아이앤피)
+                    if len(n) == 3 and not dash and n[0] == n[1]:   # 소계·합계에 같은 당기 금액 — '11467548905 11,467,548,905 9,159,003,302'(2026-12-10 설텍·케이.피.씨)
+                        n = n[1:]
+                    elif len(n) == 3 and len(dash) == 1:   # 4칸 표를 글로 펼친 줄의 빈 소계 칸 '-' — 빼야 당기·전기 자리가 맞다(2026-12-09 청운다이텍·아이앤피)
                         n = [x for i, x in enumerate(n) if i not in dash]
                     cur, prev = (n[1], n[3]) if len(n) >= 4 else (n[0], n[1]) if len(n) >= 2 else (n[0], None)
                     hd = "".join(lab[-3:])
@@ -307,7 +350,7 @@ def items_from_text(xml: str, got: dict) -> None:
                 lab, amts, dash = [], [], []
             elif amts:
                 amts, dash = [], []
-            if re.fullmatch(r"\d{1,2}(,\d{1,2})*|\(주석?[\d,]*\)", t):   # 주석 번호
+            if re.fullmatch(r",?\d{1,2}(,\d{1,2})*,?|\(주석?[\d,]*\)", t):   # 주석 번호 — '19 ,29'·'4, 21,22,30' 처럼 쉼표가 떨어진 것도(2026-12-10 브이디에스·엘에스메카피온)
                 continue
             lab.append(t)
             lab = lab[-8:]

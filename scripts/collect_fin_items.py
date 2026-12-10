@@ -56,7 +56,7 @@ ITEMS = [
     ("매출액", "IS", P(r"매출액|매출|영업수익|수익\(매출액\)")),
     ("매출원가", "IS", P(r"매출원가|영업원가")),
     ("매출총이익", "IS", P(r"매출총(이익|손실|손익)(\((매출총)?(이익|손실)\))?")),
-    ("판매비와관리비", "IS", P(r"판매비와관리비|판매비및관리비|판매관리비")),
+    ("판매비와관리비", "IS", P(r"판매비와(일반)?관리비|판매비및(일반)?관리비|판매관리비")),
     ("영업이익", "IS", P(r"영업(이익|손실|손익)(\((영업)?(이익|손실)\))?")),
     ("기타수익", "IS", P(r"기타(영업외)?수익|영업외수익")),
     ("기타비용", "IS", P(r"기타(영업외)?비용|영업외비용")),
@@ -179,11 +179,19 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             got.setdefault(k, v)
     alt: dict = {}
     items_from_text(xml, alt)   # 재무제표를 글로 실은 보고서 — 표 쪽이 주석 표를 잘못 집었을 수 있다(2026-12-09 아진피앤피)
-    if DEBUG:
-        print(f"  [고름] 표 {score(got)}점 {len(got)}과목 · 글 {score(alt)}점 {len(alt)}과목", flush=True)
-    if score(alt) > score(got) or (len(got) < 15 and len(alt) > len(got)):
-        got = alt
-    return norm_signs(got)
+    # 재무제표마다(재무상태표·손익계산서·현금흐름표) 표와 글 중 합계가 맞는 쪽을 고른다 — 문서 전체로 한쪽만 고르면
+    # 쪽 나눔 뒤 표가 다 읽히게 된 뒤 주석 표(천 원 단위)가 본 손익계산서를 밀어내던 것(2026-12-10 대지철강·에이비테크)
+    out: dict = {}
+    for st in ("BS", "IS", "CF"):
+        t = {k: v for k, v in got.items() if ITEM_ST[k] == st}
+        x = {k: v for k, v in alt.items() if ITEM_ST[k] == st}
+        pick, other = (x, t) if st_score(x, st) > st_score(t, st) else (t, x)
+        if DEBUG:
+            print(f"  [고름] {st} 표 {st_score(t, st)}점 {len(t)}과목 · 글 {st_score(x, st)}점 {len(x)}과목 → {'글' if pick is x else '표'}", flush=True)
+        out.update(pick)
+        for k in NOTE_ITEMS & other.keys() - pick.keys():   # 주석에만 나오는 과목은 다른 쪽에서 채운다
+            out[k] = other[k]
+    return norm_signs(out)
 
 
 COST = {"매출원가", "판매비와관리비", "기타비용", "금융비용", "이자비용"}
@@ -208,6 +216,33 @@ def norm_signs(got: dict) -> dict:
         c, p_ = got[k]
         got[k] = (abs(c), abs(p_) if p_ is not None else None)
     return got
+
+
+ITEM_ST = {k: s for k, s, _ in ITEMS}
+NOTE_ITEMS = {"이자비용", "감가상각비", "유형자산의취득"}
+
+
+def st_score(x: dict, st: str) -> int:
+    """재무제표 하나의 점수 — 합계가 맞는 식 하나에 100점 + 읽은 과목 수(0.1% 안)"""
+    ok = lambda a, b: abs(a - b) <= max(1000, abs(b) * 0.001)
+    c = lambda k: x[k][0]
+    has = lambda *ks: all(k in x for k in ks)
+    n = len(x)
+    if st == "BS":
+        if has("유동자산", "비유동자산", "자산총계") and (ok(c("유동자산") + c("비유동자산"), c("자산총계")) or ok(c("유동자산") + c("비유동자산") + (c("매각예정자산") if "매각예정자산" in x else 0), c("자산총계"))):
+            n += 100
+        if has("부채총계", "자본총계", "자산총계") and ok(c("부채총계") + c("자본총계"), c("자산총계")):
+            n += 100
+        if has("유동부채", "비유동부채", "부채총계") and ok(c("유동부채") + c("비유동부채"), c("부채총계")):
+            n += 100
+    elif st == "IS":
+        if has("매출액", "매출원가", "매출총이익") and ok(c("매출액") - abs(c("매출원가")), c("매출총이익")):
+            n += 100
+        if has("매출총이익", "판매비와관리비", "영업이익") and ok(c("매출총이익") - abs(c("판매비와관리비")), c("영업이익")):
+            n += 100
+        if has("법인세비용차감전순이익", "당기순이익") and ok(c("법인세비용차감전순이익") - (c("법인세비용") if "법인세비용" in x else 0), c("당기순이익")):
+            n += 100
+    return n
 
 
 def score(x: dict) -> int:

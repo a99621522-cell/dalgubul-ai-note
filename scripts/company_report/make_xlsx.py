@@ -385,6 +385,9 @@ def main() -> int:
     sheet(wb.create_sheet("그 밖의 리포트"), ["올린 날", "제목", "주제", "사이트 주소"], other_rows, [11, 70, 30, 48])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     wb.save(OUT)
+    # 관리표 통째로 사이트에도(운영자 지시 2026-12-10 '엑셀 사이트에 올려' → '관리표 통째로')
+    import shutil
+    shutil.copyfile(OUT, ROOT / "public/files/daegu-company-reports.xlsx")
     # 사이트 내려받기 판(운영자 지시 2026-12-09 '앱에도 올려') — 관리용 시트(요약·리포트 목록·순서표)와 상태·메모 칸은 빼고 기업 데이터·재무제표만
     from openpyxl import load_workbook
     pub = load_workbook(OUT)

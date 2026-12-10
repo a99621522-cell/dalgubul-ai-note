@@ -44,4 +44,5 @@ export function auditOverview(code: string): Record<string, string> | undefined 
   _ov ??= new Map(readCsv('data/dart/audit_overview.csv').map(r => [r.corp_code, r]));
   return _ov.get(code);
 }
+export const reportXlsx = () => fs.existsSync('public/files/daegu-company-reports.xlsx') ? { href: '/files/daegu-company-reports.xlsx', size: `${Math.round(fs.statSync('public/files/daegu-company-reports.xlsx').size / 1024)}KB` } : null;
 export const dataXlsx = () => fs.existsSync('public/files/daegu-company-data.xlsx') ? { href: '/files/daegu-company-data.xlsx', size: `${Math.round(fs.statSync('public/files/daegu-company-data.xlsx').size / 1024)}KB` } : null;

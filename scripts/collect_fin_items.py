@@ -141,7 +141,7 @@ def items_from_audit(xml: str) -> dict[str, tuple[int, int | None]]:
             key = match(head, ctx)
             if not key or key in got:
                 continue
-            vals = [re.sub(r"[=＝]+", "", c) for c in cells[1:]]   # '(294,351,483)=====' 처럼 밑줄 표시가 붙은 칸(2026-12-09 비젼디지텍)
+            vals = [re.sub(r"[=＝`‘’]+", "", c) for c in cells[1:]]   # '(294,351,483)=====' 처럼 밑줄 표시가 붙은 칸(2026-12-09 비젼디지텍)
             n = N.nums(vals)
             if not n:
                 continue

@@ -403,6 +403,23 @@ def fix_signs(rows: dict) -> int:
     return n
 
 
+FIX = ROOT / "data/dart/fin_items_fix.csv"
+
+
+def apply_fixes(rows: dict) -> int:
+    """data/dart/fin_items_fix.csv — 리포트 원문 대조(scripts/company_report/verify_fin.py)로 확인한 값을 덮어쓴다
+    (2026-12-11: 괄호 음수를 양수로 읽은 손익, 주석 재작성 표의 전기 값을 당기로 읽은 것)."""
+    if not FIX.exists():
+        return 0
+    n = 0
+    for f in csv.DictReader(open(FIX, encoding="utf-8")):
+        key = (f["corp_code"], f["fy"], f["item"])
+        if key in rows and str(rows[key]["value"]) != f["value"]:
+            rows[key]["value"] = f["value"]
+            n += 1
+    return n
+
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--only") + 1] if "--only" in argv else ""
     limit = int(argv[argv.index("--limit") + 1]) if "--limit" in argv else 0
@@ -476,6 +493,7 @@ def main(argv: list[str]) -> int:
             if limit and n_done >= limit:
                 break
     print(f"부호 고침 {fix_signs(rows)}건")
+    print(f"원문 대조 고침 {apply_fixes(rows)}건")
     out = sorted(rows.values(), key=lambda r: (r["kind"] != "상장", r["name"], r["fy"], ITEM_ORDER.index(r["item"]) if r["item"] in ITEM_ORDER else 99))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="") as f:

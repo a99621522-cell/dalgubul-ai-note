@@ -3,8 +3,8 @@ corp_code,name,district,group,ksic,fy,sales_eok,status,slug,date
 00155115,평화발레오,달성군,자동차·부품,30,2025,7021,site,,
 00136013,신라철강,달서구,기계·금속,24199,2025,5202,site,shilla-steel-cold-rolled-coil,2026-12-09
 01244610,브이피에이치씨,달서구,기계·금속,259,2025,3723,site,vphc-clutch-parts-valeo,2026-12-09
-01265288,한세모빌리티,달성군,자동차·부품,30,2025,3572,draft,,
-00155133,평화오일씰공업,달성군,자동차·부품,30,2025,3194,draft,,
+01265288,한세모빌리티,달성군,자동차·부품,30,2025,3572,site,hanse-mobility-steering-brake-overseas,2026-12-11
+00155133,평화오일씰공업,달성군,자동차·부품,30,2025,3194,site,pyeonghwa-oilseal-nok-jv,2026-12-11
 01104589,케이비와이퍼시스템,달성군,자동차·부품,30,2025,2991,site,kb-wiper-systems-bosch,2026-12-09
 00564872,효림엑스이,달서구,전기·전자,26521,2025,2923,site,hyolim-xe-avn-display,2026-12-09
 00238339,대지철강,달서구,기계·금속,2419,2025,2877,site,daeji-steel-plate-processing,2026-12-09
@@ -76,7 +76,7 @@ corp_code,name,district,group,ksic,fy,sales_eok,status,slug,date
 00766294,금호정공,달서구,자동차·부품,30,2025,533,site,kumho-precision-bearing-cap,2026-12-10
 00235280,상아뉴매틱,달성군,화학·에너지,2224,2025,532,site,sang-a-pneumatic-fittings-vietnam,2026-12-10
 00155179,피에이치씨,서구,자동차·부품,30,2025,525,site,phc-auto-parts-holding-jv,2026-12-10
-00852218,금복주,달서구,식품,11122,2025,522,draft,,
+00852218,금복주,달서구,식품,11122,2025,522,site,kumbokju-soju-revenue-structure,2026-12-11
 00877280,에이에스이,달서구,전기·전자,28909,2025,519,site,,
 00534127,대명ENG,달서구,로봇,29280,2025,509,site,daemyung-eng-vacuum-chamber,2026-12-10
 00662590,삼우농기,달서구,기계·금속,29210,2025,503,site,samwoo-nonggi-tractor-parts,2026-12-10
@@ -198,7 +198,7 @@ corp_code,name,district,group,ksic,fy,sales_eok,status,slug,date
 01142604,한성알미늄,달서구,기계·금속,24222,2025,249,site,hansung-aluminium-sash-extrusion,2026-12-11
 00405676,평안,달서구,섬유·패션,13221,2025,248,site,pyungan-bedding-vietnam,2026-12-11
 00654953,티씨엘,달성군,기계·금속,25924,2025,248,site,tcl-laser-steel-fabrication,2026-12-11
-01303630,동진씨앤피,달성군,섬유·패션,13221,2025,247,draft,,
+01303630,동진씨앤피,달성군,섬유·패션,13221,2025,247,site,dongjin-cnp-bedding-guji,2026-12-11
 00581082,태원전장,달서구,자동차·부품,30,2025,246,site,taewon-solenoid-switch-control,2026-12-11
 01015355,전유산업,달서구,전기·전자,2629,2025,246,site,jeonyu-smt-automotive-led,2026-12-11
 00502711,광성,달서구,화학·에너지,20202,2025,246,site,kwangsung-pe-tarpaulin,2026-12-11
@@ -212,7 +212,7 @@ corp_code,name,district,group,ksic,fy,sales_eok,status,slug,date
 01732498,동신금속,달성군,기계·금속,25913,2025,239,site,dongshin-metal-auto-parts-solar,2026-12-11
 01911651,아레텍,달성군,기계·금속,29272,2025,238,site,aretec-photomask-display-equipment,2026-12-11
 01304471,대한미디어,달서구,섬유·패션,13994,2025,236,site,daehan-media-textile-banner-coating,2026-12-11
-01087918,비젼사이언스,동구,전기·전자,27,2025,235,draft,,
+01087918,비젼사이언스,동구,전기·전자,27,2025,235,site,vision-science-color-contact-lens,2026-12-11
 01159136,대산금속,달서구,자동차·부품,30,2025,234,site,daesan-metal-auto-parts-casting,2026-12-11
 00371254,금강밸브,달서구,기계·금속,29133,2025,234,site,kumkang-valve-ball-valve,2026-12-11
 00912909,엔씨아이,달서구,화학·에너지,2224,2025,229,site,nci-auto-plastic-injection,2026-12-11

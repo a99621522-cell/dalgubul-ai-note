@@ -4,7 +4,7 @@
  * ARIA combobox/listbox 패턴: 화살표로 이동, Enter 로 고른 항목 열기(없으면 검색), Esc 로 닫기. 최근 검색은 이 브라우저(localStorage)에만 8개.
  * 순서는 '이름이 검색어로 시작' → '포함', 그 안은 가나다순 — 추천·순위가 아니다.
  */
-type Idx = { co: [string, string, string][]; posts: [string, string][]; pr: [string, string][] };
+type Idx = { co: [string, string, string][]; posts: [string, string][]; pr: [string, string][]; rp?: [string, string][] };
 const KEY = 'ta-recent';
 let idx: Promise<Idx> | null = null;
 const load = () => (idx ??= fetch('/typeahead.json').then(r => r.json()));
@@ -48,9 +48,10 @@ export function attachTypeahead(input: HTMLInputElement): void {
     const rank = (name: string) => { const nn = norm(name); return nn.startsWith(nq) ? 0 : nn.includes(nq) ? 1 : 2; };
     const pick = <T,>(arr: T[], name: (x: T) => string, lim: number) => arr.map(x => [rank(name(x)), x] as [number, T]).filter(p => p[0] < 2).sort((a, b) => a[0] - b[0] || name(a[1]).localeCompare(name(b[1]), 'ko')).slice(0, lim).map(p => p[1]);
     const co = pick(d.co, x => x[1], 5).map(x => ({ label: x[1], sub: x[2], href: `/companies/${x[0]}/` }));
+    const rp = pick(d.rp ?? [], x => x[0], 4).map(x => ({ label: x[0], sub: '기업 리포트', href: x[1] }));
     const po = pick(d.posts, x => x[0], 3).map(x => ({ label: x[0], sub: '글·리포트', href: x[1] }));
     const pr = pick(d.pr, x => x[0], 3).map(x => ({ label: x[0], sub: x[1], q: x[0] }));
-    render([['기업', co], ['글·리포트', po], ['부처 사업', pr], ['', [{ label: `'${q}' 전체 검색`, q }]]]);
+    render([['기업', co], ['리포트', rp], ['글', po], ['부처 사업', pr], ['', [{ label: `'${q}' 전체 검색`, q }]]]);
   };
   const setActive = (i: number) => {
     const els = box.querySelectorAll<HTMLElement>('.ta-i');

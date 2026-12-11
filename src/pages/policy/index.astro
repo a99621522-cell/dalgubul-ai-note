@@ -14,9 +14,14 @@ const dot = (d: string) => `${d.replaceAll('-', '. ')}.`;
 <Base title="리포트" description={`리포트 자료 내려받기 ${FILES.length}건(PDF·Word·한글).`} current="policy">
   <div class="section-head"><h1>리포트</h1><span class="meta">전체 {C.all}건</span></div>
   <p class="r-count" id="r-count">전체 <b>{C.all}건</b> · 최근 {dot(C.latest)} <b>{C.latestN}건</b> 올림 · 주제별 상장기업 {C.listed}건 · 비상장기업 {C.unlisted}건{rx && <> · <a href={rx.href} download="대구기업_리포트_관리표.xlsx">리포트 관리표 엑셀({rx.size})</a></>}</p>
-  <ul class="rlist">
+  <form class="r-find" role="search" action="/policy/" method="get" onsubmit="return false">
+    <label for="r-q">리포트 찾기</label>
+    <input id="r-q" name="q" type="search" placeholder="회사 이름·업종·구군·주제(예: 달성군 자동차부품, 의약품 도매)" autocomplete="off" />
+    <span class="meta" id="r-hits" aria-live="polite"></span>
+  </form>
+  <ul class="rlist" id="r-list">
     {FILES.map((f, i) => (
-      <li>
+      <li data-s={`${f.title} ${f.summary} ${f.topics.join(' ')}`}>
         <div class="r-main">
           <a class="r-title" href={`/policy/${f.slug}/`}>{f.title}</a>
           <p class="r-sum">{f.summary}</p>
@@ -33,7 +38,30 @@ const dot = (d: string) => `${d.replaceAll('-', '. ')}.`;
   <style>
     .r-count { margin: 0 0 var(--s3, 12px); color: var(--text); }
     .r-no { font-variant-numeric: tabular-nums; color: var(--muted); }
+    .r-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 var(--s3, 12px); }
+    .r-find label { font-weight: 600; }
+    .r-find input { flex: 1 1 18rem; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; background: var(--bg); color: inherit; }
+    .rlist .chip { cursor: pointer; }
   </style>
+  <script>
+    /* 리포트 찾기(운영자 지시 2026-12-11 '기업 리포트를 앱에서 검색 가능하게'): 제목·요약·주제에서 낱말을 모두 포함한 리포트만 보인다. 서버 호출 없음. ?q= 로 링크 공유, 주제 칩을 누르면 그 주제로 */
+    const inp = document.getElementById('r-q') as HTMLInputElement;
+    const hits = document.getElementById('r-hits')!;
+    const lis = Array.from(document.querySelectorAll<HTMLLIElement>('#r-list > li'));
+    const norm = (s: string) => (s || '').toLowerCase().replace(/\s+/g, '');
+    const idx = lis.map(li => norm(li.dataset.s || ''));
+    const apply = () => {
+      const terms = inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm);
+      let n = 0;
+      lis.forEach((li, i) => { const ok = terms.every(t => idx[i].includes(t)); li.hidden = !ok; if (ok) n++; });
+      hits.textContent = terms.length ? `${n.toLocaleString('ko-KR')}건` : '';
+      const u = new URL(location.href); terms.length ? u.searchParams.set('q', inp.value.trim()) : u.searchParams.delete('q'); history.replaceState(null, '', u);
+    };
+    inp.value = new URLSearchParams(location.search).get('q') ?? '';
+    inp.addEventListener('input', apply);
+    document.getElementById('r-list')!.addEventListener('click', e => { const c = (e.target as HTMLElement).closest('.chip'); if (c) { inp.value = c.textContent || ''; apply(); inp.focus(); } });
+    if (inp.value) apply();
+  </script>
 
   <section id="research-data">
     <div class="section-head"><h2>연구 보고서 수치</h2><span class="meta">보고서 값 그대로</span></div>

@@ -193,7 +193,7 @@ def quarter_rows(code: str, meta: dict, pers: list[tuple[int, int]], probe: bool
         raw[(y, q)] = (j or {}).get("list", [])
         if probe and raw[(y, q)]:
             print(f"== probe {meta['name']} {y} {q}분기 ({REPRT[q]}) 응답 키: {sorted(raw[(y, q)][0].keys())}")
-            for x in raw[(y, q)][:12]:
+            for x in raw[(y, q)][:40]:
                 print("   ", {k: x.get(k) for k in ("fs_div", "sj_div", "account_nm", "thstrm_nm", "thstrm_amount", "thstrm_add_amount", "frmtrm_amount", "frmtrm_add_amount")})
     rows = []
     op = open_quarter()

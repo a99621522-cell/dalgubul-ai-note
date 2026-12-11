@@ -91,8 +91,43 @@ def read_csv(p: Path) -> list[dict]:
     return list(csv.DictReader(open(p, encoding="utf-8"))) if p.exists() else []
 
 
+def sign_from_items(rows: list[dict]) -> int:
+    """영업손익·순손익 부호를 data/dart/fin_items.csv(합계 대조로 검산한 항목별 판독)에 맞춘다.
+    이 판독기는 '영업손실' 줄의 양수를 손실로 읽지 못하는 표가 있어(2026-12-11 확인: 39곳 141칸),
+    금액이 같고 부호만 다르면 fin_items 쪽을 쓴다. 금액이 다르면 건드리지 않는다."""
+    fp = ROOT / "data" / "dart" / "fin_items.csv"
+    if not fp.exists():
+        return 0
+    fi = {}
+    for r in csv.DictReader(open(fp, encoding="utf-8")):
+        if r.get("fs") == "별도" and r.get("item") in ("영업이익", "당기순이익"):
+            try:
+                fi[(r["corp_code"], r["fy"], r["item"])] = int(float(r["value"]))
+            except ValueError:
+                pass
+    n = 0
+    for r in rows:
+        for k, it, d in (("op", "영업이익", 0), ("op_prev", "영업이익", 1), ("net", "당기순이익", 0)):
+            v = r.get(k)
+            if not v or not str(r.get("fy", "")).isdigit():
+                continue
+            try:
+                v = int(float(v))
+            except ValueError:
+                continue
+            f = fi.get((r.get("corp_code", ""), str(int(r["fy"]) - d), it))
+            if f is not None and v != 0 and f == -v:
+                r[k] = str(f)
+                n += 1
+    return n
+
+
 def write_csv(p: Path, rows) -> None:
     rows = list(rows.values()) if isinstance(rows, dict) else rows
+    if p == OUT_DG:
+        n = sign_from_items(rows)
+        if n:
+            print(f"부호 바로잡음(fin_items 대조): {n}칸")
     p.parent.mkdir(parents=True, exist_ok=True)
     rows = sorted(rows, key=lambda r: (r.get("corp_code", ""), r.get("fy", "")))
     with open(p, "w", newline="", encoding="utf-8") as f:

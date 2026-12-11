@@ -1,37 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 300" width="100%" role="img" aria-label="개별입지 고용 인원 추이. 2023-12부터 2026-10까지 35개월(자료 없는 달 20개는 점선으로 건너뜀). 개별입지 최근 39,545명" style="max-width:360px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 300" width="100%" role="img" aria-label="개별입지 고용 인원 추이. 2023-12부터 2026-10까지 35개월(자료 없는 달 20개는 점선으로 건너뜀). 개별입지 최근 55,643명" style="max-width:360px;height:auto;font-size:14px">
 <title>개별입지 고용 인원 추이</title>
 <line x1="60" x2="284" y1="256.0" y2="256.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="52" y="261.0" text-anchor="end" fill="#767676">30,000</text>
-<line x1="60" x2="284" y1="184.0" y2="184.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="52" y="189.0" text-anchor="end" fill="#767676">35,000</text>
-<line x1="60" x2="284" y1="112.0" y2="112.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="52" y="117.0" text-anchor="end" fill="#767676">40,000</text>
+<text x="52" y="261.0" text-anchor="end" fill="#767676">40,000</text>
+<line x1="60" x2="284" y1="202.0" y2="202.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="52" y="207.0" text-anchor="end" fill="#767676">45,000</text>
+<line x1="60" x2="284" y1="148.0" y2="148.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="52" y="153.0" text-anchor="end" fill="#767676">50,000</text>
+<line x1="60" x2="284" y1="94.0" y2="94.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="52" y="99.0" text-anchor="end" fill="#767676">55,000</text>
 <line x1="60" x2="284" y1="40.0" y2="40.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="52" y="45.0" text-anchor="end" fill="#767676">45,000</text>
+<text x="52" y="45.0" text-anchor="end" fill="#767676">60,000</text>
 <text x="66.6" y="280" text-anchor="middle" fill="#767676">24년</text>
 <text x="145.6" y="280" text-anchor="middle" fill="#767676">25년</text>
 <text x="224.7" y="280" text-anchor="middle" fill="#767676">26년</text>
 <line x1="60" x2="284" y1="256" y2="256" stroke="#767676" stroke-width="1"/>
-<path d="M66.6,233.5 L86.4,229.8 M86.4,229.8 L99.5,229.6 M106.1,227.9 L125.9,227.8 M152.2,222.6 L178.6,161.3 M178.6,161.3 L224.7,147.4 M224.7,147.4 L264.2,131.1 M270.8,131.0 L284.0,118.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
-<path d="M60.0,233.1 L66.6,233.5" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="60.0" cy="233.1" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="66.6" cy="233.5" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="86.4" cy="229.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M99.5,229.6 L106.1,227.9" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="99.5" cy="229.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="106.1" cy="227.9" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M125.9,227.8 L132.5,225.2 L139.1,224.2 L145.6,228.0 L152.2,222.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="125.9" cy="227.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="132.5" cy="225.2" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="139.1" cy="224.2" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="145.6" cy="228.0" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="152.2" cy="222.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="178.6" cy="161.3" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="224.7" cy="147.4" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M264.2,131.1 L270.8,131.0" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="264.2" cy="131.1" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="270.8" cy="131.0" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="284.0" cy="118.6" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="284.0" cy="118.6" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<text x="292.0" y="123.6" fill="#1a1a1a" font-weight="600">39,545명</text>
+<path d="M66.6,187.9 L86.4,184.0 M86.4,184.0 L99.5,170.5 M106.1,168.2 L125.9,168.0 M152.2,162.6 L178.6,117.1 M178.6,117.1 L224.7,111.4 M224.7,111.4 L264.2,98.5 M270.8,96.0 L284.0,87.1" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
+<path d="M60.0,187.9 L66.6,187.9" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="60.0" cy="187.9" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="66.6" cy="187.9" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="86.4" cy="184.0" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M99.5,170.5 L106.1,168.2" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="99.5" cy="170.5" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="106.1" cy="168.2" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M125.9,168.0 L132.5,165.6 L139.1,164.4 L145.6,167.6 L152.2,162.6" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="125.9" cy="168.0" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="132.5" cy="165.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="139.1" cy="164.4" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="145.6" cy="167.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="152.2" cy="162.6" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="178.6" cy="117.1" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="224.7" cy="111.4" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M264.2,98.5 L270.8,96.0" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="264.2" cy="98.5" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="270.8" cy="96.0" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="284.0" cy="87.1" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="284.0" cy="87.1" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<text x="292.0" y="92.1" fill="#1a1a1a" font-weight="600">55,643명</text>
 <text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text></svg>

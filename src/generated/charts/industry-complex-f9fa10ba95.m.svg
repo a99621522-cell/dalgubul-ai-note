@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 486" width="100%" role="img" aria-label="소프트웨어·IT 산단별 고용 인원. 산단 외 7,499명, 경자구역 수성의료지구 786명, 대구인쇄출판밸리 255명, 성서산단 219명, 서대구산단 69명, 대구연구개발특구 59명, 개별입지 34명, 대구테크노폴리스산단 13명, 대구국가산단 0명, 대구이시아폴리스산단 0명" style="max-width:360px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 486" width="100%" role="img" aria-label="소프트웨어·IT 산단별 고용 인원. 산단 외 7,658명, 경자구역 수성의료지구 786명, 대구인쇄출판밸리 255명, 성서산단 219명, 서대구산단 69명, 대구연구개발특구 59명, 개별입지 34명, 대구테크노폴리스산단 13명, 대구국가산단 0명, 대구이시아폴리스산단 0명" style="max-width:360px;height:auto;font-size:14px">
 <title>소프트웨어·IT 산단별 고용 인원</title>
 <text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text>
 <text x="8" y="48.0" fill="#1a1a1a">산단 외</text>
 <rect x="8.0" y="54" width="290.0" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="304.0" y="68.0" fill="#1a1a1a">7,499명</text>
+<text x="304.0" y="68.0" fill="#1a1a1a">7,658명</text>
 <text x="8" y="92.0" fill="#1a1a1a">경자구역 수성의료지구</text>
-<rect x="8.0" y="98" width="30.4" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="44.4" y="112.0" fill="#1a1a1a">786명</text>
+<rect x="8.0" y="98" width="29.8" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="43.8" y="112.0" fill="#1a1a1a">786명</text>
 <text x="8" y="136.0" fill="#1a1a1a">대구인쇄출판밸리</text>
-<rect x="8.0" y="142" width="9.9" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="23.9" y="156.0" fill="#1a1a1a">255명</text>
+<rect x="8.0" y="142" width="9.7" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="23.7" y="156.0" fill="#1a1a1a">255명</text>
 <text x="8" y="180.0" fill="#1a1a1a">성서산단</text>
-<rect x="8.0" y="186" width="8.5" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="22.5" y="200.0" fill="#1a1a1a">219명</text>
+<rect x="8.0" y="186" width="8.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="22.3" y="200.0" fill="#1a1a1a">219명</text>
 <text x="8" y="224.0" fill="#1a1a1a">서대구산단</text>
-<rect x="8.0" y="230" width="2.7" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="16.7" y="244.0" fill="#1a1a1a">69명</text>
+<rect x="8.0" y="230" width="2.6" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="16.6" y="244.0" fill="#1a1a1a">69명</text>
 <text x="8" y="268.0" fill="#1a1a1a">대구연구개발특구</text>
-<rect x="8.0" y="274" width="2.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="16.3" y="288.0" fill="#1a1a1a">59명</text>
+<rect x="8.0" y="274" width="2.2" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="16.2" y="288.0" fill="#1a1a1a">59명</text>
 <text x="8" y="312.0" fill="#1a1a1a">개별입지</text>
 <rect x="8.0" y="318" width="1.3" height="18" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="15.3" y="332.0" fill="#1a1a1a">34명</text>

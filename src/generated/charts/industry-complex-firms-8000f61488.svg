@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 364" width="100%" role="img" aria-label="섬유·패션 산단별 기업 수. 성서산단 455곳, 개별입지 413곳, 서대구산단 293곳, 산단 외 193곳, 대구염색산단 155곳, 달성산단 69곳, 대구제3산단 39곳, 대구옥포농공단지 28곳, 북구검단산단 26곳, 대구테크노폴리스산단 15곳" style="max-width:720px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 364" width="100%" role="img" aria-label="섬유·패션 산단별 기업 수. 성서산단 455곳, 개별입지 413곳, 서대구산단 293곳, 산단 외 194곳, 대구염색산단 155곳, 달성산단 69곳, 대구제3산단 39곳, 대구옥포농공단지 28곳, 북구검단산단 26곳, 대구테크노폴리스산단 15곳" style="max-width:720px;height:auto;font-size:14px">
 <title>섬유·패션 산단별 기업 수</title>
 <text x="138" y="34.0" text-anchor="end" fill="#1a1a1a">성서산단</text>
 <rect x="148.0" y="18" width="526.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
@@ -10,8 +10,8 @@
 <rect x="148.0" y="86" width="338.7" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="494.7" y="102.0" fill="#1a1a1a">293곳</text>
 <text x="138" y="136.0" text-anchor="end" fill="#1a1a1a">산단 외</text>
-<rect x="148.0" y="120" width="223.1" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="379.1" y="136.0" fill="#1a1a1a">193곳</text>
+<rect x="148.0" y="120" width="224.3" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="380.3" y="136.0" fill="#1a1a1a">194곳</text>
 <text x="138" y="170.0" text-anchor="end" fill="#1a1a1a">대구염색산단</text>
 <rect x="148.0" y="154" width="179.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="335.2" y="170.0" fill="#1a1a1a">155곳</text>

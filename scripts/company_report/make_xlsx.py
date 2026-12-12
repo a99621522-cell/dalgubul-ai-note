@@ -126,6 +126,9 @@ def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[
         d["n"] += 1
         if w > d["best"]:
             d.update(best=w, complex=r["complex"], product=r["product"], sector=r["sector"], code=r["sector_code"], district=r["district"], addr=r["address"])
+    # 업종 이름: 통계청 한국표준산업분류 10차(scripts/data/ksic10.csv, 2~5자리 전 단계) 먼저 — DART 기업개황 업종 코드가 이 분류다.
+    # 국민연금 '사업장업종코드'는 국세청 업종코드라 KSIC 와 번호가 겹쳐 엉뚱한 이름이 붙었다(2026-12-12 HS화성 41112 → '기타모집수당…'). 이름표에 쓰지 않는다.
+    ksic_std = {r["Industy_code"]: r["Industy_name"] for r in csv.DictReader(open(ROOT / "scripts/data/ksic10.csv", encoding="utf-8-sig"))}
     ksic_name = {}
     for d in fo.values():
         if d.get("code"):
@@ -142,13 +145,12 @@ def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[
             d = nps.setdefault(k, {"n": 0, "sites": 0, "code": r.get("사업장업종코드", ""), "cname": r.get("사업장업종코드명", "")})
             d["n"] += int(r["가입자수"] or 0)
             d["sites"] += 1
-            ksic_name.setdefault((r.get("사업장업종코드") or "")[:5], r.get("사업장업종코드명", ""))
     rev = {v: k for k, v in ALIAS.items()}
     rep = {norm(ALIAS.get(r[1], r[1])): r for r in comp_rows}   # 회사 리포트(번호 포함 행) — DART 이름으로
     rep.update({norm(QALIAS.get(r[1], r[1])): r for r in comp_rows})
 
     def kname(code: str) -> str:
-        return ksic_name.get(code, "") if code else ""
+        return (ksic_std.get(code) or ksic_name.get(code, "")) if code else ""
 
     cols = ["번호", "회사", "구분", "시장", "DART 고유번호", "구·군", "업종 코드", "업종 이름", "산업 묶음",
             "무엇을 만드나(제품)", "공장등록 단지", "공장등록 생산품", "공장등록 종사자(명)", f"국민연금 가입자(명, {nps_month[:4]}-{nps_month[4:]})", "직원 수(사업보고서, 명)",

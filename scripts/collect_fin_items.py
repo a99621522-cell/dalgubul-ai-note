@@ -374,6 +374,14 @@ def listed_items(code: str, year: str) -> tuple[str, dict[str, int], str]:
             v = re.sub(r"[^\d-]", "", r.get("thstrm_amount") or "")
             if v and v != "-":
                 got[key] = abs(int(v)) if key in COST else int(v)
+        if "이자비용" not in got:   # 상장사 손익계산서는 이자비용을 금융원가에 묶는다 — 현금흐름표 '이자의 지급'으로 채움(2026-12-12, 이자보상 지표용, 발생액이 아니라 지급액)
+            for r in rows:
+                head = re.sub(r"\s+", "", r.get("account_nm", ""))
+                if r.get("sj_div") == "CF" and re.fullmatch(r"\(?-?\)?이자(의)?지급(액)?|이자의지급\(영업\)|이자지급\(영업활동\)", head):
+                    v = re.sub(r"[^\d]", "", r.get("thstrm_amount") or "")
+                    if v:
+                        got["이자비용"] = int(v)
+                        break
         return ("연결" if fs == "CFS" else "별도"), got, rows[0].get("rcept_no", "")
     return "", {}, ""
 

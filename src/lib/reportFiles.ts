@@ -3,8 +3,16 @@
  *  /policy/ 목록과 첫 화면 리포트 회전 카드(ReportCarousel)가 같이 읽는다(운영자 지시 2026-10-06: 봉제 AI 브리프를 내리고 이 자료 2건을 첫 화면 카드로). */
 /** 한글 파일 확장자 — hwpx 칸에 운영자가 올린 옛 형식 .hwp 를 그대로 둘 때도 있다(2026-11-03 씨엘테크놀로지) */
 export const hwpExt = (p: string) => (/\.hwp$/i.test(p) ? 'hwp' : 'hwpx');
-export type ReportFile = { slug: string; summary: string; topics: string[]; pages?: number; title: string; name: string; href?: string; size?: string; pdf?: string; pdfSize?: string; hwpx?: string; hwpxSize?: string; date: string };
+export type ReportFile = { slug: string; summary: string; topics: string[]; pages?: number; title: string; name: string; href?: string; size?: string; pdf?: string; pdfSize?: string; hwpx?: string; hwpxSize?: string; xlsx?: string; xlsxSize?: string; date: string };   // xlsx: 분석표 엑셀(2026-12-12 업종별 재무 분석)
 export const REPORT_FILES: ReportFile[] = [
+  { slug: 'daegu-industry-finance-analysis', summary: '대구 본사 기업 896곳(상장 55·비상장 841)의 DART 감사보고서·사업보고서 재무를 제조업·서비스업, 산업 묶음, 제조업 중분류, 구·군별로 모은 분석표(2025년 매출 같은 회사끼리 +0.9% — 제조업 +2.0%·서비스업 −1.2%)와 2026년 흐름(상장 55곳 1~9월 매출 +10.2%·영업이익률 3.9%, 대구 광공업생산지수, 비상장 회사 국민연금 가입자). 엑셀에는 산업 묶음 붙이는 법과 상장 60곳의 3분기 값·부문·수주를 함께 실음. 평가·순위·전망은 싣지 않음.',
+    topics: ['상장기업', '비상장기업', '산업 구조', '실적'],
+    title: '대구 기업 업종별 재무 — 2025년 결산과 2026년 1~9월', name: '대구 기업 업종별 재무 2025·2026',
+    hwpx: '/hwpx/daegu-industry-finance-analysis.hwpx', hwpxSize: '73KB', xlsx: '/files/daegu-industry-finance-analysis.xlsx', xlsxSize: '53KB', date: '2026-12-12' },
+  { slug: 'ajinextek-motion-control', summary: '대구 달서구 성서3차 첨단산업단지의 코스닥 상장사 아진엑스텍(모션제어 칩·모듈·시스템, 로봇 제어기)의 실적(2025년 매출 246.2억 원·영업이익 9.6억 원, 2026년 1~9월 매출 271.1억 원·영업이익 42.8억 원), 분야별 매출(반도체 56.6%·스마트폰 38.2%), 반도체 전공정 장비 맞춤형 제어기와 로봇 제어기를 DART 사업보고서·3분기보고서로 정리한 자료.',
+    topics: ['상장기업', '반도체', '로봇', '달서구'],
+    title: '아진엑스텍, 모션제어 칩·제어기 → 반도체 장비 제어기·로봇 제어기', name: '아진엑스텍, 모션제어 칩·제어기 → 반도체 장비 제어기·로봇 제어기',
+    hwpx: '/hwpx/ajinextek-motion-control.hwpx', hwpxSize: '62KB', date: '2026-12-12' },
   { slug: 'hanse-mobility-steering-brake-overseas', summary: '대구 달성군 논공읍(달성일반산업단지)의 비상장 자동차 부품 회사 한세모빌리티(2017년 이래오토모티브시스템에서 인적분할 설립, 2024년 한세예스24그룹 편입, 2025년 이래에이엠에스에서 상호 변경)의 실적(2025년 연결 매출 4,647.6억 원·영업손실 208.3억 원)을 DART 감사보고서로 정리하고, 지역별 매출(미국·우즈베키스탄)·주주·차입금 재조정, 우즈베키스탄 투란 공장 준공과 미국 미시간 투자 발표, 국민연금 가입자 추이를 정리. 평가·전망은 싣지 않음.',
     topics: ['비상장기업', '자동차부품', '달성군'],
     title: '한세모빌리티, 전장·조향·제동 부품 → 해외 현지 생산·EV 시스템', name: '한세모빌리티, 전장·조향·제동 부품 → 해외 현지 생산·EV 시스템',
@@ -3421,7 +3429,7 @@ export const REPORT_FILES: ReportFile[] = [
     hwpx: '/hwpx/jvm-pharmacy-automation.hwpx', hwpxSize: '128KB', date: '2026-11-03' },
   { slug: 'sambo-motors-ev-robot', summary: '대구 달서구 성서산단 코스닥 상장사 삼보모터스가 자동변속기 플레이트·파이프와 자회사(프라코·나전·프라코체코)의 플라스틱 내외장 부품에서 친환경차 부품(모터오일쿨러·버스바·HEV 로터 어셈블리·BMS, 금속 분리판 라인)·멕시코·미국 생산·로봇 부품(DGIST 공동연구랩)으로 넓히는 흐름을 DART 공시(2025 사업보고서 연결 매출 1조 6,846억 원·영업이익 617억 원, 2026 반기보고서 매출 8,896억 원·영업이익 189억 원, 기업가치제고계획·전환사채 발행 결정)와 팩토리온·보도로 정리한 자료. 첫 장은 DART 연결 실적 표·그래프와 종속회사 실적. 투자의견·목표주가·PBR 등 목표 수치는 싣지 않음. 2026년 1~9월·3분기 실적, 3분기보고서의 부문·품목 매출과 수주, 그 뒤 주요 공시를 2026-12 보탬.', topics: ['상장기업', '자동차부품', '미래차'],
     title: '삼보모터스, 변속기 플레이트·파이프에서 친환경차 부품·북미 생산·로봇 부품으로', name: '삼보모터스, 변속기 플레이트·파이프에서 친환경차 부품·북미 생산·로봇 부품으로',
-    hwpx: '/hwpx/sambo-motors-ev-robot.hwpx', hwpxSize: '116KB', date: '2026-11-02' },
+    hwpx: '/hwpx/sambo-motors-ev-robot.hwpx', hwpxSize: '152KB', date: '2026-11-02' },
   { slug: 'mirae-lithium-canada-lfp', summary: '대구 달성군 구지면(달성2차일반산업단지) 비상장 이차전지 소재 회사 미래첨단소재가 수산화리튬 분쇄 가공에서 캐나다 퀘벡 공장(캐나다 법인 출자 709억 원)·구미 공장 인수와 LFP 소재 가공으로 넓히는 과정을 DART 감사보고서·연결감사보고서(2025년 별도 매출 656억 원·영업손실 24억 원)와 전환사채·차입 주석, 국민연금·공장등록·대구시 스타기업 명단·보도로 정리한 자료. 첫 장은 감사보고서 실적 표·그래프. 평가·전망은 싣지 않음.', topics: ['비상장기업', '이차전지', '미래 신산업'],
     title: '미래첨단소재, 수산화리튬 분쇄에서 캐나다 공장·LFP 소재로', name: '미래첨단소재, 수산화리튬 분쇄에서 캐나다 공장·LFP 소재로',
     hwpx: '/hwpx/mirae-lithium-canada-lfp.hwpx', hwpxSize: '93KB', date: '2026-10-30' },
@@ -3499,7 +3507,7 @@ export const REPORT_FILES: ReportFile[] = [
     hwpx: '/hwpx/databank-cloud-ai.hwpx', hwpxSize: '151KB', date: '2026-10-17' },
   { slug: 'egis-digital-twin', summary: '대구 수성구 코스닥 상장사 이지스가 공공기관 3D 지도·디지털 트윈 구축 용역에서 구독형 디지털 어스(SaaS)·AI(GeoPhysical AI)·유럽 Gaia-X 등 해외 데이터 플랫폼으로 넓히는 흐름을 DART 공시와 한국IR협의회 리포트(2026-08-05)로 정리한 자료. 첫 장은 DART 실적 표·그래프, 서비스·연혁·AI 그림은 리포트 수록 그림. 투자의견·실적 전망치·밸류에이션은 싣지 않음. 2026년 1~9월·3분기 실적, 3분기보고서의 부문·품목 매출과 수주, 그 뒤 주요 공시를 2026-12 보탬.', topics: ['상장기업', '디지털 트윈', 'AI', '소프트웨어'],
     title: '이지스, 공공 3D 지도 구축 → 구독형 디지털 어스·AI·해외 데이터 플랫폼', name: '이지스, 공공 3D 지도 구축 → 구독형 디지털 어스·AI·해외 데이터 플랫폼',
-    hwpx: '/hwpx/egis-digital-twin.hwpx', hwpxSize: '381KB', date: '2026-10-17' },
+    hwpx: '/hwpx/egis-digital-twin.hwpx', hwpxSize: '391KB', date: '2026-10-17' },
   { slug: 'yjlink-smt-robot', summary: '대구 달성군 코스닥 상장사 와이제이링크가 SMT(표면실장) 기판 이송장비에서 라인 전체 공급(풀라인)·물류 자동화 로봇(릴·매거진 타워, AGV·AMR)·반도체 패키징 장비로 넓히는 흐름을 DART 공시와 한국IR협의회 리포트(2025-08·2026-09)로 정리한 자료. 첫 장은 DART 연결 실적 표·그래프, 제품·라인 그림은 리포트 수록 그림. 투자의견·목표주가·실적 전망치는 싣지 않음. 2026년 1~9월·3분기 실적, 3분기보고서의 부문·품목 매출과 수주, 그 뒤 주요 공시를 2026-12 보탬.', topics: ['상장기업', '로봇', '스마트공장', '반도체'],
     title: '와이제이링크, SMT 이송장비 → 풀라인·물류 로봇·반도체 패키징', name: '와이제이링크, SMT 이송장비 → 풀라인·물류 로봇·반도체 패키징',
     hwpx: '/hwpx/yjlink-smt-robot.hwpx', hwpxSize: '459KB', date: '2026-10-17' },

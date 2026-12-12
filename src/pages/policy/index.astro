@@ -31,6 +31,7 @@ const dot = (d: string) => `${d.replaceAll('-', '. ')}.`;
           {f.pdf && <a href={f.pdf} download={`${f.name}.pdf`}><b>PDF</b> {f.pdfSize}</a>}
           {f.hwpx && <a href={f.hwpx} download={`${f.name}.${hwpExt(f.hwpx)}`}><b>한글</b> {f.hwpxSize}</a>}
           {f.href && <a href={f.href} download={`${f.name}.docx`}><b>Word</b> {f.size}</a>}
+          {f.xlsx && <a href={f.xlsx} download={`${f.name}.xlsx`}><b>엑셀</b> {f.xlsxSize}</a>}
         </div>
       </li>
     ))}

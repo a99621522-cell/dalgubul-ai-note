@@ -1,7 +1,7 @@
 ---
 /** 첨부 파일 목록(리디자인 v3 2026-10-12 — 참조 디자인 '첨부파일' 패턴): 굵은 위선 아래 파일명 줄마다 오른쪽에 「내려받기 | 열기」.
  *  열기는 브라우저가 바로 여는 형식(PDF)만. 형식·크기·쪽수를 글자로 함께 적는다(아이콘만으로 구분하지 않음). */
-interface Item { label: string; href: string; kind: 'PDF' | 'Word' | '한글'; size?: string; pages?: number; download: string }
+interface Item { label: string; href: string; kind: 'PDF' | 'Word' | '한글' | '엑셀'; size?: string; pages?: number; download: string }
 interface Props { items: Item[]; title?: string }
 const { items, title = '첨부 파일' } = Astro.props;
 ---
@@ -10,7 +10,7 @@ const { items, title = '첨부 파일' } = Astro.props;
   <ul>
     {items.map(i => (
       <li>
-        <span class="att-name"><span class={`att-kind k-${i.kind === '한글' ? 'hwp' : i.kind.toLowerCase()}`}>{i.kind}</span>{i.label}<span class="meta"> · {i.size}{i.pages ? ` · ${i.pages}쪽` : ''}</span></span>
+        <span class="att-name"><span class={`att-kind k-${i.kind === '한글' ? 'hwp' : i.kind === '엑셀' ? 'xlsx' : i.kind.toLowerCase()}`}>{i.kind}</span>{i.label}<span class="meta"> · {i.size}{i.pages ? ` · ${i.pages}쪽` : ''}</span></span>
         <span class="att-acts"><a href={i.href} download={i.download}>내려받기</a>{i.kind === 'PDF' && <><span aria-hidden="true">|</span><a href={i.href} target="_blank" rel="noopener">열기</a></>}</span>
       </li>
     ))}

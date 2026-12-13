@@ -160,7 +160,7 @@ export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     num('⑬', '가산세액', won(c.pen), won(c.pen), c.pen == null ? '신고서 가산세액 계(당초와 같음)' : '당초와 같음');
     num('⑭', '공제 및 감면세액', won(credit), won(credit), credit == null ? '신고서 경감·공제세액 등(당초와 같음)' : '⑫ + ⑬ − ⑮ (당초와 같음)');
     num('⑮', '납부할 세액', won(c.due), c.due == null ? '' : won(c.due - c.delta), c.due == null ? `신고서 차감·가감하여 납부할 세액 − ${fmt(c.delta)}` : '');
-    row([th('⑯ 국세환급금 계좌신고', 46), { w: 140, segs: [{ t: '거래은행             은행           지점    계좌번호 ' }, { t: '(비워 두면 국세환급금 통지서로 — 계좌는 홈택스 화면에서)', size: 7, hint: true }] }], 8 * MM);
+    row([th('⑯ 국세환급금 계좌신고', 46), { w: 140, segs: [{ t: '거래은행             은행           지점    계좌번호 ' }, ...(office ? [] : [{ t: '(비워 두면 국세환급금 통지서로 — 계좌는 홈택스 화면에서)', size: 7, hint: true }])] }], 8 * MM);
     row([th('⑰ 환급받을 세액', 46), { w: 140, segs: [{ t: `${fmt(c.delta)} 원`, size: 12, bold: true }], align: 'r' }], 9 * MM, 1.4);
     y -= 2 * MM;
     row([{ w: 186, segs: [{ t: '「국세기본법」 제45조의2, 같은 법 시행령 제25조의3, 「소득세법」 제118조의15 및 같은 법 시행령 제178조의11에 따라 위와 같이 청구합니다.' }] }], 10 * MM);
@@ -244,7 +244,7 @@ export async function reasonDocPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     para('4. 붙임', 11.5, true, 0, INK, KEEP); y -= 1 * MM; (att ? att.list : attachList(c)).forEach((x, i) => para(`${i + 1}. ${x}`, 10, false, 4 * MM));
     /* 사유서가 한 쪽을 넘겨 ※ 줄 한두 줄만 다음 쪽에 남던 것(2026-12-08 2021년 제2기 예정 재검토) → 괄호 속 설명은 떼고 파일 번호만(자세한 목록은 00 안내) */
     const brief = (x: string) => x.replace(/\(((?:엑셀 )?\d\d[a-z]?) — [^()]*\)$/, '($1)').replace(/\((?!(?:엑셀 )?\d\d[a-z]?\))[^()]*\)$/, '');
-    if (att?.later?.length) { y -= 2 * MM; para(`※ 아래 자료는 세무서가 증빙을 요구하면 그때 냅니다(자세한 목록은 이 폴더 00 안내): ${att.later.map(brief).join(' · ')}`, 9.5, false, 4 * MM); } y -= 6 * MM;
+    if (att?.later?.length) { y -= 2 * MM; para(`※ 아래 자료는 세무서가 증빙을 요구하면 그때 냅니다: ${att.later.map(brief).join(' · ')}`, 9.5, false, 4 * MM); } y -= 6 * MM;
     if (!office) para('이 사유서는 지난 신고서(와 매입 목록)를 다시 계산한 결과입니다. 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다.', 8.5, false, 0, MUTED);
   }
   return kit ? null : await K.save();

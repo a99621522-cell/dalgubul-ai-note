@@ -438,7 +438,7 @@ ok('④ 대리인 꾸러미 넘기기 항목(D-day = 신고 D-day − 60)', /세
     ok('P9 00 할 일에 과장 보고 없음 · 종량제 봉투 근거에 폐기물관리법 제14조', !/과장/.test(t0) && /폐기물관리법 제14조/.test(tt), tt.includes('종량제') ? '' : 'tools 쪽에 종량제 없음'); }
   /* P8 경정청구서 ①·⑤·날짜를 신고서에서 읽어 채움(운영자 2026-11-24 '기관장 성명 등도 입력하지 않도록') */
   { let txt = '', why8 = ''; try { const f2 = path.join(os.tmpdir(), 'vat-p8.pdf'); fs.writeFileSync(f2, execSync(`unzip -p "${zp}" "02_경정청구서(별지16의2)_신고서별.pdf"`, { maxBuffer: 64 << 20 })); txt = execSync(`pdftotext -layout "${f2}" -`).toString(); } catch (e) { why8 = String(e).slice(0, 80); }
-    ok('P8 경정청구서에 대표자 성명·사업장 전화·청구 날짜가 채워짐(서면이면 서명·직인만)', why8 ? /pdftotext/.test(why8) : (/김시험/.test(txt) && /053-000-0000/.test(txt) && new RegExp(`${new Date().getFullYear()}년 ${new Date().getMonth() + 1}월 ${new Date().getDate()}일`).test(txt) && /국세환급금 통지서/.test(txt)), why8 || txt.replace(/\s+/g, ' ').slice(0, 200)); }
+    ok('P8 경정청구서에 대표자 성명·사업장 전화·청구 날짜가 채워짐(서면이면 서명·직인만) · 계좌 칸에 화면 안내 없음(2026-12-13)', why8 ? /pdftotext/.test(why8) : (/김시험/.test(txt) && /053-000-0000/.test(txt) && new RegExp(`${new Date().getFullYear()}년 ${new Date().getMonth() + 1}월 ${new Date().getDate()}일`).test(txt) && !/비워 두면 국세환급금 통지서/.test(txt)), why8 || txt.replace(/\s+/g, ' ').slice(0, 200)); }
   /* P7 화면 확인 버튼(적을 것 없음) → 등급·청구액·답변·할 일이 바뀜(2026-11-24 운영자 '공무원이 기재 할 일을 최대한 줄여') */
   const nRadio = await pg.locator('#rf-confirm input[type=radio]').count();
   await pg.evaluate(() => localStorage.setItem('vat-confirm-v1', JSON.stringify({ '시험구': { fac: { '시험체육센터': { seats: 'no', lessons: 'no', sales: 'yes' }, '시험구민운동장': { seats: 'no', lessons: 'no', sales: 'yes' }, '시험오토캠핑장': { sales: 'no' } }, apport: 'supply', g3: 'together' } })));

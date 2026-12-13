@@ -110,7 +110,7 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
     const [dl2] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const top = unz(fs.readFileSync(await dl2.path())); let txt = '';
     for (const [n, d] of Object.entries(top)) { if (!d || !/(^|\/)0[67]_/.test(n)) continue; for (const [m, e] of Object.entries(unz(d))) if (e && /\.(xml|txt|csv)$/.test(m) && !/^03_/.test(m)) txt += e.toString('utf8') + '\n'; }
     const yml = fs.readFileSync(path.join(process.cwd(), 'data/vat/rules.yml'), 'utf8'); const adv = [...yml.matchAll(/\n  - id: [^\n]+\n    adverse: true\n(?:    [^\n]*\n)*?    "no": ([^\n(]+)/g)].map(m => m[1].trim());
-    const pats = [/회신\(20\d\d-\d\d-\d\d\)/, /세무서가 그렇게 보면/, /청구하면 세무서가/, /먼저 볼 곳/, /조사 메모/, /\[20\d\d-\d\d-\d\d [^\]]*조사\]/, /(넣으|올리|표시하|고르)세요/, /지금 판단 —/, /세무서가 물으면 답할 것/];
+    const pats = [/회신\(20\d\d-\d\d-\d\d\)/, /세무서가 그렇게 보면/, /청구하면 세무서가/, /먼저 볼 곳/, /조사 메모/, /\[20\d\d-\d\d-\d\d [^\]]*조사\]/, /(넣으|올리|표시하|고르|채우|적으|확인하)세요/, /지금 판단 —/, /세무서가 물으면 답할 것/, /판정은 참고이며 기관의 판단/, /붙임 엑셀/];
     const hit = [...pats.filter(r => r.test(txt)).map(String), ...adv.filter(a => txt.includes(a))];
     ok('G23x 세무서에 내는 06·07 에 기관 안의 글·반대 결론 사례 없음', txt.length > 1000 && !hit.length, JSON.stringify({ len: txt.length, adv, hit })); }
   /* G23d 먼저 신청하고 증빙은 세무서가 요구하면(운영자 2026-12-07): 00 안내에 그 절, 07 파일 이름이 '세무서가 요구하면 내는 증빙' */

@@ -15,7 +15,7 @@ import type { FiledDoc } from './vat_unlock';
 
 export type QFile = { name: string; data: string | Uint8Array };
 /** 사용료 수입과 신고 과세표준의 과세기간별 대조(vat_review salesCmp — 운영자 2026-12-08 평가 6): exp 는 과세 시설 공급가액(실적 또는 세입예산 ÷ 2 ÷ 1.1 어림), filed 는 신고서 과세 매출 공급가액, base 는 과세표준 명세 업종 줄 */
-export type SalesCmp = { k: string; facs: { fac: string; exp: number; src: '실적' | '실적표' | '예산 어림' }[]; exp: number; est: boolean; filed: number | null; base: { code: string; label: string; amt: number }[]; diff: number | null };
+export type SalesCmp = { k: string; facs: { fac: string; exp: number; src: '실적' | '실적표' | '예산 어림' }[]; exp: number; est: boolean; filed: number | null; base: { code: string; label: string; amt: number }[]; diff: number | null; part?: boolean };   /* part — 그 과세기간에 확정신고서가 아직 없음(예정 신고분만, 2026-12-13 여덟 번째 검토): 반기 수입과 석 달 신고를 견주지 않는다 */
 export type QItem = { key: string; folder: string; label: string; c: CorrDoc; q?: QCase };
 
 const won = (v: number | null | undefined) => v == null ? '' : v < 0 ? `△${fmt(-v)}` : fmt(v);
@@ -298,7 +298,11 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
     gst[G.length] = 1; G.push(['과세 시설 수입 합계', '', SC.exp, SC.est ? '어림 포함' : '실적']); G.push([]);
     for (const b of SC.base) G.push(['신고서 과세표준 명세', `${b.code ? `${b.code} ` : ''}${b.label}`, b.amt, '올린 신고서(예정+확정)']);
     gst[G.length] = 1; G.push(['신고한 과세 매출 공급가액', '', SC.filed ?? '', SC.filed === null ? '신고서를 읽지 못함' : '신고서 (1)~(4)']);
-    gst[G.length] = 1; G.push(['차이(수입 − 신고)', '', SC.diff ?? '', SC.diff === null ? '' : SC.diff > 0 ? (SC.est ? '수입(어림 포함)이 신고보다 많음 — 어림 줄(2026 세입예산)이 섞여 있어 이 차이만으로 누락을 말할 수 없음. 어림 줄을 그 과세기간 세입 결산으로 바꿔 다시 견주기' : '수입이 신고보다 많음 — 그 시설 사용료가 과세 매출에 다 들어갔는지 세입 결산과 맞춰 보기(세무서가 경정청구를 검토하며 함께 볼 수 있음)') : '신고가 수입 이상 — 매출 쪽 위험 낮음']);
+    gst[G.length] = 1; G.push(['차이(수입 − 신고)', '', SC.diff ?? '', SC.diff === null ? (SC.part ? '확정 신고 전(예정 신고분만 들어옴) — 반기 수입과 견주지 않음' : '') : SC.diff > 0 ? (SC.est ? '수입(어림 포함)이 신고보다 많음 — 어림 줄(2026 세입예산)이 섞여 있어 이 차이만으로 누락을 말할 수 없음. 어림 줄을 그 과세기간 세입 결산으로 바꿔 다시 견주기' : '수입이 신고보다 많음 — 그 시설 사용료가 과세 매출에 다 들어갔는지 세입 결산과 맞춰 보기(세무서가 경정청구를 검토하며 함께 볼 수 있음)') : '신고가 수입 이상 — 매출 쪽 위험 낮음']);
+    /* 같은 해 두 과세기간을 합쳐 견줌(2026-12-13 여덟 번째 검토) — 공유재산 대부료처럼 1년치를 한 번에 받는 수입은 한 과세기간에 몰려, 반기만 견주면 다른 반기가 '수입이 신고보다 많음'으로 읽힌다 */
+    { const y = c.k.slice(0, 4); const Y = (ev.salesCmp ?? []).filter(x => x.k.startsWith(`${y}-`)); if (Y.length === 2 && Y.every(x => x.filed !== null && !x.part)) { const e2 = Y.reduce((n, x) => n + x.exp, 0), f2 = Y.reduce((n, x) => n + (x.filed ?? 0), 0);
+      G.push([]); gst[G.length] = 1; G.push([`${y}년 두 과세기간 합 — 수입`, '', e2, Y.some(x => x.est) ? '어림 포함' : '실적']); gst[G.length] = 1; G.push([`${y}년 두 과세기간 합 — 신고한 과세 매출`, '', f2, '두 과세기간 신고서 (1)~(4)']);
+      gst[G.length] = 1; G.push([`${y}년 차이(수입 − 신고)`, '', e2 - f2, e2 - f2 > 0 ? '한 해를 합쳐도 수입이 신고보다 많음 — 그 해 세입 결산과 과세 매출을 맞춰 보기' : '한 해를 합치면 신고가 수입 이상 — 반기 차이는 1년치를 한 번에 받는 수입(대부료 등)이 한 과세기간에 몰린 것으로 보임']); } }
     G.push([], [SC.est ? '「어림」 줄은 세입예산 연 수입으로 짐작한 값이라 그 과세기간 실제 수입과 다를 수 있습니다(실적표가 있는 시설은 실적 값). 판정은 참고이며 기관의 판단이 아닙니다.' : '시설 수입은 기관이 낸 사용료 수입 실적표(연간)와 과세기간별 실적을 쓴 값입니다. 판정은 참고이며 기관의 판단이 아닙니다.']); }
   else G.push(['이 과세기간에 견줄 과세 시설 수입 자료 없음(기관 설정 메모의 세입예산서 줄·과세기간별 실적이 없음)']);
   /* 8. 카드 가맹점 과세유형 확인(2026-12-13 분기 서류 네 번째 검토): 간이과세자 가운데 영수증 발급 대상(2021. 7. 1. 전에는 간이과세자 모두)에게 받은 카드 전표는 공제되지 않는다(법 제46조 제3항).

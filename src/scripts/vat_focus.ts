@@ -154,7 +154,7 @@ export function importFeeSheet(org: Org | null, rows: string[][], today = new Da
   const hits: { name: string; years: number[]; n: number }[] = [];
   for (const a of acc.values()) { const ps = { ...(a.f.psplit ?? {}) }; const ys: number[] = [];
     for (const y of Object.keys(a.y).map(Number).sort()) { const o = a.y[y]; if (!(o.tax + o.ex > 0)) continue; let put = false;
-      for (const h of [1, 2]) { const p = claimPeriod(`${y}-${h === 1 ? '03' : '09'}-01`, today); const end = new Date(y, h === 1 ? 6 : 12, 1); if (!p || p.days < 0 || end > today) continue; ps[p.key] = { tax: Math.round(o.tax / 2), ex: Math.round(o.ex / 2) }; put = true; }
+      for (const h of [1, 2]) { const p = claimPeriod(`${y}-${h === 1 ? '03' : '09'}-01`, today); const end = new Date(y, h === 1 ? 6 : 12, 1); if (!p || p.days < 0 || end > today) continue; ps[p.key] = { tax: Math.round(o.tax / 2), ex: Math.round(o.ex / 2), yr: y, ytax: Math.round(o.tax), yex: Math.round(o.ex) };   /* yr: 연간 실적을 나눈 값 — 판정 글에 '그 해 연간 실적 비율'로 적는다(2026-12-13 여섯 번째 검토) */ put = true; }
       if (put) ys.push(y); }
     if (!ys.length) continue; a.f.psplit = ps; a.f.note = `${a.f.note ?? ''} [사용료 수입 실적표 ${ymd(today)}] ${ys[0]}~${ys[ys.length - 1]}년 연간 실적 ÷ 2 로 ${Object.keys(ps).length}개 과세기간 입력(과세 줄은 부가세를 뺀 공급가액)`.trim(); hits.push({ name: a.f.name, years: ys, n: a.n }); }
   const annual: { name: string; years: number[] }[] = [];

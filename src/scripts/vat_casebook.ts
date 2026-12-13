@@ -182,7 +182,10 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
     /* 옹벽·석축(wall)을 공제 몫에 넣은 시설(WORKS_V 5)이 이 분기에 있으면 그 근거 — 2026-12-09 운영자 '근거가 있으면 넣고 근거도 반영해' */
     const wkOf = (fac: string) => WK[fac] ?? Object.entries(WK).find(([k]) => k.split('(')[0] === fac.split('(')[0])?.[1];
     const wlH = F.some(f => { const w = wkOf(f.fac); return !!w && w.wallOk === false && w.lines.some(l => l.cls === 'wall'); }) ? ' 조성공사의 옹벽·석축 가운데 건물·시설을 받치는지 도면으로 확인하지 않은 것은 이번 청구의 공제 몫에 넣지 않았음.' : '';
-    const wlS = (F.some(f => { const w = wkOf(f.fac); return !!w && w.wallOk !== false && w.lines.some(l => l.cls === 'wall'); }) ? ' 조성공사의 옹벽·석축은 콘크리트·석재로 따로 쌓은 구조물로 토지와 구분되는 감가상각자산인 구축물이므로 과세 면적 비율로 공제하였음(부가가치세 집행기준 39-80-1, 조세심판원 조심2014부3273·조심2013부1373, 국세청 심사부가2010-0206·심사부가2008-0092; 흙깎기·흙쌓기·부지 정지 공종은 토지 관련으로 뺌).' : '') + wlH;
+    /* 공제 몫에 넣은 옹벽이 어느 공사의 것인지로 부른다 — 2026-12-13 분기 서류 재검토: 조성공사 옹벽을 뺀 뒤에도 '조성공사의 옹벽은 공제하였음'이라 적혀(넣은 것은 건립공사 옹벽뿐) 사실과 달랐음 */
+    const wlIn = F.filter(f => { const w = wkOf(f.fac); return !!w && w.wallOk !== false && w.lines.some(l => l.cls === 'wall'); }); const wlB = wlIn.filter(f => /건립|신축|증축/.test(f.fac)).length;
+    const wlWho = wlB === wlIn.length ? '건립공사' : wlB ? '건립·조성공사' : '조성공사';
+    const wlS = (wlIn.length ? ` ${wlWho}의 옹벽·석축은 콘크리트·석재로 따로 쌓은 구조물로 토지와 구분되는 감가상각자산인 구축물이므로 과세 면적 비율로 공제하였음(부가가치세 집행기준 39-80-1, 조세심판원 조심2014부3273·조심2013부1373, 국세청 심사부가2010-0206·심사부가2008-0092; 흙깎기·흙쌓기·부지 정지 공종은 토지 관련으로 뺌).` : '') + wlH;
     const tail = `${apS}${wkS}${wlS}${cardS} 세부 근거는 붙임 엑셀·사유서.`;
     /* 개관 전(건립·조성 중) 분기는 '사용료를 과세 매출로 신고하는 시설'이 그 분기의 사실이 아니다 — 공사비는 과세사업에 '사용될' 재화·용역의 매입세액(법 제38조 제1항 제1호)이고 개관 뒤 사용료를 과세 매출로 신고한다는 문장으로(2026-12-08 실자료 재검토, 2021~2025년 공사 분기) */
     const building = F.some(f => /건립|조성|신축|건설/.test(f.fac));

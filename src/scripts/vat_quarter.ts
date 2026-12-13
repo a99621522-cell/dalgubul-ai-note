@@ -238,6 +238,9 @@ const ART_USE: Record<string, string> = {
   'decree|제82조': '공통매입세액 정산 — 예정사용면적 등으로 나눈 것을 확정된 비율로 다시 계산',
   'act|제26조': '국가·지방자치단체가 공급하는 재화·용역의 면세(제1항 제19호) — 그 범위를 시행령 제46조가 정함',
   'act|제46조': '신용카드매출전표등 수령명세서를 낸 매입세액의 공제(제3항) — 지방자치단체구매카드 매입분을 (15)에 더하는 근거',
+  'decree|제4조': '사업의 구분 — 업종은 한국표준산업분류로 가림(제1항), 시설이 과세 업종(기타 스포츠시설 운영업 등)인지의 기준',
+  'decree|제108조': '가산세 — 경정청구서와 함께 낸 매입처별 세금계산서합계표의 매입세액에는 가산세를 매기지 않음(제6항)',
+  'act|제60조': '가산세 — 매입처별 세금계산서합계표를 경정청구서와 함께 내 공제받는 경우는 합계표 가산세 제외(제7항 제2호 단서)',
   'act|제49조': '확정신고 — 예정신고 때 빠진 매입세액은 확정신고에 넣음(제1항 단서, 예정신고분 경정청구 기한 다툼 때 대안)',
 };
 /** 이 경정에 쓰는 까닭(ART_USE)이 있는 조문만 06 근거 법령 시트·07 조문 파일·05 목록에 넣는다 — 시설 유형 분류용 조문(시행규칙 제35조 국군 관계자, 영 제41조 주택 임대, 영 제3조 용역의 범위, 영 제65조 임대 공급가액)이 까닭 없이 섞여 세무서가 되물을 수 있던 것(2026-12-08 실자료 재검토) */
@@ -471,7 +474,14 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     if (/시행령 제8[12]조|안분|정산/.test(txt)) { shared = true; } }
   if (shared) { addArt({ law: 'act', art: '제40조' }); addArt({ law: 'decree', art: '제81조' }); for (const r of SHARED_RULINGS) if (!rul.includes(r)) rul.push(r); }
   if (works) { addArt({ law: 'decree', art: '제80조' }); addArt({ law: 'decree', art: '제82조' }); }
-  if (added) addArt({ law: 'decree', art: '제74조' });
+  if (added) { addArt({ law: 'decree', art: '제74조' }); addArt({ law: 'decree', art: '제108조' }); addArt({ law: 'act', art: '제60조' }); }
+  /* 07 근거 요약·시설 법 설명이 드는 조문도 02_법령_조문에(같은 검토: 시행령 제4조를 인용하고 붙이지 않았음) — '시행령'만 쓴 것은 부가가치세법 시행령 */
+  { const KEY2: Record<string, string> = { '국세기본법': 'basic', '부가가치세법': 'act', '부가가치세법 시행령': 'decree', '부가가치세법 시행규칙': 'rule', '시행령': 'decree', '시행규칙': 'rule' };
+    const txt = L.join('\n').replace(/같은 법 시행령/g, '부가가치세법 시행령');
+    for (const m of txt.matchAll(/(국세기본법|부가가치세법)?\s*(시행령|시행규칙)?\s*((?:제\d+조(?:의\d+)?(?:\s*제\d+항)?(?:\s*제\d+호)?\s*[·,및]?\s*)+)/g)) { if (!m[1] && !m[2]) continue; if (m[1] === '국세기본법' && m[2]) continue; const law = KEY2[m[1] && m[2] ? `${m[1]} ${m[2]}` : (m[1] ?? m[2])!]; if (!law) continue; for (const x of m[3].matchAll(/제\d+조(?:의\d+)?/g)) addArt({ law, art: x[0] }); } }
+  if (/예정/.test(it.c.kind ?? '')) addArt({ law: 'act', art: '제49조' });   /* 04 주석이 드는 가산세 없음(시행령 제108조 제6항)까지 — 2026-12-13 일곱 번째 검토 */
+  /* 예정신고분은 06 「경정 내용」 기한 칸이 서면법규과-385(확정신고기한부터 5년)에 기댄다 — 그 회신을 03·06 판례 시트에 붙임(일곱 번째 검토: 인용만 하고 붙이지 않았음) */
+  if (/예정/.test(it.c.kind ?? '') && !rul.includes('nts-2013-385')) rul.push('nts-2013-385');
   /* 반대 결론 사례(rules.yml adverse: true)는 담당자용 — 세무서에 내는 06·07 에 붙이지 않는다(2026-12-13 분기 서류 세 번째 검토) */
   const R = rul.map(id => (D.rulings ?? []).find(r => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r && !r.adverse);
   L.push('', '■ 근거 법령(02_법령_조문 — 국가법령정보센터 현행 원문)', ...arts.map(b => `  ${LAWFULL[b.law] ?? b.law} ${b.art}`),

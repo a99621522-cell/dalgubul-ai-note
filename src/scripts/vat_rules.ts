@@ -7,7 +7,7 @@
 export type Basis = { law: string; art: string };
 /** 유권해석·판례·심판례(rules.yml rulings, 2026-10-28) — 번호·요지만, 평가 없음 */
 export type Inquiry = { key: string; fac?: string; title: string; channel: string; facts: string[]; questions: string[]; views: { name: string; text: string }[]; laws: Basis[]; rulings?: string[]; attach?: string[] };
-export type Ruling = { id: string; kind: string; no: string; title: string; gist: string; note?: string; src?: string; url?: string; verify?: boolean; law_id?: number; ulex?: string; tt?: string; text?: string };
+export type Ruling = { id: string; kind: string; no: string; title: string; gist: string; note?: string; src?: string; url?: string; verify?: boolean; law_id?: number; ulex?: string; tt?: string; text?: string; adverse?: boolean /* 우리 결론과 반대인 사례 — 사이트·질의 초안에만, 세무서에 내는 06·07 에는 붙이지 않음 */ };
 export type Opt = { key: string; name: string };
 export type Glossary = { key: string; term: string; plain: string; text: string; basis?: Basis[] };
 export type FacilityRule = { key: string; name: string; status: 'taxable' | 'exempt' | 'check'; group: string; note: string; verify?: boolean; interp?: boolean; cond?: string; rulings?: string[]; basis: Basis[]; contractor_status?: 'taxable' | 'exempt' | 'check' | 'none'; contractor_note?: string; rulings?: string[] };
@@ -131,7 +131,7 @@ export type AskOpt = { label: string; patch?: { type?: string; run?: Run; note?:
 export type AskDef = { id: string; q: string; why?: string; opts: AskOpt[]; default?: number; group?: string; gq?: string; gyes?: number };
 export type Preset = { key: string; org: string; read: string; note: string; findings?: string[]; sources: { title: string; url: string; eff: string }[]; facilities: { name: string; type: string; op?: string; run?: string; share?: number; contractor?: string; term?: string; note?: string; alias?: string[]; ask?: AskDef[]; confirmed?: Confirmed; rev_split?: { taxable: number; exempt: number; basis: string }; split?: { match: string; to: string }[]; sub?: boolean; works?: boolean /* 공사 내역서(엑셀)를 올리면 공종별로 나눠 공제 몫을 정하는 건립공사 묶음(청구를 미루지는 않음) */; parking?: 'common'; period_values?: Record<string, { tax: number; ex: number }>; period_split?: boolean | { tax: string; ex: string }; reg_date?: string; entrust_plan?: string; law?: FacLaw; evidence?: { name: string; text: string }[] }[] };
 /** 시설별 법 규정·국세청 회신 — 담당자가 읽는 설명(예시 설정 law). items 는 제목·본문, rulings 는 rules.yml rulings id, sales 는 '국세청 답변대로 하면(면세)' 매출세액 환급 어림 근거 */
-export type FacLaw = { items: { t: string; b: string }[]; rulings?: string[]; sales?: { amt: number; basis: string; ks?: string[] } };
+export type FacLaw = { items: { t: string; b: string; tx?: boolean | string /* 세무서에 내는 06·07 에 붙일 항목만 true(문장을 바꿔 붙이면 그 글) — 없으면 담당자용(지금 판단·위험·기관 회신·할 일)이라 붙이지 않음 */ }[]; rulings?: string[]; sales?: { amt: number; basis: string; ks?: string[] } };
 /** 세출 사업·부서 글자 → 시설 자동 귀속 규칙(붙여넣기 때 사업명·부서 열로 '어디에'를 자동으로, 담당자가 고른 결과를 배워 쌓는다 — 세무회계법인 관점 3번) */
 export type MapRule = { pat: string; fid: string; use?: UseQ };
 /** filing: 신고를 누가 하나 — self 기관이 직접(기본) / agent 세무대리인(회계사·세무사)에게 의뢰(agent_org 는 대리인 기관 이름만, 사람 이름·전화 없음). 어느 쪽이든 근거 자료는 기관이 만든다(운영자 2026-11-03) */

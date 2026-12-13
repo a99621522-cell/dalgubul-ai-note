@@ -100,11 +100,19 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
 { await pg.evaluate(() => { const d = document.getElementById('rf-qtr'); if (d) d.open = true; });
   const has = await pg.waitForSelector('#rf-dl-q-0', { timeout: 60000 }).then(() => true).catch(() => false);
   let names = '', xl = {}; if (has) { const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const buf = fs.readFileSync(await dl.path());
-    xl = { file: buf.includes(Buffer.from('06_경정내용·근거법령·판례·국세청회신.xlsx')), sheets: ['경정 내용', '근거 법령', '판례·국세청 회신', '증빙 목록', '세무서가 물으면 답할 것', '사용료 수입 대조'].filter(n => buf.includes(Buffer.from(`name="${n}"`))).length, ver: buf.includes(Buffer.from('계산 버전')), law: buf.includes(Buffer.from('제45조의2')), first: buf.includes(Buffer.from('먼저 신청하고, 증빙은 세무서가 요구하면')), seven: buf.includes(Buffer.from('07_세무서가_요구하면_내는_증빙')) };
+    xl = { file: buf.includes(Buffer.from('06_경정내용·근거법령·판례·국세청회신.xlsx')), keep: buf.includes(Buffer.from('08_기관_보관용(세무서_질문_대비·사용료_수입_대조)_내지_않음.xlsx')), sheets: ['경정 내용', '근거 법령', '판례·국세청 회신', '증빙 목록', '세무서가 물으면 답할 것', '사용료 수입 대조'].filter(n => buf.includes(Buffer.from(`name="${n}"`))).length, ver: buf.includes(Buffer.from('계산 버전')), law: buf.includes(Buffer.from('제45조의2')), first: buf.includes(Buffer.from('먼저 신청하고, 증빙은 세무서가 요구하면')), seven: buf.includes(Buffer.from('07_세무서가_요구하면_내는_증빙')) };
     names = ['00_먼저_읽기(제출_순서·기한).txt', '01_경정청구서와_첨부서류(01~05).pdf'].filter(n => buf.includes(Buffer.from(n))).join(','); }
   const n = await pg.locator('.rf-qc').count();
   ok('G23 분기별 경정청구 서류 — 신고서마다 받기(안내·제출서류 PDF)', has && n >= 1 && names.split(',').length === 2, `${n}줄 · ${names}`);
-  ok('G23b 분기마다 경정 내용·근거 법령·판례·국세청 회신 엑셀 한 파일(2026-12-04) + 세무서가 물으면 답할 것·사용료 수입 대조 시트·계산 버전(2026-12-08)', xl.file && xl.sheets === 6 && xl.law && xl.ver, JSON.stringify(xl));
+  ok('G23b 분기마다 경정 내용·근거 법령·판례·국세청 회신 엑셀 한 파일(2026-12-04) + 세무서가 물으면 답할 것·사용료 수입 대조 시트(08 기관 보관용, 2026-12-13)·계산 버전(2026-12-08)', xl.file && xl.keep && xl.sheets === 6 && xl.law && xl.ver, JSON.stringify(xl));
+  /* G23x 세무서에 내는 06·07 에 기관 안의 글이 없는지(2026-12-13 분기 서류 세 번째 검토 — 운영자 '다시 검토해 할때마다 오류가 있네'): 기관 회신 날짜·조사 메모·사이트 조작 안내·반대 해석·반대 결론 사례(rules.yml adverse) */
+  if (has) { const unz = b => { const o = {}; let i = 0; while (i + 30 <= b.length && b.readUInt32LE(i) === 0x04034b50) { const m = b.readUInt16LE(i + 8), cs = b.readUInt32LE(i + 18), nl = b.readUInt16LE(i + 26), xl2 = b.readUInt16LE(i + 28); const nm = b.subarray(i + 30, i + 30 + nl).toString('utf8'), st0 = i + 30 + nl + xl2; o[nm] = m === 0 ? b.subarray(st0, st0 + cs) : null; i = st0 + cs; } return o; };
+    const [dl2] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('#rf-dl-q-0')]); const top = unz(fs.readFileSync(await dl2.path())); let txt = '';
+    for (const [n, d] of Object.entries(top)) { if (!d || !/(^|\/)0[67]_/.test(n)) continue; for (const [m, e] of Object.entries(unz(d))) if (e && /\.(xml|txt|csv)$/.test(m) && !/^03_/.test(m)) txt += e.toString('utf8') + '\n'; }
+    const yml = fs.readFileSync(path.join(process.cwd(), 'data/vat/rules.yml'), 'utf8'); const adv = [...yml.matchAll(/\n  - id: [^\n]+\n    adverse: true\n(?:    [^\n]*\n)*?    "no": ([^\n(]+)/g)].map(m => m[1].trim());
+    const pats = [/회신\(20\d\d-\d\d-\d\d\)/, /세무서가 그렇게 보면/, /청구하면 세무서가/, /먼저 볼 곳/, /조사 메모/, /\[20\d\d-\d\d-\d\d [^\]]*조사\]/, /(넣으|올리|표시하|고르)세요/, /지금 판단 —/, /세무서가 물으면 답할 것/];
+    const hit = [...pats.filter(r => r.test(txt)).map(String), ...adv.filter(a => txt.includes(a))];
+    ok('G23x 세무서에 내는 06·07 에 기관 안의 글·반대 결론 사례 없음', txt.length > 1000 && !hit.length, JSON.stringify({ len: txt.length, adv, hit })); }
   /* G23d 먼저 신청하고 증빙은 세무서가 요구하면(운영자 2026-12-07): 00 안내에 그 절, 07 파일 이름이 '세무서가 요구하면 내는 증빙' */
   ok('G23d 00 안내 — 먼저 신청, 증빙은 세무서가 요구하면 · 07 이름', xl.first && xl.seven, JSON.stringify({ first: xl.first, seven: xl.seven })); }
 /* G23f 신고서 대비 경정 비교 엑셀(운영자 2026-12-08 '비교 엑셸 자료는 앱에서도 다운 받을 수 있게해'): 단추 하나로 5시트 엑셀, 분기 수·합계가 분기 표와 같음 */

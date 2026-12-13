@@ -63,7 +63,7 @@ function buildCases(D: Data, o: CbIn, pick?: (g: Grade) => boolean): { cases: Ca
     else if (c.est) { const tot = c.est.byFac.reduce((n, x) => n + x.est, 0) || 1; for (const x of c.est.byFac) m.set(x.fac, { fac: x.fac, type: x.type, share: x.share, n: 0, tax: x.est, claim: Math.round(c.est.amt * x.est / tot), label: '나라장터 계약 어림' + (typeof x.share === 'number' && x.share < 1 ? `(과세 몫 ${Math.round(x.share * 100)}% 반영)` : '') }); }
     return [...m.values()].sort((a, b) => b.claim - a.claim); }
   /* 등급 고르기(세무서 설득 꾸러미 '먼저 낼 묶음' = 1·2등급) — 고른 쟁점의 시설만 남기고 돌려받을 몫을 그 합으로 */
-  if (pick) for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue; const all = issuesOf(D, o, c, facsOf, docs); const sel = all.filter(i => pick(i.grade)); const g = sel.reduce((n, i) => n + i.amt, 0);
+  if (pick) for (const c of cases) { if (c.left < 0 || c.gain <= 0) continue; const all = issuesOf(D, o, c, facsOf, docs); const sel = all.filter(i => pick(i.grade)); const g = sel.reduce((n, i) => n + i.amt, 0);
     /* 건수·세액은 그 시설의 청구 몫이 있는 줄 전부(수정세금계산서의 음수 줄도) — 공제 몫은 비례 배분한 쟁점 금액이 아니라 그 시설 줄의 공제 몫 합(2026-12-08 2024년 제2기 확정 재검토: 음수 줄이 빠져 건수·세액이 실제보다 크게 적히던 것) */
     c.held = all.filter(i => !pick(i.grade) && !i.wall /* 옹벽 확인 뒤 몫은 시설 줄이 청구에 그대로 있어 '뺀 시설'이 아님 — 사유서 문장·공종 분류표로 */).map(i => { const R = c.rows.filter(r => r.claim !== 0 && r.fac === i.fac); return { fac: i.fac, grade: i.grade, n: R.length, tax: R.reduce((n, r) => n + r.tax, 0), amt: R.reduce((n, r) => n + r.claim, 0), why: i.why }; });
     if (c.mode === 'corr') { if (!g) { c.gain = 0; c.corr = undefined; c.mode = 'none'; } continue; }
@@ -218,6 +218,13 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
 
 /** 신고서(분기)마다 그 신고의 원본 신고서·이번에 공제로 옮기는 매입 건·시설 합계 — caseCorrDocs 와 같은 열쇠('YYYY-H|0예정·1확정')·같은 등급 고르기(분기별 경정청구 서류, 2026-12-03) */
 export type QCase = { d: FiledDoc; k: string; pre: boolean; name: string; rows: CbRow[]; facs: { fac: string; type?: string; share?: number; n: number; tax: number; claim: number; label: string }[]; held: Held[]; due: string; cdue: string; left: number; mode: Case['mode']; listTax: number; split: Split };
+/** 확정신고가 아직인 과세기간의 예정신고 몫(2026-12-13 운영자 '넣어' — 2026년 3분기 몫을 2027년 1월 확정신고에) — 경정청구 대신 그 과세기간 확정신고서 (13) 예정신고 누락분으로(부가가치세법 제49조 제1항).
+ *  caseQuarters 와 같은 등급 고르기(pick)라 이번 청구 기준과 같은 몫. 분기 폴더는 만들지 않는다 */
+export type NextFin = { k: string; label: string; months: string; gain: number; noRows: boolean; finDue: string; cdue: string; facs: { fac: string; n: number; claim: number }[] };   /* noRows — 예정신고서는 올렸지만 그 석 달 지출 내역이 없어 셀 수 없음(수성구 2026-12: e호조 자료가 6월까지) */
+export function nextFinCases(D: Data, o: CbIn, pick?: (g: Grade) => boolean): NextFin[] {
+  const { cases, facsOf } = buildCases(D, o, pick);
+  return cases.filter(c => c.nextFin && (c.gain > 0 || (!c.rows.length && c.mode === 'none'))).map(c => ({ k: c.k, label: `${c.d.year}년 ${Math.ceil(c.d.from / 3)}분기 — 제${c.d.half}기 예정신고(${c.d.from}~${c.d.to}월)`, months: `${c.d.from}~${c.d.to}월`, gain: c.gain, noRows: c.gain <= 0, finDue: legalDue(c.d.year, c.d.half, false), cdue: c.cdue, facs: facsOf(c).filter(f => f.claim > 0).map(f => ({ fac: f.fac, n: f.n, claim: f.claim })) }));
+}
 export function caseQuarters(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Map<string, QCase> {
   const out = new Map<string, QCase>(); const { cases, facsOf } = buildCases(D, o, pick);
   for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue;

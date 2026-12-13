@@ -9,7 +9,7 @@ import { mountDrop, readTableFile, readTableFiles, readHwpx, tableText, looksFil
 import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, inSpans, bizStatusOf, ctrMoney, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
-import { caseBook, caseCorrDocs, caseIssues, caseQuarters, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
+import { caseBook, caseCorrDocs, caseIssues, caseQuarters, nextFinCases, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
 import { quarterItems, quarterFiles, quarterIndex, compareXlsx, addChecks, attachWorksOn, filingRows, ND, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
@@ -800,7 +800,7 @@ function init(D: Data) {
     void (async () => { const t0 = b.textContent ?? ''; b.disabled = true; b.textContent = '만드는 중…';
       try { const files: { name: string; data: string | Uint8Array }[] = [];
         const laws = await lawsJson(); const ev = { D, org, laws, works: worksAll(), workFiles: await worksFilesAll(), ctr: ctx, salesCmp: salesCmp() };
-        if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today, attachWorksOn(ev, org?.org ?? '')) });
+        if (all) files.push({ name: '00_분기별_목록.txt', data: quarterIndex(pick, org?.org ?? '', today, attachWorksOn(ev, org?.org ?? ''), (() => { try { return nextFinCases(D, cbIn(), g => g <= 2); } catch { return []; } })()) });
         if (all) files.push({ name: '00b_신고서대비_경정_비교.xlsx', data: new Uint8Array(await compareXlsx(pick, org?.org ?? '', today).arrayBuffer()) });   /* 운영자 2026-12-08 '비교 엑셸 자료는 앱에서도' — 모든 분기 묶음에도 같은 파일 */
         for (const it of pick) { b.textContent = all ? `만드는 중… ${pick.indexOf(it) + 1}/${pick.length}` : '만드는 중…'; files.push(...await quarterFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', today, ev)); }
         const name = all ? `분기별_경정청구서류_${org?.org ?? ''}_${today}` : `경정청구서류_${pick[0].folder}_${org?.org ?? ''}`;
@@ -913,7 +913,7 @@ function init(D: Data) {
       return out; })(), audf: (() => { const m = new Map<string, { k: string; lease: boolean | null; refund: boolean; nd: number }>();   /* 감사 지적 대조(2026-12-06 운영자 '국세청 신고서가 올라오면 감사지적한 사안도 반영되게해') — 과세기간마다 임대 업종 매출·환급·불공제 */
       for (const d of st.fdocs ?? []) { const k = `${d.year}-${d.half}`; const x = m.get(k) ?? { k, lease: null, refund: false, nd: 0 }; if (d.codes?.length || d.base?.length) x.lease = !!x.lease || (d.codes ?? []).some(c => /^70/.test(c.code) && !c.zero) || !!leaseAlt([d]); if ((d.due ?? 0) < 0) x.refund = true; m.set(k, x); }
       for (const f of S.values()) { const x = m.get(f.k); if (x) x.nd = (f.exemptNd ?? 0) + (f.ndReasons[2] ?? 0); }
-      return [...m.values()].sort((a, b) => a.k.localeCompare(b.k)); })(), filedState: Object.fromEntries(Object.entries(st.filed).map(([k, f]) => [k, { filed: f.filed, deduct: f.deduct }])), ctx: ctx ? { gov: ctx.gov.key, name: ctx.gov.name } : null, addChk: (() => { try { return (st.fdocs ?? []).length ? addChecks(quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2))) : []; } catch { return []; } })() } })); renderConf(); }
+      return [...m.values()].sort((a, b) => a.k.localeCompare(b.k)); })(), filedState: Object.fromEntries(Object.entries(st.filed).map(([k, f]) => [k, { filed: f.filed, deduct: f.deduct }])), ctx: ctx ? { gov: ctx.gov.key, name: ctx.gov.name } : null, nextFin: (() => { try { return (st.fdocs ?? []).length ? nextFinCases(D, cbIn(), g => g <= 2) : []; } catch { return []; } })(), addChk: (() => { try { return (st.fdocs ?? []).length ? addChecks(quarterItems(corrM(), caseQuarters(D, cbIn(), g => g <= 2))) : []; } catch { return []; } })() } })); renderConf(); }
   /* 지난 계산과 달라진 줄(운영자 2026-12-08 — 평가 4 '계산 버전과 바뀐 줄 목록을 앱 안에'): 청구 세액이 있는 건마다 열쇠(작성일자|승인번호|공급자 번호|공급가액|세액|품목 40자)와 청구 세액을 이 브라우저(IndexedDB)에 두고,
      다음 계산에서 합계·건·과세기간이 달라졋으면 어느 줄이 더해지고·빠지고·바뀌었는지 보이고 CSV 로 받는다. 같은 자료로 같은 결과면 지난 것을 그대로 둔다 — 운영자가 보던 rowdiff 와 같은 열쇠 */
   /* 마우스를 올리면 짧은 까닭(운영자 2026-12-10 '마우스 커서가 가면 이유가 뜨고 클릭하면 이유를 자세히') — 표가 가로 스크롤 상자 안이라 body 에 붙인 말풍선 하나를 자리 잡아 띄운다 */

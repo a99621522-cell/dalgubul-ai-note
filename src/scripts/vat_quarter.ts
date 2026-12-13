@@ -7,7 +7,7 @@ import { csvSafe, fmt, zipStore, lawUrl, VAT_BUILD, type Data, type Org, type Ba
 import type { Works } from './vat_works';
 import type { CtrCtx } from './vat_contracts';
 import { corrReason, type CorrDoc } from './vat_diag';
-import type { CbRow, QCase, Split } from './vat_casebook';
+import type { CbRow, QCase, Split, NextFin } from './vat_casebook';
 import { claimFormPdf, reasonDocPdf, cellName, koDate, type Kit, type Att } from './vat_claimform';
 import { xlsxBlob } from './xlsx_write';
 type Cell = string | number | null | undefined;
@@ -576,10 +576,13 @@ export function compareXlsx(items: QItem[], org: string, today: string): Blob {
     { name: '4. 바뀐 이유와 근거', rows: E, widths: [30, 110, 60], style: est }]);
 }
 
-export function quarterIndex(items: QItem[], org: string, today: string, attach = false): string {
+export function quarterIndex(items: QItem[], org: string, today: string, attach = false, nf: NextFin[] = []): string {
   const L = [...items].sort((a, b) => claimDue(...(a.c.k.split('-').map(Number) as [number, number])).localeCompare(claimDue(...(b.c.k.split('-').map(Number) as [number, number]))));
   return [`분기(신고서)별 경정청구 서류 — ${org} (${today})`, '', '신고서 한 장(한 분기)마다 폴더 하나입니다. 경정청구 기한이 가까운 것부터 내세요.', attach ? `먼저 신청하고, 증빙은 세무서가 요구하면 그때 냅니다 — 폴더마다 01 PDF 와 「${ATT_DIR}」 폴더의 준공(공사)내역서(공종 분류의 근거, 있는 분기만)를 내고, 06 엑셀·07 증빙 압축파일은 보관해 두다가 보완 요청이 오면 보냅니다.` : '먼저 신청하고, 증빙은 세무서가 요구하면 그때 냅니다 — 폴더마다 01 PDF 하나만 내고, 06 엑셀·07 증빙 압축파일은 보관해 두다가 보완 요청이 오면 보냅니다.', '같은 과세기간(1~6월·7~12월)의 예정·확정 경정청구서는 기한이 같으니 같은 날 함께 내세요(예정신고분도 확정신고기한부터 5년, 국세청 서면법규과-385).', '',
     ...L.map(it => { const [y, h] = it.c.k.split('-').map(Number); const cd = claimDue(y, h); const left = days(cd, today); return `- ${it.label}: 돌려받을 세액 ${fmt(it.c.delta)}원 · 기한 ${cd}${left >= 0 ? ` (D-${left})` : ' (지남)'} → 폴더 ${it.folder}`; }), '',
-    `합계 ${fmt(items.reduce((s, x) => s + x.c.delta, 0))}원 · ${items.length}건 · 계산 버전 ${VAT_BUILD}`, '', '판정은 참고이며 기관의 판단이 아닙니다.'].join('\r\n');
+    `합계 ${fmt(items.reduce((s, x) => s + x.c.delta, 0))}원 · ${items.length}건 · 계산 버전 ${VAT_BUILD}`, '',
+    /* 확정신고가 아직인 과세기간의 예정 몫 — 경정청구 폴더 없이 확정신고서 (13)으로(2026-12-13 운영자 '넣어') */
+    ...(nf.length ? ['■ 경정청구하지 않고 다음 확정신고에 넣는 몫(위 합계에 없음)', ...nf.map(x => x.noRows ? `- ${x.label}: 예정신고서는 올렸지만 ${x.months} 지출 내역이 없어 세지 못했습니다 → 그 지출을 올리면 ${koDate(x.finDue)}까지 내는 ${x.k.replace(/^(\d{4})-(\d)$/, '$1년 제$2기')} 확정신고서의 (13) 예정신고 누락분(매입) 칸에 넣을 몫을 셉니다(부가가치세법 제49조 제1항 — 이 과세기간 확정신고기한이 아직이라 경정청구 대상이 아님).` : `- ${x.label}: ${fmt(x.gain)}원 → ${koDate(x.finDue)}까지 내는 ${x.k.replace(/^(\d{4})-(\d)$/, '$1년 제$2기')} 확정신고서의 (13) 예정신고 누락분(매입) 칸에 넣어 공제받습니다(부가가치세법 제49조 제1항 — 이 과세기간 확정신고기한이 아직이라 경정청구 대상이 아님). 시설별: ${x.facs.slice(0, 8).map(f => `${f.fac.replace(/\(.*?\)/g, '').trim()} ${fmt(f.claim)}원`).join(' · ')}${x.facs.length > 8 ? ` 외 ${x.facs.length - 8}곳` : ''}. 그 확정신고의 10~12월 매입도 같은 기준(시설별 과세 몫)으로 넣습니다. 확정신고에 넣지 못했으면 기한 뒤 경정청구(기한 ${x.cdue}, 국세청 서면법규과-385).`), ''] : []),
+    '판정은 참고이며 기관의 판단이 아닙니다.'].join('\r\n');
 }
 

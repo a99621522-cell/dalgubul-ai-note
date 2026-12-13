@@ -180,7 +180,9 @@ export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Ma
   for (const c of cases) { if (c.left < 0 || c.nextFin || c.gain <= 0) continue; const d = c.d; const t = (n: number) => d.cells[n]?.tax ?? null;
     const ded = t(18) ?? 0, c9 = t(9); const F = facsOf(c); const nd2 = d.nd?.reasons[2]?.tax ?? 0, nd5 = d.nd?.reasons[5]?.tax ?? 0; const why = nd2 >= nd5 && nd2 > 0 ? "'사업과 직접 관련 없는 지출'(부가가치세법 제39조 제1항 제4호)" : nd5 > 0 ? "'면세사업 관련'(부가가치세법 제39조 제1항 제7호)" : '불공제';   /* 불공제했던 사유 칸의 조문까지 사유서에(2026-12-13 분기 서류 세 번째 검토) */
     if (c.mode === 'corr' && c.corr) { M.set(`${c.k}|${c.pre ? 0 : 1}`, [{ ...c.corr, reg: c.corr.reg || d.reg || o.reg, addr: d.addr || addr0 || undefined, rep: rep0 || d.rep || undefined, tel: tel0 || d.tel || undefined, filedOn: d.filedOn, office: d.office || office0 || undefined, pen: c.corr.pen ?? d.pen ?? null, due: c.corr.due ?? d.due ?? null, tb: c.corr.tb ?? d.cells[9]?.amt ?? null }]); continue; }
-    const names = F.slice(0, 3).map(f => short(f.fac)).join('·') + (F.length > 3 ? ` 등 ${F.length}곳` : '');
+    /* 시설 이름은 상위 시설로 모아 한 번씩 — 건립·조성 공사 묶음·전용 구역(split 의 하위 시설)을 따로 세면 같은 시설이 두 번 나오고 'N곳'이 부풀었다(2026-12-13 아홉 번째 검토) */
+    const site = [...new Set(F.map(f => short(o.subOf?.[f.fac] ?? f.fac)))];
+    const names = site.slice(0, 3).join('·') + (site.length > 3 ? ` 등 ${site.length}곳` : '');
     const sp = splitGain(d, c.gain, c.gainAmt, c);
     /* 카드 몫은 세금계산서 몫(불공제 cut·추가 add)과 별개의 (15) 금액 — '이 가운데'라고 쓰면 불공제 몫 안에 든 것처럼 읽혀 '그 밖에'로, 합계를 함께 적음(2026-12-08 2022년 제1기 예정 재검토) */
     const gT = c.gain - sp.card;   /* 세금계산서 몫 */

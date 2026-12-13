@@ -744,7 +744,8 @@ function init(D: Data) {
   let qSort: 'due' | 'amt' = 'due';
   const sn = (f: string) => f.replace(/\s*\(.*$/, '');
   const qPlain = (it: QItem) => { const F = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((x, y) => y.claim - x.claim); const add = it.q?.split?.add ?? 0;
-    if (F.length) return `${esc(sn(F[0].fac))}${F.length > 1 ? ` 등 ${F.length}곳` : ''} — 사용료를 받는 시설에 쓴 공사·관리·운영비의 부가세를 공제받지 않았습니다${add > 0 ? '(신고에 넣지 않았던 세금계산서 포함)' : ''}.`;
+    const so = subOf(); const site = [...new Set(F.map(f => sn(so[f.fac] ?? f.fac)))];   /* 하위 시설(공사 묶음·전용 구역)은 상위 시설로 세기 */
+    if (F.length) return `${esc(site[0])}${site.length > 1 ? ` 등 ${site.length}곳` : ''} — 사용료를 받는 시설에 쓴 공사·관리·운영비의 부가세를 공제받지 않았습니다${add > 0 ? '(신고에 넣지 않았던 세금계산서 포함)' : ''}.`;
     return it.c.parts.some(p => /안분|정산/.test(p.sec)) ? '행정과 함께 쓴 비용의 부가세를 나누어 계산하는 방식(안분)을 바로잡아 공제받을 몫이 늘어납니다.' : '공제받을 부가세가 신고에서 빠졌습니다.'; };
   const qLaws = (it: QItem) => { const r = corrReason(it.c); const L: Basis[] = [{ law: 'basic', art: '제45조의2' }, { law: 'act', art: '제38조' }];
     if (/제81조|안분|나누/.test(r) || (it.q?.facs ?? []).some(f => /면적|몫/.test(f.label))) L.push({ law: 'decree', art: '제81조' });

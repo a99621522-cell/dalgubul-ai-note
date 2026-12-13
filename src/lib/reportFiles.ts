@@ -5,10 +5,10 @@
 export const hwpExt = (p: string) => (/\.hwp$/i.test(p) ? 'hwp' : 'hwpx');
 export type ReportFile = { slug: string; summary: string; topics: string[]; pages?: number; title: string; name: string; href?: string; size?: string; pdf?: string; pdfSize?: string; hwpx?: string; hwpxSize?: string; xlsx?: string; xlsxSize?: string; date: string };   // xlsx: 분석표 엑셀(2026-12-12 업종별 재무 분석)
 export const REPORT_FILES: ReportFile[] = [
-  { slug: 'daegu-industry-finance-analysis', summary: '대구 본사 기업 896곳(상장 55·비상장 841)의 DART 감사보고서·사업보고서 재무를 제조업·서비스업, 산업 묶음, 제조업 중분류, 구·군별로 모은 분석표(2025년 매출 같은 회사끼리 +0.9% — 제조업 +2.0%·서비스업 −1.2%)와 2026년 흐름(상장 55곳 1~9월 매출 +10.2%·영업이익률 3.9%, 대구 광공업생산지수, 비상장 회사 국민연금 가입자). 엑셀에는 산업 묶음 붙이는 법과 상장 60곳의 3분기 값·부문·수주를 함께 실음. 평가·순위·전망은 싣지 않음.',
+  { slug: 'daegu-industry-finance-analysis', summary: '대구 본사 기업 896곳(상장 55·비상장 841)의 DART 감사보고서·사업보고서 재무를 제조업·서비스업, 산업 묶음, 제조업 중분류, 구·군별로 모은 분석표(2025년 매출 같은 회사끼리 +0.9% — 제조업 +2.0%·서비스업 −1.2%)와 2026년 흐름(상장 55곳 1~9월 매출 +10.2%·영업이익률 3.9%, 대구 광공업생산지수, 비상장 회사 국민연금 가입자). 엑셀은 시트마다 엑셀 표(필터·피벗 원본)로, 표지에서 구·군을 고르면 요약이 바뀌고, 회사 × 연도 원자료·열 사전·산업 묶음 붙이는 법·상장 60곳의 3분기 값·부문·수주를 함께 실음. 평가·순위·전망은 싣지 않음.',
     topics: ['상장기업', '비상장기업', '산업 구조', '실적'],
     title: '대구 기업 업종별 재무 — 2025년 결산과 2026년 1~9월', name: '대구 기업 업종별 재무 2025·2026',
-    hwpx: '/hwpx/daegu-industry-finance-analysis.hwpx', hwpxSize: '73KB', xlsx: '/files/daegu-industry-finance-analysis.xlsx', xlsxSize: '53KB', date: '2026-12-12' },
+    hwpx: '/hwpx/daegu-industry-finance-analysis.hwpx', hwpxSize: '73KB', xlsx: '/files/daegu-industry-finance-analysis.xlsx', xlsxSize: '484KB', date: '2026-12-12' },
   { slug: 'ajinextek-motion-control', summary: '대구 달서구 성서3차 첨단산업단지의 코스닥 상장사 아진엑스텍(모션제어 칩·모듈·시스템, 로봇 제어기)의 실적(2025년 매출 246.2억 원·영업이익 9.6억 원, 2026년 1~9월 매출 271.1억 원·영업이익 42.8억 원), 분야별 매출(반도체 56.6%·스마트폰 38.2%), 반도체 전공정 장비 맞춤형 제어기와 로봇 제어기를 DART 사업보고서·3분기보고서로 정리한 자료.',
     topics: ['상장기업', '반도체', '로봇', '달서구'],
     title: '아진엑스텍, 모션제어 칩·제어기 → 반도체 장비 제어기·로봇 제어기', name: '아진엑스텍, 모션제어 칩·제어기 → 반도체 장비 제어기·로봇 제어기',

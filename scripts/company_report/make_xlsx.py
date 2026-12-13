@@ -19,6 +19,9 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+import xlsx_style as X  # noqa: E402  — 표·숫자 형식·인쇄(docs/prompts/excel_usability.md, 2026-12-13)
 SITE = "https://daitda.co.kr"
 OUT = ROOT / "docs/drafts/대구기업_리포트_관리표.xlsx"
 PER_DAY = 30
@@ -154,8 +157,8 @@ def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[
 
     cols = ["번호", "회사", "구분", "시장", "DART 고유번호", "구·군", "업종 코드", "업종 이름", "산업 묶음",
             "무엇을 만드나(제품)", "공장등록 단지", "공장등록 생산품", "공장등록 종사자(명)", f"국민연금 가입자(명, {nps_month[:4]}-{nps_month[4:]})", "직원 수(사업보고서, 명)",
-            "재무 기준", "매출 2023", "매출 2024", "매출 2025", "영업이익 2023", "영업이익 2024", "영업이익 2025",
-            "순이익 2023", "순이익 2024", "순이익 2025", "자산 2025", "부채 2025", "자본 2025",
+            "재무 기준", "매출 2023(억 원)", "매출 2024(억 원)", "매출 2025(억 원)", "영업이익 2023(억 원)", "영업이익 2024(억 원)", "영업이익 2025(억 원)",
+            "순이익 2023(억 원)", "순이익 2024(억 원)", "순이익 2025(억 원)", "자산 2025(억 원)", "부채 2025(억 원)", "자본 2025(억 원)",
             "매출 증감률 2025(%)", "영업이익률 2025(%)", "부채비율 2025(%)",
             "회사 개요(DART 공시 원문 발췌)", "요약(리포트 또는 DART 값)", "리포트", "리포트 주소", "한글 파일", "재무 출처"]
     rows, seen = [], set()
@@ -228,6 +231,45 @@ def company_data(comp_rows: list[list], q: list[dict]) -> tuple[list[str], list[
     return cols, rows
 
 
+COLDESC = {   # 열 사전 — 칸 이름(단위 뺀 앞부분) → 뜻
+    "번호": "시트 안 줄 번호(다시 만들면 바뀔 수 있음 — 회사는 DART 고유번호로 잇기)",
+    "회사": "회사 이름(DART 공시 이름)", "구분": "상장 / 비상장", "시장": "유가증권·코스닥·코넥스",
+    "DART 고유번호": "금융감독원 전자공시 회사 고유번호 8자리(글자) — 다른 표와 잇는 열쇠",
+    "구·군": "본사 소재 구·군(DART 기업개황 또는 감사보고서)", "업종 코드": "한국표준산업분류(KSIC) 코드(글자)",
+    "업종 이름": "KSIC 10차 이름", "산업 묶음": "다잇다 산업 그룹 11개 규칙(config/industry_groups.yml)",
+    "무엇을 만드나(제품)": "사업보고서 주요 제품 → 없으면 공장등록 생산품", "공장등록 단지": "팩토리온 공장등록 단지",
+    "공장등록 생산품": "팩토리온 공장등록 생산품", "공장등록 종사자": "팩토리온 신고 종사자, 같은 이름 공장 합",
+    "국민연금 가입자": "국민연금 가입 사업장 공개 파일, 같은 이름 사업장 합", "직원 수": "사업보고서 '직원 등의 현황' 합계",
+    "재무 기준": "연결 / 별도", "매출": "매출액(영업수익)", "영업이익": "영업이익(손실은 음수)", "순이익": "당기순이익(손실은 음수)",
+    "자산": "자산총계", "부채": "부채총계", "자본": "자본총계",
+    "매출 증감률": "(2025 매출 ÷ 2024 매출 − 1) × 100", "영업이익률": "영업이익 ÷ 매출 × 100", "부채비율": "부채 ÷ 자본 × 100(자본잠식은 빈칸)",
+    "회사 개요": "DART 공시 원문에서 옮긴 사업 개요", "요약": "리포트 요약 또는 DART 값으로 만든 문장(평가·전망 없음)",
+    "리포트": "다잇다 리포트 제목", "리포트 주소": "사이트 리포트 주소", "한글 파일": "리포트 한글 파일 주소", "재무 출처": "재무 값을 읽은 공시",
+    "사업연도": "결산 연도", "재무제표": "연결 / 별도", "읽은 과목 수": "35개 과목 가운데 값을 읽은 수", "합계 대조": "유동+비유동=자산총계 등 검산 결과 — '맞음'이 아니면 원문 확인",
+    "원문(DART)": "공시 원문 링크", "매출(억 원, 최근)": "가장 최근 사업연도 매출", "리포트 제목": "다잇다 리포트 제목", "올린 날": "사이트에 올린 날",
+    "상태": "작성 상태", "사이트 주소": "사이트 주소", "slug": "리포트 주소 이름", "확인 필요": "작성 때 확인 못 한 것", "메모": "운영자용 빈칸",
+    "순서": "작성 순서", "작성일": "리포트 작성일", "예정일(어림)": "하루 작성 수로 어림한 날", "확인 필요·건너뛴 까닭": "확인할 것 또는 건너뛴 까닭",
+    "제목": "리포트 제목", "주제": "주제",
+}
+
+
+def coldict(wb, sheets: dict):
+    """'열 사전' 시트 — 시트 · 칸 · 단위 · 뜻"""
+    rows = []
+    for sh, cols in sheets.items():
+        for c in cols:
+            c = str(c)
+            m = re.match(r"^(.*?)\s*\(([^()]*)\)$", c)
+            base, unit = (m.group(1), m.group(2)) if m and not c.startswith(("무엇을", "예정일", "원문")) else (c, "")
+            base0 = re.sub(r"\s*20\d\d$", "", base).strip()
+            d = COLDESC.get(c) or COLDESC.get(base) or COLDESC.get(base0) or COLDESC.get(base0.split("(")[0].strip()) or ""
+            if not d:
+                k = next((k for k in COLDESC if c.startswith(k)), None)
+                d = COLDESC.get(k, "") if k else ("재무제표 과목(공시 이름을 맞춘 것)" if unit == "백만 원" else "")
+            rows.append([sh, c, unit, d])
+    X.write_table(wb.create_sheet("열 사전"), ["시트", "칸", "단위", "뜻"], rows, "T_Columns", widths={"시트": 18, "칸": 34, "단위": 16, "뜻": 80})
+
+
 def main() -> int:
     q = list(csv.DictReader(open(ROOT / "scripts/company_report/queue.csv", encoding="utf-8")))
     qslug = {r["slug"]: r for r in q if r["slug"]}
@@ -252,21 +294,11 @@ def main() -> int:
     wb = Workbook()
     head_font, head_fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F4E79")
 
+    TNAME = {"기업 데이터(가공용)": "T_Firms", "기업 데이터": "T_Firms", "재무제표(항목별)": "T_FinItems", "기업 리포트": "T_Reports", "비상장 순서표": "T_Queue", "그 밖의 리포트": "T_Other", "열 사전": "T_Columns"}
+
     def sheet(ws, cols, rows, widths):
-        ws.append(cols)
-        for c in ws[1]:
-            c.font, c.fill, c.alignment = head_font, head_fill, Alignment(vertical="center", wrap_text=True)
-        for r in rows:
-            ws.append(r)
-        for i, w in enumerate(widths, 1):
-            ws.column_dimensions[get_column_letter(i)].width = w
-        ws.freeze_panes = "B2"
-        ws.auto_filter.ref = ws.dimensions
-        for row in ws.iter_rows(min_row=2):
-            for c in row:
-                c.alignment = Alignment(vertical="top", wrap_text=isinstance(c.value, str) and len(c.value) > 40)
-                if isinstance(c.value, str) and c.value.startswith("https://"):
-                    c.hyperlink, c.style = c.value, "Hyperlink"
+        """엑셀 표 하나(필터·숫자 형식·코드 글자·고정·인쇄) — xlsx_style.write_table"""
+        X.write_table(ws, cols, rows, TNAME[ws.title], widths=dict(zip(cols, widths)))
 
     # 리포트마다 운영자가 확인할 것(작성 때 적은 메모, 운영자 지시 2026-12-10 '엑셀에도 반영해')
     cp = ROOT / "scripts/company_report/checks.csv"
@@ -336,12 +368,12 @@ def main() -> int:
 
     dcols, drows = company_data(comp_rows, q)
     ws_d = wb.create_sheet("기업 데이터(가공용)", 1)
-    sheet(ws_d, dcols, drows, [6, 20, 7, 8, 11, 8, 8, 24, 11, 34, 16, 28, 10, 10, 10, 7] + [10] * 15 + [60, 80, 12, 40, 44, 18])
-    for row in ws_d.iter_rows(min_row=2):
-        for c in row[16:31]:
-            if isinstance(c.value, (int, float)):
-                c.number_format = "#,##0.0"
-    ws_d.cell(row=len(drows) + 3, column=2, value="단위: 매출·이익·자산·부채·자본은 억 원(원 단위 공시 ÷ 1억, 소수 한 자리). 비율은 공시 값 나눗셈. 비어 있으면 공시·자료 없음. 국민연금·공장등록은 회사 이름이 같은 사업장을 더한 값(동명 다른 회사가 섞일 수 있음).")
+    DW = [6, 20, 7, 8, 11, 8, 8, 24, 11, 34, 16, 28, 10, 10, 10, 7] + [10] * 15 + [60, 80, 12, 40, 44, 18]
+    DNOTE = "단위: 매출·이익·자산·부채·자본은 억 원(원 단위 공시 ÷ 1억, 소수 한 자리). 비율은 공시 값 나눗셈. 비어 있으면 공시·자료 없음. 국민연금·공장등록은 회사 이름이 같은 사업장을 더한 값(동명 다른 회사가 섞일 수 있음)."
+    sheet(ws_d, dcols, drows, DW)
+    ws_d.cell(row=len(drows) + 3, column=2, value=DNOTE).font = X.FONT
+    fcols, frows, FW = [], [], []
+    FNOTE = "단위: 백만 원(공시 원 단위 ÷ 100만, 반올림). 상장 = DART 사업보고서 전체 재무제표(연결 먼저, 없으면 별도). 비상장 = DART 감사보고서 원문 재무제표 표(별도, 당기·전기). 같은 과목이 회사마다 다른 이름으로 공시돼 맞추지 못한 과목은 빈칸. 손실·유출은 음수. '합계 대조'가 '맞음'이 아니면 그 줄은 원문을 확인(값은 원문 그대로 두고 고치지 않음). '번호'는 '기업 데이터(가공용)' 시트 번호와 같다."
     # 재무제표(항목별) — 회사 × 사업연도 한 줄, 과목마다 한 칸(백만 원)
     if FIN_ITEMS.exists():
         ITEM_ORDER = re.findall(r'^    \("([^"]+)", "(?:BS|IS|CF)"', (ROOT / "scripts/collect_fin_items.py").read_text(encoding="utf-8"), re.M)
@@ -352,7 +384,6 @@ def main() -> int:
                 continue
             d = fi.setdefault((r["corp_code"], r["fy"]), {"fs": r["fs"], "src": r["src"].replace("(전기)", ""), "name": r["name"], "kind": r["kind"]})
             d[r["item"]] = int(r["value"])
-        frows = []
         for (code, fy), d in sorted(fi.items(), key=lambda kv: ((info.get(kv[0][0]) or [9999])[0], kv[0][0], kv[0][1])):
             i0 = info.get(code)
             chk = []   # 합계 대조 — 맞지 않으면 원문을 볼 것(값은 고치지 않는다)
@@ -371,13 +402,10 @@ def main() -> int:
                          + [sum(1 for k in ITEM_ORDER if k in d), "; ".join(chk) or "맞음",
                             f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={d['src']}" if d["src"] else ""])
         ws_f = wb.create_sheet("재무제표(항목별)", 2)
-        sheet(ws_f, ["번호", "회사", "구분", "DART 고유번호", "구·군", "업종 이름", "사업연도", "재무제표"] + [f"{k}" for k in ITEM_ORDER] + ["읽은 과목 수", "합계 대조", "원문(DART)"],
-              frows, [6, 20, 7, 11, 8, 20, 8, 7] + [11] * len(ITEM_ORDER) + [8, 30, 44])
-        for row in ws_f.iter_rows(min_row=2):
-            for c in row[8:8 + len(ITEM_ORDER)]:
-                if isinstance(c.value, (int, float)):
-                    c.number_format = "#,##0"
-        ws_f.cell(row=len(frows) + 3, column=2, value="단위: 백만 원(공시 원 단위 ÷ 100만, 반올림). 상장 = DART 사업보고서 전체 재무제표(연결 먼저, 없으면 별도). 비상장 = DART 감사보고서 원문 재무제표 표(별도, 당기·전기). 같은 과목이 회사마다 다른 이름으로 공시돼 맞추지 못한 과목은 빈칸. 손실·유출은 음수. '합계 대조'가 '맞음'이 아니면 그 줄은 원문을 확인(값은 원문 그대로 두고 고치지 않음). '번호'는 '기업 데이터(가공용)' 시트 번호와 같다.")
+        fcols[:] = ["번호", "회사", "구분", "DART 고유번호", "구·군", "업종 이름", "사업연도", "재무제표"] + [f"{k}(백만 원)" for k in ITEM_ORDER] + ["읽은 과목 수(개)", "합계 대조", "원문(DART)"]
+        FW = [6, 20, 7, 11, 8, 20, 8, 7] + [11] * len(ITEM_ORDER) + [8, 30, 44]
+        sheet(ws_f, fcols, frows, FW)
+        ws_f.cell(row=len(frows) + 3, column=2, value=FNOTE).font = X.FONT
     sheet(wb.create_sheet("기업 리포트"),
           ["번호", "회사", "구분", "구·군", "업종", "매출(억 원, 최근)", "리포트 제목", "올린 날", "상태", "사이트 주소", "한글 파일", "slug", "확인 필요", "메모"],
           comp_rows, [6, 18, 7, 9, 12, 10, 60, 11, 14, 48, 52, 32, 60, 20])
@@ -385,35 +413,44 @@ def main() -> int:
           ["순서", "회사", "구·군", "산업 묶음", "업종 코드", "사업연도", "매출(억 원)", "상태", "작성일", "예정일(어림)", "사이트 주소", "DART 고유번호", "확인 필요·건너뛴 까닭", "메모"],
           qrows, [6, 20, 9, 12, 9, 8, 10, 18, 11, 12, 48, 12, 60, 20])
     sheet(wb.create_sheet("그 밖의 리포트"), ["올린 날", "제목", "주제", "사이트 주소"], other_rows, [11, 70, 30, 48])
+    coldict(wb, {n: [c.value for c in wb[n][1]] for n in wb.sheetnames if n != "요약"})
     OUT.parent.mkdir(parents=True, exist_ok=True)
     wb.save(OUT)
     # 관리표 통째로 사이트에도(운영자 지시 2026-12-10 '엑셀 사이트에 올려' → '관리표 통째로')
     import shutil
     shutil.copyfile(OUT, ROOT / "public/files/daegu-company-reports.xlsx")
-    # 사이트 내려받기 판(운영자 지시 2026-12-09 '앱에도 올려') — 관리용 시트(요약·리포트 목록·순서표)와 상태·메모 칸은 빼고 기업 데이터·재무제표만
-    from openpyxl import load_workbook
-    pub = load_workbook(OUT)
-    for n in list(pub.sheetnames):
-        if n not in ("기업 데이터(가공용)", "재무제표(항목별)"):
-            del pub[n]
-    wsd = pub["기업 데이터(가공용)"]
-    wsd.title = "기업 데이터"
-    hdr = [c.value for c in wsd[1]]
-    if "리포트" in hdr:
-        wsd.delete_cols(hdr.index("리포트") + 1)
-    wsd.auto_filter.ref = wsd.dimensions
-    info = pub.create_sheet("안내", 0)
+    # 사이트 내려받기 판(운영자 지시 2026-12-09 '앱에도 올려') — 관리용 시트(요약·리포트 목록·순서표)와 '리포트' 칸은 빼고 기업 데이터·재무제표만.
+    # 표(Table)가 있는 시트에서 열을 지우면 표 범위가 깨지므로 지우지 않고 새로 쓴다(2026-12-13)
+    pub = Workbook()
+    info = pub.active
+    info.title = "안내"
     for r in [["대구 본사 회사 데이터(공시 값)", ""], ["만든 날", today.isoformat()], ["", ""],
               ["기업 데이터", "상장 회사와 감사보고서를 내는 대구 본사 비상장 제조업 회사 — 회사 하나에 한 줄: 업종·무엇을 만드나·공장등록·국민연금 가입자·직원·매출·영업이익·순이익 2023~2025(억 원)·자산·부채·자본·비율·DART 공시 개요·요약·리포트 주소"],
               ["재무제표(항목별)", "회사 × 사업연도(2023~2025) 한 줄 — 재무상태표 17·손익계산서 13·현금흐름표 5 과목(백만 원), 원문 링크, 합계 대조"],
+              ["열 사전", "시트마다 칸 이름·단위·뜻"],
+              ["쓰는 법", "시트마다 엑셀 표(필터 단추)로 되어 있어 머리글 단추로 거르고, 피벗 테이블 원본으로 바로 쓸 수 있습니다. 단위는 머리글 괄호 안. 코드(DART 고유번호·업종 코드)는 글자라 앞자리 0이 남습니다."],
               ["출처", "금융감독원 전자공시(DART) 사업보고서·감사보고서, 팩토리온 공장등록, 국민연금 가입 사업장(공공데이터포털). 값은 공시 그대로이며 평가·순위가 아닙니다."],
               ["주의", "국민연금·공장등록은 이름이 같은 사업장을 더한 값이라 동명 회사가 섞일 수 있습니다. 과목 이름이 회사마다 달라 맞추지 못한 칸은 비어 있습니다. '합계 대조'가 '맞음'이 아닌 줄은 원문을 확인하세요."],
               ["사이트", SITE + "/listed/"]]:
         info.append(r)
-    info["A1"].font = Font(bold=True, size=14)
+    for row in info.iter_rows():
+        for c in row:
+            c.font = X.FONT
+            c.alignment = Alignment(wrap_text=True, vertical="top")
+    info["A1"].font = X.FONT_T
     info.column_dimensions["A"].width, info.column_dimensions["B"].width = 20, 110
-    for row in info.iter_rows(min_row=4):
-        row[1].alignment = Alignment(wrap_text=True, vertical="top")
+    keep = [k for k, c in enumerate(dcols) if c != "리포트"]
+    pc = [dcols[k] for k in keep]
+    t = X.write_table(pub.create_sheet("기업 데이터"), pc, [[r[k] for k in keep] for r in drows], "T_Firms",
+                      widths=dict(zip(dcols, DW)))
+    pub["기업 데이터"].cell(row=t["last"] + 2, column=2, value=DNOTE).font = X.FONT
+    if FIN_ITEMS.exists():
+        t = X.write_table(pub.create_sheet("재무제표(항목별)"), fcols, frows, "T_FinItems", widths=dict(zip(fcols, FW)))
+        pub["재무제표(항목별)"].cell(row=t["last"] + 2, column=2, value=FNOTE).font = X.FONT
+    coldict(pub, {"기업 데이터": pc, **({"재무제표(항목별)": fcols} if FIN_ITEMS.exists() else {})})
+    for w in (wb, pub):
+        for p in X.check_workbook(w, banned=r"(?!x)x"):   # 리포트 제목은 원문이라 낱말 검사는 하지 않고 형식만
+            print("형식 확인:", p)
     PUB = ROOT / "public/files/daegu-company-data.xlsx"
     pub.save(PUB)
     print(f"{PUB} {PUB.stat().st_size // 1024}KB")

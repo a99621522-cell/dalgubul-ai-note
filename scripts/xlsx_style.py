@@ -42,7 +42,7 @@ def fmt_for(header: str) -> str | None:
     h = str(header)
     if CODE_COLS.search(h):
         return F_TXT
-    if h in ("사업연도", "연도"):
+    if h in ("사업연도", "연도", "첫 해", "마지막 해"):
         return F_YEAR
     if h in ("번호", "순서"):
         return F_INT
@@ -52,6 +52,8 @@ def fmt_for(header: str) -> str | None:
         return F_MIL
     if "(%" in h or "(%p" in h:
         return F_CHG if re.search(r"증감|대비|변화|차이", h) else F_PCT
+    if re.search(r"[(,]\s*원[),]", h):
+        return F_INT
     if re.search(r"[(,]\s*(명|곳|건|개)[),]", h):
         return F_CHG_INT if "증감" in h else F_INT
     if "2020=100" in h or "지수" in h:

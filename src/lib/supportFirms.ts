@@ -1,4 +1,5 @@
 /** /support/ 와 /support-index.json 이 함께 쓰는 '지원받은 대구 기업' 묶음(리디자인 v3 감사 2026-10-12: 전체 명단을 HTML 로 내보내 812KB·DOM 16,765개 → 처음 50곳만 HTML, 나머지는 색인). */
+import fs from 'node:fs';
 import { companies, supportHistory, fmtAmount, type Support } from './csv';
 export type Firm = { key: string; id: string; name: string; district: string; group: string; recs: Support[] };
 let _memo: ReturnType<typeof build> | null = null;
@@ -33,3 +34,5 @@ export const supportFirms = () => (_memo ??= build());
 export const supportIndex = () => { const { list, row } = supportFirms(); return list.map(f => { const r = row(f);
   return [f.name, f.id, f.district || '', f.group || '', r.recs.length, r.years, r.top.map(t => [t.head, t.meta]), r.sum,
     [...new Set(r.recs.map(x => x.funder))].join('|'), [...new Set(r.recs.map(x => x.year))].join('|'), r.recs.map(x => x.program.slice(0, 60)).join(' ')]; }); };
+/** 지원 내역 엑셀(scripts/support_book.py — 기관별·산업별·기업별·사업별 시트와 고르기, 운영자 지시 2026-12-14). */
+export const supportXlsx = () => { const p = 'public/files/daegu-support-history.xlsx'; return fs.existsSync(p) ? { href: '/files/daegu-support-history.xlsx', size: `${(fs.statSync(p).size / 1048576).toFixed(1)}MB` } : null; };

@@ -32,11 +32,11 @@ const NOPAY_RE = /행정복지센터|주민센터|복지관|어울림센터|도�
 /** 붙여넣은 매입 한 건. fid: 시설 id | 'admin'(본청·행정 공통 — 과세 시설과 함께) | 'exempt'(면세·행정 전용) | 'none'(모름). manual 이면 공급자 기본값보다 우선 */
 type AudRow = { biz: string; sup: string; d: string; amt: number; tax: number; ev: string };
 type AudX = { ret?: import('./vat_return').RetRow[]; parts?: { name: string; sure: boolean | 'tax'; n: number; amt: number; tax: number }[]; chk?: number; n: number; amt: number; tax: number; est: number; nol?: { n: number; tax: number }; adm?: { n: number; tax: number; fac: string[] }; pm?: { n: number; tax: number; fac: string[]; per: string[] }; own?: { n: number; tax: number; fac: string[] }; next?: { n: number; tax: number; per: string[] }; top: AudRow[]; unk?: { n: number; amt: number; top: AudRow[] }; inv?: { n: number; amt: number } };
-type RvRow = { dup?: string; tsrc?: 'col' | 'est'; evk?: string; mok?: string; id: string; src: Src; d: string; pkey: string; apno?: string; dpay?: string; sup: string; sreg: string; desc: string; amt: number; tax: number; preg: string; biz: string; dept: string; fid?: string; use?: UseK; what?: string; cw?: string; manual?: boolean; vat_sep?: boolean; syn?: 'sum' };
+type RvRow = { hx?: 1; o?: { d: string; pkey: string; apno?: string; dpay?: string; amt: number; tax: number; tsrc?: 'col' | 'est' }; dup?: string; jno?: string; tsrc?: 'col' | 'est'; evk?: string; mok?: string; id: string; src: Src; d: string; pkey: string; apno?: string; dpay?: string; sup: string; sreg: string; desc: string; amt: number; tax: number; preg: string; biz: string; dept: string; fid?: string; use?: UseK; what?: string; cw?: string; manual?: boolean; vat_sep?: boolean; syn?: 'sum' };
 /** filed: unknown 모름(상한만) | filed 신고했고 이 목록도 들어 있음((18) 입력) | excluded 신고는 했지만 이 목록은 안 넣음(전액 후보) | none 신고 자체 없음(기한후신고) */
 type Filed = { filed: 'filed' | 'excluded' | 'none' | 'unknown'; deduct: number | null; nondeduct: number | null; er: number | null };
 type SupSet = { fid: string; use: UseK; what?: string; cw?: string; via?: 'ctr' };
-type State = { v: 1; reg: string; rows: RvRow[]; filed: Record<string, Filed>; sup: Record<string, SupSet>; biz?: Record<string, SupSet>; saved?: string; fdocs?: FiledDoc[]; have?: Record<string, { name?: string; at: string }>; sales?: Record<string, number | null>; sums?: SumDoc[] };
+type State = { v: 1; reg: string; rows: RvRow[]; hxDone?: RvRow[]; filed: Record<string, Filed>; sup: Record<string, SupSet>; biz?: Record<string, SupSet>; saved?: string; fdocs?: FiledDoc[]; have?: Record<string, { name?: string; at: string }>; sales?: Record<string, number | null>; sums?: SumDoc[] };
 /** 홈택스 「매입처별 세금계산서합계표」(업체별 합계) — 과세기간 하나, 업체마다 매수·공급가액·세액(2026-12-06 운영자 '다른 지자체에 요구할 자료' 3번) */
 type SumDoc = { k: string; file: string; rows: { sreg: string; sup: string; n: number; amt: number; tax: number }[] };
 type RowOut = { v: Verdict; rate: number | null; label: string; f?: OrgFacility; claim: number; cat: 'ok' | 'split' | 'no' | 'none' | 'check' | 'other' | 'noratio'; basis: Basis[]; why: string[] };
@@ -72,7 +72,11 @@ function init(D: Data) {
   const readMap = (root: ParentNode) => { const m: Record<string, number> = {}; root.querySelectorAll<HTMLSelectElement>('select[data-col]').forEach(s => { if (s.value !== '') m[s.dataset.col!] = Number(s.value); }); return m; };
   const withHeader = (g: string[][]) => { const fh = findHeader(g); return fh.i > 0 ? [fh.header, ...g.slice(fh.i + 1)] : fh.i === 0 ? [fh.header, ...g.slice(1)] : g; };
   const srcOf = () => ($<HTMLInputElement>('rv-src-card')?.checked ? 'card' : 'inv') as Src;
-  const rowKey = (r: RvRow) => `${r.d}|${r.sreg || r.sup}|${r.amt}|${r.tax}|${r.desc}`;
+  const rowKey = (r: RvRow) => { const o = r.o ?? r; return `${o.d}|${r.sreg || r.sup}|${o.amt}|${o.tax}|${r.desc}`; };   /* 짝지어 날짜·세액을 홈택스 줄에서 받은 지출 줄은 처음 값으로 — 같은 지출 자료를 다시 올리면 겹침 */
+  /* 겹침(같은 줄을 두 번 올림)은 날짜·공급자·금액·적요가 같고 승인번호·e호조 지급명령번호가 서로 어긋나지 않을 때만(한쪽에 번호가 없으면 같은 줄로 본다) — 같은 날 같은 적요로 따로 치른 지출(지급명령번호가 다름: 1·2월분을 같은 날 함께 지급)과, 같은 날·같은 금액·같은 품목의 다른 세금계산서(승인번호가 다름: 한 장을 두 번 취소한 수정세금계산서 두 장)는 둘 다 둔다(2026-12-15 분기별 재검토: 하나가 겹침으로 빠져 지출 한 달 치가 짝 없이 남고, 취소 한 장이 빠져 재발급 세금계산서가 남아 합계표 한도가 다른 달 지출을 깎던 것) */
+  const dupChk = () => { const M = new Map<string, { j?: string; a?: string }[]>(); const put = (r: RvRow) => { const k = rowKey(r); const L = M.get(k); const e = { j: r.jno, a: r.apno }; if (L) L.push(e); else M.set(k, [e]); }; st.rows.forEach(put); (st.hxDone ?? []).forEach(put);   /* 짝지어 빼 둔 홈택스 줄도 — 같은 목록을 다시 올리면 겹침 */
+    const fit = (x?: string, y?: string) => !x || !y || x === y;
+    return (r: RvRow) => { const dup = (M.get(rowKey(r)) ?? []).some(e => fit(e.j, r.jno) && fit(e.a, r.apno)); if (!dup) put(r); return dup; }; };
   /* 여러 업체에 같은 승인번호가 적힌 줄(2026-12-07 재검토 4차: 공동도급 설계 용역의 기성금을 3개 업체에 나눠 지급한 e호조 줄에 대표사 세금계산서 번호가 한꺼번에 적혀 있던 것)은 그 번호를 쓰지 않는다 — 세금계산서 한 장의 공급자는 하나라서, 그대로 두면 홈택스 줄이 다른 업체 줄에 짝지어지고 전자세금계산서 매수도 틀림 */
   const toRows = (grid: string[][], map: Record<string, number>, src: Src): RvRow[] => { const L = toRows0(grid, map, src); const S = new Map<string, Set<string>>(); for (const r of L) if (r.apno) (S.get(r.apno) ?? S.set(r.apno, new Set()).get(r.apno)!).add(supKey(r)); for (const r of L) if (r.apno && S.get(r.apno)!.size > 1) delete r.apno; return L; };
   const toRows0 = (grid: string[][], map: Record<string, number>, src: Src): RvRow[] => grid.slice(1).map((r0, i) => {
@@ -85,7 +89,7 @@ function init(D: Data) {
     const d = iss || d0; const dpay = iss && d0 && d0 !== iss ? d0 : undefined; const p = claimPeriod(d)?.key ?? ''; const kind = g('kind'); const ded = g('deduct');
     /* e호조 전체 지출 내려받기(텍스트)에는 증빙구분 '지방자치단체구매카드' 줄(카드 매입)이 세금계산서 줄과 한 파일에 섞여 있다 — 줄마다 증빙구분으로 가른다(카드 매입은 신용카드매출전표등 수령명세서·(14)칸, 세금계산서 (10)칸). 2026-12-07 수성구 전체기간 텍스트 */
     const sr: Src = src === 'inv' && /카드/.test(kind) ? 'card' : src;
-    return { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}${i}`, src: sr, d, pkey: p, ...(apno ? { apno } : {}), ...(dpay ? { dpay } : {}), sup: g('supplier'), sreg: g('supplier_reg').replace(/\D/g, ''), desc: withRemark(g('desc'), g('remark')) || (kind ? `(${kind})` : ''), amt, tax: /계산서/.test(kind) && !/세금/.test(kind) ? 0 : tax, tsrc: (est ? 'est' : 'col') as 'est' | 'col', ...(kind ? { evk: kind } : {}), ...(g('mok') ? { mok: g('mok') } : {}), preg: g('payee_reg').replace(/\D/g, ''), biz: g('biz'), dept: g('dept'), vat_sep: sr === 'card' ? !(/불공제|간이|면세/.test(ded) || !tax) : undefined }; }).filter(r => r.pkey && (r.amt || r.tax || r.sup));
+    return { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}${i}`, src: sr, d, pkey: p, ...(apno ? { apno } : {}), ...(dpay ? { dpay } : {}), ...(g('jno').trim() ? { jno: g('jno').trim() } : {}), sup: g('supplier'), sreg: g('supplier_reg').replace(/\D/g, ''), desc: withRemark(g('desc'), g('remark')) || (kind ? `(${kind})` : ''), amt, tax: /계산서/.test(kind) && !/세금/.test(kind) ? 0 : tax, tsrc: (est ? 'est' : 'col') as 'est' | 'col', ...(kind ? { evk: kind } : {}), ...(g('mok') ? { mok: g('mok') } : {}), preg: g('payee_reg').replace(/\D/g, ''), biz: g('biz'), dept: g('dept'), vat_sep: sr === 'card' ? !(/불공제|간이|면세/.test(ded) || !tax) : undefined }; }).filter(r => r.pkey && (r.amt || r.tax || r.sup));
   /* 비고의 조달 사업명을 품목에 잇기(2026-12-14 수성구 분기 매입 목록 — 관급자재 세금계산서 '인조잔디'·'스포츠조명기구'는 비고에만 '제2구민운동장 조성공사 관급자재(…)'가 있어 어느 시설에도 붙지 않았다):
      비고 첫 줄의 '|' 앞, 한글 4자 이상이고 공사·구매·구입·설치·조달·용역·사업·관급 낱말이 있을 때만(은행·고객번호·당초 승인번호 같은 메모는 뺌), 품목에 이미 그 글이 있으면 그대로 */
   function withRemark(desc: string, remark: string): string { const t = (remark ?? '').split(/\r?\n/)[0].split('|')[0].replace(/\s+/g, ' ').trim(); if (!t || (t.match(/[가-힣]/g) ?? []).length < 4 || !/공사|구매|구입|설치|조달|용역|사업|관급/.test(t) || /승인번호|작성일자|고객번호|예금주|은행|농협|명세서번호|계좌/.test(t)) return desc;
@@ -95,6 +99,9 @@ function init(D: Data) {
      지출 줄은 세부사업으로 시설이 정해지므로 남긴다. 2026-12-07 수성구 실자료: 6월·12월 목록을 올리자 같은 세금계산서가 두 번 들어가(날짜·적요가 달라 rowKey 로는 못 걸러) 청구가 부풀던 것. 올리는 순서와 무관하게 더한 뒤마다 한 번 */
   const isBare = (r: RvRow) => r.src === 'inv' && !r.biz && !r.dept && !r.manual;
   function dedupeBare(): number {
+    /* 짝짓기는 올리는 순서와 무관하게 — 전에 짝지어 뺀 홈택스 줄(hxDone)을 되돌려 넣고 지출 줄을 처음 값(o)으로 되돌린 뒤 모두 다시 짝짓는다. 분기 목록을 나눠 올리면 앞 분기 목록만 있을 때 말일 세금계산서가 다음 달 지출을 가져가고, 다음 분기 목록의 제 세금계산서는 짝 없이 남아 한 달 치가 앞 분기로 옮겨 가던 것(2026-12-15 분기별 재검토) */
+    const done0 = st.hxDone?.length ?? 0; if (done0) { st.rows.push(...st.hxDone!); st.hxDone = []; }
+    for (const r of st.rows) if (r.o) { if (!r.manual) { const o = r.o; r.d = o.d; r.pkey = o.pkey; r.amt = o.amt; r.tax = o.tax; if (o.apno) r.apno = o.apno; else delete r.apno; if (o.dpay) r.dpay = o.dpay; else delete r.dpay; if (o.tsrc) r.tsrc = o.tsrc; else delete r.tsrc; } delete r.o; delete r.hx; }
     /* 계산이 만든 보완 줄(syn — 합계표와 올린 지출의 차이)은 짝의 상대가 아니다: 합계표를 올린 뒤 생긴 보완 줄의 세액이 바로 그 빠진 세금계산서의 세액이라, 나중에 올린 홈택스 목록의 그 줄이 보완 줄과 짝지어져 지워지고 보완 줄은 다음 계산에서 사라져 세금계산서가 통째로 없어지던 것(2026-12-08 2023년 제2기 확정 재검토: 12월 관급자재 세금계산서가 사라지고 그 세액이 공사 시설 보완 줄로 남음) */
     const full = st.rows.filter(r => !isBare(r) && !r.syn), bare = st.rows.filter(isBare); if (!bare.length || !full.length) return 0;
     const byA = new Map<string, RvRow[]>(); const byS = new Map<string, RvRow[]>(); for (const r of full) { if (r.apno) { const k = r.apno.toLowerCase(); const L = byA.get(k); if (L) L.push(r); else byA.set(k, [r]); } const k = supKey(r); const L = byS.get(k); if (L) L.push(r); else byS.set(k, [r]); }
@@ -102,7 +109,7 @@ function init(D: Data) {
     const near = (r: RvRow, b: RvRow) => Math.abs(day(r.d) - day(b.d)) <= W || (!!r.dpay && Math.abs(day(r.dpay) - day(b.d)) <= W);
     /* 맞은 지출 줄은 홈택스 줄의 작성일자(공급시기)·승인번호를 물려받는다 — 6·12월에 받은 세금계산서를 7·1월에 지급한 건이 지출일로는 다음 과세기간에 가 있던 것(반기 이월). 운영자 2026-12-07 '반기별로 이월 되거나 누락되는 것 해결했어?' */
     const totEq = (r: RvRow, b: RvRow) => Math.round(r.amt + r.tax) === Math.round(b.amt + b.tax);   /* 지출 줄 총액(세액 0이면 공급가액 칸이 총액) = 홈택스 줄 공급가액+세액 */
-    const adopt = (r: RvRow, b: RvRow) => { if (r.d !== b.d && b.d) { if (!r.dpay) r.dpay = r.d; r.d = b.d; r.pkey = claimPeriod(b.d)?.key ?? r.pkey; } if ((!r.apno || badAp.has(r.id)) && b.apno) r.apno = b.apno; if ((!r.tax || r.tsrc === 'est') && b.tax > 0 && totEq(r, b)) { r.amt = b.amt; r.tax = b.tax; r.tsrc = 'col'; } };   /* 1.1로 나눠 짐작한 세액(est)도 총액이 같으면 홈택스 줄의 정확한 값으로 */
+    const adopt = (r: RvRow, b: RvRow) => { if (!r.o) r.o = { d: r.d, pkey: r.pkey, amt: r.amt, tax: r.tax, ...(r.apno ? { apno: r.apno } : {}), ...(r.dpay ? { dpay: r.dpay } : {}), ...(r.tsrc ? { tsrc: r.tsrc } : {}) }; r.hx = 1; if (r.d !== b.d && b.d) { if (!r.dpay) r.dpay = r.d; r.d = b.d; r.pkey = claimPeriod(b.d)?.key ?? r.pkey; } if ((!r.apno || badAp.has(r.id)) && b.apno) r.apno = b.apno; if ((!r.tax || r.tsrc === 'est' || Math.abs(r.tax - b.tax) <= 10) && b.tax > 0 && totEq(r, b)) { r.amt = b.amt; r.tax = b.tax; r.tsrc = 'col'; } };   /* 1.1로 나눠 짐작한 세액(est)도 총액이 같으면 홈택스 줄의 정확한 값으로 */
     /* 승인번호가 둘 다 있는데 다르면 다른 세금계산서 — 세액이 같아도 짝짓지 않는다(2026-12-08 2022년 제1기 확정 재검토: 상·하반기 같은 금액의 안전점검 용역 — 6월 지출 줄이 12월 홈택스 줄을 물려받아 다음 과세기간으로 옮겨 가고 6월 세금계산서는 남던 것) */
     /* 다만 지출 줄이 적은 승인번호가 홈택스 목록에서 취소(수정세금계산서 음수 줄과 짝지어 둘 다 뺌)된 번호면, 그 지출은 다시 발급된 세금계산서로 치른 것 — 번호가 달라도 짝의 상대(2026-12-08 2025년 제2기 예정 재검토: 당초 발급 → 다음 날 취소·재발급, e호조는 당초 번호를 적어 재발급 줄이 홈택스 전용 줄로 남아 야영장 지출이 두 번 세어짐) */
     const cancelledAp = new Set<string>();
@@ -110,7 +117,9 @@ function init(D: Data) {
     const diffAp = (r: RvRow, b: RvRow) => !!r.apno && !!b.apno && r.apno.toLowerCase() !== b.apno.toLowerCase() && !cancelledAp.has(r.apno.toLowerCase()) && !badAp.has(r.id);
     /* 부가세 칸이 빈 지출 줄(세액 0, 공급가액 칸에 총액)은 총액이 홈택스 줄의 공급가액+세액과 같으면 같은 세금계산서 — 세액을 홈택스 줄에서 받는다 */
     const tot0 = (r: RvRow, b: RvRow) => (t(r) === 0 || r.tsrc === 'est') && totEq(r, b);
-    const same1 = (r: RvRow, b: RvRow) => t(r) === t(b) || tot0(r, b);
+    /* 총액이 같고 세액이 10원 안으로 어긋나면 같은 세금계산서 — e호조가 총액을 1.1로 나눠 공급가액·세액을 따로 끊은 것(2026-12-15 분기별 재검토: 다달이 내는 임차료 지출의 세액이 세금계산서와 몇 원 달라 짝지어지지 않고, 세금계산서 없는 지출로 합계표 한도에 깎이던 것). 세액은 세금계산서 값으로 받는다 */
+    const totNear = (r: RvRow, b: RvRow) => totEq(r, b) && Math.abs(t(r) - t(b)) <= 10;
+    const same1 = (r: RvRow, b: RvRow) => t(r) === t(b) || tot0(r, b) || totNear(r, b);
     /* 가까운 날짜(45일) 짝은 세액 1원 차이도 같은 세금계산서 — e호조가 세액을 따로 끊어 1원 어긋나는 것(2026-12-08 재검토: 12월 홈택스 줄과 12월분 지출 줄이 1원 차이로 짝지어지지 않아 홈택스 줄이 남아 시설 지출로 세어짐) */
     const same1n = (r: RvRow, b: RvRow) => same1(r, b) || Math.abs(t(r) - t(b)) <= 1;
     /* 홈택스 목록의 수정세금계산서(세액 음수) 줄은 같은 공급자·같은 절대값 세액의 양수 줄(±60일 — 홈택스 줄 먼저, 없으면 지출 줄)과 짝지어 둘 다 뺀다 — 2026-12-07 수성구 6·12월 목록 501줄(당초 발급 → 같은 날 취소 → 다시 발급: 셋 다 남아 두 배로 세어지던 것) */
@@ -121,15 +130,24 @@ function init(D: Data) {
     /* 1) 승인번호가 같은 줄 2) 세액(또는 총액)이 같고 45일 안의 줄 — 넓은 창(240일)보다 먼저 짝지어, 같은 금액의 다른 세금계산서가 먼 지출 줄을 먼저 가져가지 않게 */
     for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue; const L = (b.apno ? byA.get(b.apno.toLowerCase()) ?? [] : []).filter(r => supKey(r) === supKey(b) && !used.has(r.id)); const a = L.find(r => same1n(r, b)) ?? L[0]; if (a) { used.add(a.id); if (L.length > 1 && Math.abs(L.reduce((x, r) => x + t(r), 0) - t(b)) > L.length) for (const r of L) if (r !== a) badAp.add(r.id); adopt(a, b); if (t(a) > t(b)) { a.amt = b.amt; a.tax = b.tax; a.tsrc = 'col'; } drop.add(b.id); } }   /* 승인번호로 짝지은 지출 줄의 세액이 세금계산서 세액보다 크면 세금계산서 값으로 — 공제는 세금계산서에 적힌 세액까지(2026-12-15 분기별 검토) */   /* 같은 공급자일 때만 — 번호가 같아도 공급자가 다르면 입력 오류 */
     { const W1 = 45 * 864e5; const dist = (r: RvRow, b: RvRow) => Math.min(Math.abs(day(r.d) - day(b.d)), r.dpay ? Math.abs(day(r.dpay) - day(b.d)) : Infinity);
-      for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue; const one = (byS.get(supKey(b)) ?? []).filter(r => !used.has(r.id) && !diffAp(r, b) && same1n(r, b) && dist(r, b) <= W1).sort((x, y) => dist(x, b) - dist(y, b))[0]; if (one) { used.add(one.id); adopt(one, b); drop.add(b.id); } } }
+      /* 다달이 같은 금액의 용역비는 적요의 「N월분」에 맞는 세금계산서(작성월이 N월이나 다음 달 — 다음 달 초에 발급하는 업체가 있음)를 먼저(2026-12-15 분기별 재검토: 7월분 지출이 8월 세금계산서와, 완수금이 7월 세금계산서와 짝지어져 지출일이 한 달씩 밀려 적히던 것) */
+      const monOf = (r: RvRow) => { const m = (r.desc || '').match(/(?:^|[^\d])(\d{1,2})월분/); return m ? +m[1] : 0; }; const monOk = (r: RvRow, b: RvRow) => { const m = monOf(r), i = +b.d.slice(5, 7); return !m || i === m || i === m % 12 + 1; }; /* 같은 공급자·같은 세액 세금계산서 여럿과 지출 여럿은 날짜 순서를 지켜 한 번에 짝짓는다(짝 수 최대, 날짜 차 합 최소) — 세금계산서마다 가장 가까운 지출을 먼저 가져가면 2월 세금계산서가 1월분 지출을 가져가 한 해 내내 한 달씩 밀리던 것(같은 작업 재검토: 1월 세금계산서가 4월분 지출과 짝) */
+      const ok = (r: RvRow, b: RvRow) => !used.has(r.id) && !diffAp(r, b) && same1n(r, b) && dist(r, b) <= W1; const cost = (r: RvRow, b: RvRow) => dist(r, b) / 864e5 + (monOk(r, b) ? 0 : 1e6);
+      const grp = new Map<string, RvRow[]>(); for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue; const k = supKey(b) + '|' + t(b); const L = grp.get(k); if (L) L.push(b); else grp.set(k, [b]); }
+      for (const B0 of grp.values()) { const B = B0.filter(b => !drop.has(b.id)).sort((x, y) => day(x.d) - day(y.d)); const R = (byS.get(supKey(B[0])) ?? []).filter(r => B.some(b => ok(r, b))).sort((x, y) => day(x.dpay || x.d) - day(y.dpay || y.d)); if (!R.length) continue;
+        const n = B.length, m = R.length, S: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+        for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) S[i][j] = Math.max(S[i - 1][j], S[i][j - 1], ok(R[j - 1], B[i - 1]) ? S[i - 1][j - 1] + 1e9 - cost(R[j - 1], B[i - 1]) : -Infinity);
+        for (let i = n, j = m; i > 0 && j > 0;) { if (S[i][j] === S[i - 1][j]) i--; else if (S[i][j] === S[i][j - 1]) j--; else { const r = R[j - 1], b = B[i - 1]; used.add(r.id); adopt(r, b); drop.add(b.id); i--; j--; } } } }
+    /* 넓은 창(240일)에서는 적요에 연도를 적은 지출(「2023년 ○○ 용역」)을 다른 해에 작성한 세금계산서와 짝짓지 않는다 — 홈택스 목록을 나눠 올리면 다음 해 목록이 오기 전에 앞 해 세금계산서가 다음 해 계약의 지출을 가져가, 뒤에 온 제 세금계산서가 짝 없이 남던 것(2026-12-15 분기별 재검토: 2022년 9월 무인경비 세금계산서가 「2023년 … 무인경비」 3월 지출과 짝지어져 2023년 3월 세금계산서가 빠짐) */
+    const yrOff = (r: RvRow, b: RvRow) => { const m = (r.desc || '').match(/(20\d{2})년/); return !!m && !!b.d && m[1] !== b.d.slice(0, 4) && (!r.dpay ? r.d : r.dpay).slice(0, 4) === m[1]; };
     for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue;
-      const cand = (byS.get(supKey(b)) ?? []).filter(r => !used.has(r.id) && !diffAp(r, b) && (t(r) > 0 && t(r) <= t(b) || tot0(r, b)) && near(r, b)).sort((x, y) => y.tax - x.tax);
+      const cand = (byS.get(supKey(b)) ?? []).filter(r => !used.has(r.id) && !diffAp(r, b) && !yrOff(r, b) && (t(r) > 0 && t(r) <= t(b) || tot0(r, b)) && near(r, b)).sort((x, y) => y.tax - x.tax);
       const one = cand.filter(r => same1(r, b)).sort((x, y) => Math.abs(day(x.d) - day(b.d)) - Math.abs(day(y.d) - day(b.d)))[0];   /* 같은 세액이 여러 건(다달이 같은 용역비)이면 작성일자에 가장 가까운 지출 */ if (one) { used.add(one.id); adopt(one, b); drop.add(b.id); continue; }
       if (cand.length > 40) continue; let found: RvRow[] | null = null;
       /* 두 줄 합은 같은 날 지급한 두 줄이면 ±2원 허용 — e호조가 한 세금계산서를 사업·회계로 나눠 지급하며 세액을 줄마다 따로 끊어 합이 1원 어긋나는 것(2026-12-07 재검토 4차 줄 대조: 짝지어지지 않아 홈택스 줄이 남고 두 번 세어짐). 다른 날 지급한 줄·세 줄 합은 정확히 같을 때만(느슨하게 하면 우연히 맞는 합이 다른 세금계산서를 끌어와 승인번호·작성일자가 틀림 — 같은 날 대조로 확인) */ const eq2 = (x: RvRow, y: RvRow, s2: number) => s2 === t(b) || (Math.abs(s2 - t(b)) <= 2 && !!x.d && x.d === y.d);
       outer: for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) { const s2 = t(cand[i]) + t(cand[j]); if (eq2(cand[i], cand[j], s2)) { found = [cand[i], cand[j]]; break outer; } if (s2 < t(b)) for (let k = j + 1; k < cand.length; k++) if (s2 + t(cand[k]) === t(b)) { found = [cand[i], cand[j], cand[k]]; break outer; } }
       if (found) { for (const r of found) { used.add(r.id); adopt(r, b); } drop.add(b.id); } }
-    if (drop.size) st.rows = st.rows.filter(r => !drop.has(r.id)); return drop.size; }
+    if (drop.size) { st.hxDone = st.rows.filter(r => drop.has(r.id)); st.rows = st.rows.filter(r => !drop.has(r.id)); } return Math.max(0, drop.size - done0); }
   /* 지출 자료에는 없고 홈택스 목록에만 있는 세금계산서 가운데 청구에 들어간 것 — 담당자 할 일(vat_refund.ts) */
   /* 홈택스 목록에만 있는 세금계산서는 시설에 붙어도 지금 금액에 넣지 않고 '확인 뒤 더 청구'로 둔다(bareHeld: 줄 id → 넣었더라면의 공제 몫) — 2026-12-07 수성구 실자료: 원도급사 세금계산서 세액의 절반이 e호조에 없고(하도급 직불로 보임) 하수급인 지급 줄은 세부사업으로 이미 청구에 들어 있어 더하면 이중 계산. 운영자 '그렇게 바꿔' */
   /* 세금계산서 기준(운영자 2026-12-07 '17억 4천만원은 근거가 확실하냐고? 세금계산서는 있잖아'): 업체별 합계표(매입처별 세금계산서합계표)가 있는 과세기간은 세무서가 가진 세금계산서를 기준으로 센다 —
@@ -184,19 +202,19 @@ function init(D: Data) {
     if (gridA.length < 2) { $('rv-cols')!.innerHTML = '<p class="callout info">받은 매입 목록을 머리글 줄부터(또는 시트 전체를) 붙여넣거나 파일로 놓으세요.</p>'; return; }
     const mapA = guessColumns(gridA[0]); const rows = toRows(gridA, mapA, srcOf());
     $('rv-cols')!.innerHTML = colBox(gridA, mapA) + `<div class="actions"><button type="button" class="btn" id="rv-build">목록에 더하기(${rows.length}행)</button><span class="note">같은 날짜·공급자·금액·품목이 이미 있으면 한 번만 둡니다.</span></div>`;
-    $('rv-build')!.addEventListener('click', () => { const mapA2 = readMap($('rv-colA')!); const add = toRows(gridA, mapA2, srcOf()); const have = new Set(st.rows.map(rowKey)); let n = 0; for (const r of add) { const k = rowKey(r); if (have.has(k)) continue; have.add(k); st.rows.push(r); n++; } dedupeBare(); save(); $('rv-cols')!.innerHTML = ''; $<HTMLTextAreaElement>('rv-a')!.value = ''; toast(`${n}행을 더했습니다(겹침 ${add.length - n}행 제외)`); build(); });
+    $('rv-build')!.addEventListener('click', () => { const mapA2 = readMap($('rv-colA')!); const add = toRows(gridA, mapA2, srcOf()); const isDup = dupChk(); let n = 0; for (const r of add) { if (isDup(r)) continue; st.rows.push(r); n++; } dedupeBare(); save(); $('rv-cols')!.innerHTML = ''; $<HTMLTextAreaElement>('rv-a')!.value = ''; toast(`${n}행을 더했습니다(겹침 ${add.length - n}행 제외)`); build(); });
   };
   /** 파일 여러 개를 한꺼번에(세 걸음 ③): 머리글에서 날짜·세액(또는 합계)·공급자 열이 다 잡히면 바로 더하고, 아니면 그 파일만 열 맞추기로 */
   const addFiles = (ts: FileTable[], fails: string[]) => {
     const card = document.querySelector<HTMLInputElement>('input[name=rv-dsrc]:checked')?.value === 'card'; $<HTMLInputElement>('rv-src-card')!.checked = card; $<HTMLInputElement>('rv-src-inv')!.checked = !card;
-    const have = new Set(st.rows.map(rowKey)); const added: string[] = []; const lines: string[] = []; const unsure: FileTable[] = [];
+    const isDup = dupChk(); const added: string[] = []; const lines: string[] = []; const unsure: FileTable[] = [];
     for (const t of ts) { const g = withHeader(t.rows); const m = g.length > 1 ? guessColumns(g[0]) : {}; const ok = m.date !== undefined && (m.tax !== undefined || m.total !== undefined) && (m.supplier !== undefined || m.supplier_reg !== undefined);
       if (!ok) { unsure.push(t); lines.push(`<li>${esc(t.name)} — 열을 다 못 찾아 아래에서 맞춥니다</li>`); continue; }
-      let n = 0, dup = 0; for (const r of toRows(g, m, card ? 'card' : 'inv')) { const k = rowKey(r); if (have.has(k)) { dup++; continue; } have.add(k); st.rows.push(r); added.push(r.id); n++; }
+      let n = 0, dup = 0; for (const r of toRows(g, m, card ? 'card' : 'inv')) { if (isDup(r)) { dup++; continue; } st.rows.push(r); added.push(r.id); n++; }
       lines.push(`<li>${esc(t.name)} — ${n}건 더함${dup ? ` · 겹침 ${dup}건 뺌` : ''}</li>`); }
     const dd = dedupeBare(); if (dd) lines.push(`<li>홈택스 전자세금계산서 목록 줄 가운데 지출 자료와 같은 세금계산서 ${fmt(dd)}건을 뺐습니다(승인번호, 또는 같은 공급자·세액이 ±8개월 안 — 한 장을 나눠 지급한 것도)</li>`);
     for (const f of fails) lines.push(`<li>${esc(f)} — 읽지 못함</li>`);
-    if (added.length) { save(); const ids = new Set(added); toast(`파일 ${ts.length - unsure.length}개에서 ${added.length.toLocaleString('ko-KR')}건을 더했습니다`, { label: '되돌리기', fn: () => { st.rows = st.rows.filter(r => !ids.has(r.id)); save(); build(); } }); build(); }
+    if (added.length) { save(); const ids = new Set(added); toast(`파일 ${ts.length - unsure.length}개에서 ${added.length.toLocaleString('ko-KR')}건을 더했습니다`, { label: '되돌리기', fn: () => { st.rows = st.rows.filter(r => !ids.has(r.id)); st.hxDone = (st.hxDone ?? []).filter(r => !ids.has(r.id)); dedupeBare(); save(); build(); } }); build(); }
     $('rv-cols')!.innerHTML = lines.length > 1 || fails.length || unsure.length ? `<ul class="meta-list" id="rv-files">${lines.join('')}</ul>` : '';
     if (unsure.length) { const keep = $('rv-cols')!.innerHTML; showCols(unsure[0].rows); $('rv-cols')!.insertAdjacentHTML('afterbegin', keep); $('rv-cols')?.scrollIntoView({ block: 'nearest' }); }
   };
@@ -279,8 +297,8 @@ function init(D: Data) {
     tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.rvsrc!))); show(cur);
     const drop = $('rv-drop'); if (drop) { drop.insertAdjacentHTML('beforeend', `<p class="note">파일은 위 <strong>2 「파일 고르기」</strong>에서 한꺼번에 올립니다 — 여기서는 못 붙인 공급자의 시설만 정합니다.</p><div id="rv-drop-src" class="note" hidden>무엇을 놓나요: <label><input type="radio" name="rv-dsrc" value="inv" checked /> 전자세금계산서 매입 목록·e호조 지출 내역</label> <label><input type="radio" name="rv-dsrc" value="card" /> 사업용 신용카드 매입 내역</label></div><div id="rv-drop-zone" hidden></div>`); mountDrop($('rv-drop-zone')!, t => addFiles([t], []), '홈택스 매입 목록 엑셀을 여기에 놓거나 고르기 — 5년치 여러 파일을 한꺼번에', (ts, fails) => addFiles(ts, fails)); } }
   $('rv-json-dl')?.addEventListener('click', () => downloadText(`지난신고점검-${org?.org ?? '기관'}-${today}.json`, JSON.stringify({ ...st, saved: new Date().toISOString() }, null, 1), 'application/json'));
-  $<HTMLInputElement>('rv-json-up')?.addEventListener('change', async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; try { const j = await readJsonFile(f) as State; if (j?.v !== 1 || !Array.isArray(j.rows)) throw new Error('형식'); st.rows = j.rows; st.filed = j.filed ?? {}; st.sup = j.sup ?? {}; st.biz = j.biz ?? {}; st.reg = j.reg ?? st.reg; regIn.value = st.reg; save(); toast(`불러왔습니다 — ${st.rows.length}행`); build(); } catch { toast('이 화면에서 내려받은 JSON 이 아닙니다'); } });
-  $('rv-clear')?.addEventListener('click', async () => { if (!st.rows.length || !(await vatConfirm(`붙여넣은 매입 ${st.rows.length}행과 귀속·신고 값을 모두 지울까요? (JSON 으로 먼저 내려받아 두면 되살릴 수 있습니다)`, '지우기'))) return; const bak = JSON.stringify(st); st.rows = []; st.filed = {}; st.sup = {}; st.biz = {}; save(); build(); toast('모두 지웠습니다', { label: '지난 신고 점검 자료', fn: () => { Object.assign(st, JSON.parse(bak)); save(); build(); } }); });
+  $<HTMLInputElement>('rv-json-up')?.addEventListener('change', async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; try { const j = await readJsonFile(f) as State; if (j?.v !== 1 || !Array.isArray(j.rows)) throw new Error('형식'); st.rows = j.rows; st.hxDone = Array.isArray(j.hxDone) ? j.hxDone : []; st.filed = j.filed ?? {}; st.sup = j.sup ?? {}; st.biz = j.biz ?? {}; st.reg = j.reg ?? st.reg; regIn.value = st.reg; save(); toast(`불러왔습니다 — ${st.rows.length}행`); build(); } catch { toast('이 화면에서 내려받은 JSON 이 아닙니다'); } });
+  $('rv-clear')?.addEventListener('click', async () => { if (!st.rows.length || !(await vatConfirm(`붙여넣은 매입 ${st.rows.length}행과 귀속·신고 값을 모두 지울까요? (JSON 으로 먼저 내려받아 두면 되살릴 수 있습니다)`, '지우기'))) return; const bak = JSON.stringify(st); st.rows = []; st.hxDone = []; st.filed = {}; st.sup = {}; st.biz = {}; save(); build(); toast('모두 지웠습니다', { label: '지난 신고 점검 자료', fn: () => { Object.assign(st, JSON.parse(bak)); save(); build(); } }); });
 
   /* ── 건별 귀속·판정(규칙은 judge 그대로) ── */
   /* 나라장터 계약 업체 등록번호 → 시설(세 걸음 ③, vat_contracts.ts) — 받아지면 다시 그린다 */
@@ -383,16 +401,21 @@ function init(D: Data) {
     /* 합계표 한도(2026-12-07 재검토 4차): 같은 업체·과세기간의 올린 세액이 합계표 세액보다 크면 같은 세금계산서가 두 번 들어간 것 — 홈택스 목록 줄(세금계산서 전체)과, 그 세금계산서를 e호조가 일부만 지급한 줄(하도급 직불: 원도급사에 자기 몫만 — 세액이 달라 금액으로 짝지어지지 않음, 승인번호도 없거나 달랐음).
        홈택스 줄과 ±60일 안에 있고 세액이 더 작은 지출 줄을 날짜 가까운 순으로 '중복'(dup)으로 표시해, 그 업체의 세액이 합계표를 넘지 않게 한다. 2022년 1기 성도토건·2023년 2기 원양종합건설이 두 배로 세어지던 것. 합계표가 없는 과세기간은 손대지 않음 */
     /* 업체·과세기간별 행 묶음을 한 번만 만든다 — 전에는 합계표 열쇠(수만 개)마다 전체 행(10만 건)을 걸러 수 분을 멈췄다(2026-12-08 담당자 PC '페이지가 응답하지 않습니다') */
-    const byKS = new Map<string, RvRow[]>(); for (const r of st.rows) if (r.src === 'inv' && r.sreg && r.tax > 0) { const kk = `${r.pkey}|${r.sreg}`; const a = byKS.get(kk); if (a) a.push(r); else byKS.set(kk, [r]); }
+    const byKS = new Map<string, RvRow[]>(); for (const r of st.rows) if (r.src === 'inv' && r.sreg && r.tax !== 0) {   /* 마이너스(감액) 줄도 넣는다 — 합계표 세액은 마이너스를 뺀 순액이라, 양수 줄만 더하면 짝 없는 감액 세금계산서만큼 늘 넘는 것으로 보여 세금계산서가 있는 청구 줄이 빠지던 것(2026-12-15 분기별 재검토) */
+      const kk = `${r.pkey}|${r.sreg}`; const a = byKS.get(kk); if (a) a.push(r); else byKS.set(kk, [r]); }
     { const day = (d: string) => Date.parse(d) || 0; const W = 60 * 864e5; const near = (r: RvRow, b: RvRow) => Math.min(Math.abs(day(r.d) - day(b.d)), r.dpay ? Math.abs(day(r.dpay) - day(b.d)) : Infinity);
       for (const [k, h] of HT) { const R = byKS.get(k) ?? []; let tot = R.reduce((n, r) => n + r.tax, 0); if (tot <= h + 1000) continue;
-        const bares = R.filter(isBare); if (!bares.length) continue;
-        const cands = R.filter(r => !isBare(r)).map(r => { const b = bares.filter(b => b.tax > r.tax && near(r, b) <= W).sort((x, y) => near(r, x) - near(r, y))[0]; return b ? { r, b, dd: near(r, b) } : null; }).filter((x): x is { r: RvRow; b: RvRow; dd: number } => !!x).sort((x, y) => x.dd - y.dd);
-        for (const c of cands) { if (tot <= h + 1000) break; c.r.dup = c.b.id; tot -= c.r.tax; } } }
+        const bares = R.filter(r => isBare(r) && r.tax > 0); if (!bares.length) continue;
+        const cands = R.filter(r => !isBare(r) && !r.hx && r.tax > 0).map(r => { const b = bares.filter(b => b.tax > r.tax && near(r, b) <= W).sort((x, y) => near(r, x) - near(r, y))[0]; return b ? { r, b, dd: near(r, b) } : null; }).filter((x): x is { r: RvRow; b: RvRow; dd: number } => !!x).sort((x, y) => x.dd - y.dd);
+        /* 제 세금계산서와 이미 짝지어진 지출 줄(hx)은 다른 세금계산서의 '일부 지급'이 아니다(같은 재검토: 1월 AED 지출이 취소·재발급 공사비 세금계산서의 일부 지급으로 빠지던 것). 세금계산서 한 장에 붙이는 '일부 지급' 줄의 세액 합은 그 세금계산서 세액까지 — 한 장(9월 기계경비)에 다른 계약의 다달이 지출 4줄이 함께 붙어 빠지던 것 */
+        const took = new Map<string, number>();
+        for (const c of cands) { if (tot <= h + 1000) break; const u = took.get(c.b.id) ?? 0; if (u + c.r.tax > c.b.tax) continue; took.set(c.b.id, u + c.r.tax); c.r.dup = c.b.id; tot -= c.r.tax; } } }
     /* 합계표 한도 2 — 짝지을 홈택스 줄이 없어도 합계표를 넘으면(합계표에 없는 세금계산서·수정세금계산서로 줄어든 업체: 2023년 2기 동호건설 등) 넘는 몫을 청구에서 뺀다: 넘는 세액 이상인 가장 작은 줄 하나, 없으면 큰 줄부터. 합계표는 세무서가 가진 상한이라 그 위를 청구하면 그 자리에서 걸림 */
-    for (const [k, h] of HT) { const R = (byKS.get(k) ?? []).filter(r => !r.dup); let tot = R.reduce((n, r) => n + r.tax, 0); if (tot <= h + 1000) continue;
-      const one = R.filter(r => r.tax >= tot - h).sort((a, b) => a.tax - b.tax)[0]; if (one) { one.dup = '합계표'; continue; }
-      for (const r of [...R].sort((a, b) => b.tax - a.tax)) { if (tot <= h + 1000) break; r.dup = '합계표'; tot -= r.tax; } }
+    /* 홈택스 세금계산서와 짝지어진 줄(hx — 승인번호·작성일자를 홈택스 줄에서 받음)은 세금계산서가 있는 줄이라 넘는 몫의 원인이 아니다 — 짝이 없는 지출 줄에서 먼저 뺀다(2026-12-15 분기별 재검토: 같은 업체의 다른 시설 계약이 마이너스 세금계산서로 줄어 합계표를 넘자, 세금계산서가 있는 별관 무인경비 청구 줄이 빠지던 것). 짝 없는 줄로 모자랄 때만 짝지어진 줄까지 */
+    for (const [k, h] of HT) { const R0 = (byKS.get(k) ?? []).filter(r => !r.dup); let tot = R0.reduce((n, r) => n + r.tax, 0); if (tot <= h + 1000) continue;
+      for (const R of [R0.filter(r => !r.hx && !isBare(r) && r.tax > 0), R0.filter(r => r.tax > 0)]) { if (tot <= h + 1000) break; const L = R.filter(r => !r.dup);
+        const one = L.filter(r => r.tax >= tot - h).sort((a, b) => a.tax - b.tax)[0]; if (one) { one.dup = '합계표'; tot -= one.tax; continue; }
+        for (const r of [...L].sort((a, b) => b.tax - a.tax)) { if (tot <= h + 1000) break; r.dup = '합계표'; tot -= r.tax; } } }
     const Eh = new Map<string, number>(); for (const r of st.rows) if (r.src === 'inv' && r.sreg && !r.dup) Eh.set(`${r.pkey}|${r.sreg}`, (Eh.get(`${r.pkey}|${r.sreg}`) ?? 0) + r.tax);   /* 올린 지출(홈택스 전용 줄 포함)의 업체·과세기간 세액 */
     if (SM.length) {
       /* 업체마다 지출 줄의 시설 비중(세액) — 여러 시설·사업에 걸친 업체(예: 조성공사와 하수관로를 같이 한 건설사)는 합계표 초과분을 그 비중으로 나눈다. 시설이 아닌 몫(fid 없음·행정·면세)은 공제 0 이라 지워짐 */

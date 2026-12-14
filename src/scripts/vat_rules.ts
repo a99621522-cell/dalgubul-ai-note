@@ -372,6 +372,7 @@ export const COL_GUESS: { key: string; name: string; re: RegExp; pri?: RegExp }[
   { key: 'dept', name: '부서(실·과·팀)', re: /부서|실과|담당과|^과$|^팀$|소속/ },
   { key: 'amt', name: '공급가액', re: /공급가액|공급가|과세금액|순금액/ },
   { key: 'tax', name: '세액(부가세)', re: /세액|부가세|부가가치세|vat/i },
+  { key: 'jno', name: '지급명령번호(e호조)', re: /^지급명령번호$|^지출결의번호$|^결의번호$/ },   // 같은 날·같은 적요로 따로 치른 지출을 겹침으로 빼지 않게(2026-12-15)
   { key: 'total', name: '합계(부가세 포함)', re: /합계금액|합계|총액|총금액|승인금액|결제금액|이용금액|지출액|지급액|지급금액/ }];   // 지출액·지급액: 지자체 지출 내역(세액 칸이 없어 ÷1.1)
 export function guessColumns(header: string[]) { const m: Record<string, number> = {}; const taken = () => Object.values(m); for (const g of COL_GUESS) { let i = g.pri ? header.findIndex((h, j) => !taken().includes(j) && g.pri!.test(h.replace(/\s/g, ''))) : -1; if (i < 0) i = header.findIndex((h, j) => !taken().includes(j) && g.re.test(h.replace(/\s/g, ''))); if (i >= 0) m[g.key] = i; } return m; }
 /** 붙여넣은 행렬에서 머리글 줄을 찾는다 — 홈택스 엑셀은 1~3행이 제목·조회기간이고 4행이 머리글(시트 전체를 복사해 붙여넣는 담당자가 많다). 앞 20행 가운데 열 짐작이 가장 많이 맞는 줄(2개 이상)을 머리글로 보고, 그 윗줄이 '공급자'·'공급받는자' 같은 묶음 머리(2단 머리글, 병합 칸은 앞 값이 이어짐)면 합쳐 '공급자등록번호'·'공급받는자상호'처럼 만든다. 머리글이 없으면 i = -1 */

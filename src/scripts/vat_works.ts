@@ -31,7 +31,7 @@ export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'civil' | 'ovh'
 /** disc — 공사 종류(건축·토목·기계·조경·전기·통신·소방): 시트 이름이나 위 묶음 줄('02. 토목공사')에서 */
 export type WLine = { label: string; cls: WCls; amt: number; disc?: string };
 /** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조), 5 = 옹벽·석축(wall)을 구축물로 면적 비율에 넣음(2026-12-09). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
-export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[] };
+export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[]; wallSrc?: string /* 옹벽·흙막이를 어떻게 확인했나(예시 설정 confirmed.src.wall — 준공도면 사실) — 세무서에 내는 근거 문장에 */ };
 export const WORKS_V = 5;
 /** 건물 건립공사인데 옛 규칙(토목 줄 전부 제외 또는 소제목 없이 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(저장분에는 토공사 소제목이 없어 다시 못 가름) */
 export const worksStale = (_f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && (w.v ?? 1) < WORKS_V;   /* v 4 부터 조성공사(건물 아님)도 — 조경석쌓기·설비 이설 기준이 바뀜(2026-12-07) */
@@ -156,6 +156,21 @@ export function worksCalc(lines: WLine[], area: number, wallOk = true): { eff: n
   const eff = (sums.tax + (sums.common + (wallOk ? sums.wall : 0)) * area) / direct; return { eff: Math.round(eff * 10000) / 10000, sums };
 }
 
+/** 준공도면으로 확인한 사실(예시 설정)대로 공종을 옮긴다 — 되돌릴 수 있게 꼬리표를 붙임(설정이 바뀌면 꼬리표 줄을 원래 분류로).
+ *  confirmed.wall === 'free': 옹벽·석축이 무료 구역(족구장 등)만 받침 → free(불공제). confirmed.under: 조성공사 안 지하층 건물의 흙막이 가시설 → common(건물 공사, 면적 비율).
+ *  2026-12-14 운영자 '니가 준공도면 관련 자료 요구해서 보낸 거야 반영해'·'토목 공사가 세액공제 되는지 여부야' */
+export const W_FREE = ' — 무료 구역만 받치는 옹벽(준공도면 확인)', W_UNDERB = ' — 지하층 건물 터파기의 흙막이(준공도면 확인)';
+export function drawMap(f: Pick<OrgFacility, 'confirmed'>, lines: WLine[]): WLine[] {
+  const fr = f.confirmed?.wall === 'free', un = !!f.confirmed?.under, nl = (x: string) => x.replace(/\s+/g, '');
+  return lines.map(l => {
+    if (l.label.endsWith(W_FREE) && !fr) return { ...l, cls: 'wall' as WCls, label: l.label.slice(0, -W_FREE.length) };
+    if (l.label.endsWith(W_UNDERB) && !un) return { ...l, cls: 'wall' as WCls, label: l.label.slice(0, -W_UNDERB.length) };
+    if (l.cls !== 'wall') return l;
+    if (un && /흙막이|가시설/.test(nl(l.label))) return { ...l, cls: 'common' as WCls, label: l.label + W_UNDERB };
+    if (fr) return { ...l, cls: 'free' as WCls, label: l.label + W_FREE };
+    return l; });
+}
+
 /** 건물을 짓는 공사인가 — 예시 설정 works, 또는 시설 이름의 건립·신축·증축(테크노스포츠센터·달성화석박물관·수성행복드림센터 건립공사). 운동장·차고지 조성공사는 아니다 */
 export const isBuilding = (f: Pick<OrgFacility, 'name' | 'works'>) => !!f.works || /건립|신축|증축/.test(f.name);
 
@@ -175,8 +190,9 @@ export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f
     const soilLand = sum(civ.filter(l => l.cls === 'land' && /흙깎|흙깍|흙쌓|절토|성토/.test(nl(l.label)))), soilBld = sum(civ.filter(l => l.cls === 'common' && /터파기|토공/.test(nl(l.label)) && !/운반|사토|잔토/.test(nl(l.label))));
     if (soilLand > 0 && soilBld > 0) { const r = soilLand / (soilLand + soilBld), pc = `${Math.round(r * 1000) / 10}%`;
       lines = lines.flatMap(l => l.disc === '토목' && l.cls === 'common' && /흙운반|사토운반|사토처리|잔토처리|잔토운반|토사운반/.test(nl(l.label)) ? [{ ...l, amt: l.amt * (1 - r), label: `${l.label} — 터파기 흙 몫(토공 금액 비례)` }, { ...l, cls: 'land' as WCls, amt: l.amt * r, label: `${l.label} — 흙깎기·흙쌓기 흙 몫 ${pc}(토공 금액 비례, 서면3팀-1740 사실판단)` }] : [l]); } }
+  lines = drawMap(f, lines);
   const m = worksAll(); const area = m[f.name]?.area ?? (typeof f.share === 'number' ? f.share : 1); const { eff, sums } = worksCalc(lines, area, wallOk);
-  const w: Works = { v: WORKS_V, src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines }; m[f.name] = w; worksSave(m); return w;
+  const ws = f.confirmed?.src?.wall; const w: Works = { v: WORKS_V, src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines, ...(ws ? { wallSrc: ws } : {}) }; m[f.name] = w; worksSave(m); return w;
 }
 
 /** 옛 규칙 판(v < WORKS_V)으로 나뉜 저장분을, 이 브라우저에 남긴 원본 파일(worksFileSave)로 다시 읽어 지금 규칙으로 다시 나눔 — 담당자가 같은 내역서를 다시 올리지 않아도 된다
@@ -195,7 +211,8 @@ export function applyWorks(org: Org | null) {
   let dirty = false;
   for (const f of org.facilities) { let w = m[f.name]; if (!w) continue;
     /* 옹벽 넣을지는 저장분이 아니라 예시 설정(confirmed.wall)을 따른다 — 설정이 바뀌면 공제 몫을 다시 계산해 저장(공종 분류표·증빙도 같은 값을 읽게) */
-    const wo = f.confirmed?.wall !== false; if (w.wallOk !== wo) { w = { ...w, wallOk: wo, eff: worksCalc(w.lines, w.area, wo).eff }; m[f.name] = w; dirty = true; }
+    const wo = f.confirmed?.wall !== false; const L = drawMap(f, w.lines); const ws = f.confirmed?.src?.wall;
+    if (w.wallOk !== wo || L.some((l, i) => l !== w!.lines[i]) || (w.wallSrc ?? '') !== (ws ?? '')) { const c = worksCalc(L, w.area, wo); const { wallSrc: _o, ...rest } = w; w = { ...rest, lines: L, wallOk: wo, eff: c.eff, sums: c.sums, ...(ws ? { wallSrc: ws } : {}) }; m[f.name] = w; dirty = true; }
     f.share = w.eff; f.confirmed = { ...(f.confirmed ?? {}), land: true };
     (f.answers ??= {}).works = { label: `공사 내역서(${w.src}, ${w.at})로 공종을 나눠 공제 몫 ${Math.round(w.eff * 1000) / 10}%${worksStale(f, w) ? ' — 옛 규칙으로 나뉜 저장분이라 내역서를 다시 올리면 국세청 회신·집행기준 39-80-1 기준(지하 터파기·흙막이·구축물은 공제 몫, 부지 정지·철거는 토지 관련)으로 다시 나눔' : ''}`, at: w.at }; }
   if (dirty) worksSave(m);

@@ -183,7 +183,7 @@ if ((D.presets ?? []).some(p => p.facilities.some(f => f.confirmed?.land === fal
   const mf = wf.find(f => /준공내역서/.test(f.name)); const goTo = land.find(n => /고산/.test(n));
   if (mf && goTo) { await pg.goto(base + '/vat/review/'); await pg.waitForTimeout(2500); await pg.setInputFiles('#rf-all-file', [mf]); await pg.waitForTimeout(4000);
     const s2 = await pg.evaluate(k => JSON.parse(localStorage.getItem('vat-works-v1') || '{}')[k]?.sums ?? null, goTo);
-    ok('G22 시트가 여러 개인 준공내역서 — 공종별 합계(요약 줄·관급 빼고)', !!s2 && s2.tax === 70000000 && s2.common === 145000000 && s2.land === 100000000 && s2.wall === 20000000, JSON.stringify(s2));
+    ok('G22 시트가 여러 개인 준공내역서 — 공종별 합계(요약 줄·관급 빼고)', !!s2 && s2.tax === 70000000 && s2.common === 145000000 && s2.land === 100000000 && s2.wall === 0 && s2.free === 20000000, JSON.stringify(s2));   /* 고산은 준공도면으로 옹벽이 무료 족구장만 받친다고 확인(예시 설정 confirmed.wall 'free', 2026-12-14) — 옹벽 줄은 free 로 */
     await pg.evaluate(() => localStorage.removeItem('vat-works-v1')); } }
 /* G30 지출을 올리기 전 — 나라장터 계약 기준 반환 요청 서류(계약금액 ÷ 11 어림)를 바로 받는다(2026-12-06 운영자 '사이트에서 담당공무원이 다운 받을 수 있게') */
 if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'exempt_forest' && (c.ctrl ?? []).some(r => r.sure))) {

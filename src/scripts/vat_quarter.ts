@@ -449,7 +449,15 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     const ft = D.facilities.find(x => x.key === (f.type ?? of?.type ?? pf?.type)); const sh = f.share ?? of?.share ?? pf?.share;
     L.push('', `● ${f.fac} — ${f.n ? `${f.n}건, ` : ''}공제로 옮기는 세액 ${fmt(f.claim)}원`);
     if (ft) { L.push(`  시설 유형: ${ft.name} — ${ft.status === 'taxable' ? '과세' : ft.status === 'exempt' ? '면세' : '확인'} (${ft.group})`); if (ft.cond) L.push(`  판단 기준: ${ft.cond}`); for (const b of ft.basis ?? []) if (b.law in LAWFULL) addArt(b); for (const r of ft.rulings ?? []) if (!rul.includes(r)) rul.push(r); }
-    if (typeof sh === 'number' && sh > 0 && sh < 1) { shared = true; L.push(`  과세 몫: ${(sh * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적(또는 공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)`); }
+    /* 과세기간별 공급가액 비율 시설(pmode)은 그 과세기간 사용료 수입 실적(과세·면세 공급가액)을 근거로 적고 표를 붙인다 — 2026-12-14 분기 증빙 검증(면적 비율 문장만 있고 실적 자료가 없었음) */
+    const pv = of?.pmode ? of.psplit?.[it.c.k] : undefined;
+    if (pv && pv.tax + pv.ex > 0) { shared = true; const r = pv.tax / (pv.tax + pv.ex); const lb = of?.plabel;
+      L.push(`  과세 몫: ${(r * 100).toFixed(1)}% — 과세·면세 사업에 함께 쓰는 시설이라 이 과세기간의 과세 공급가액 ÷ (과세 + 면세 공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조 제1항)`,
+        `  ${it.label} 사용료 수입: 과세 ${fmt(pv.tax)}원(${lb?.tax ?? '과세'}, 부가세 뺀 공급가액) · 면세 ${fmt(pv.ex)}원(${lb?.ex ?? '면세'}${pv.exyr ? ` — 반기 실적표 값보다 큰 ${pv.exyr}년 연간 면세 실적 ${fmt(pv.yex ?? 0)}원 ÷ 2를 써서 과세 몫을 적게 잡음` : ''})${pv.yr ? ` — 반기 실적이 없어 ${pv.yr}년 연간 실적(과세 ${fmt(pv.ytax ?? 0)}원 · 면세 ${fmt(pv.yex ?? 0)}원)을 반으로 나눈 값` : ''} (04_시설_증빙의 사용료 수입 실적표)`);
+      evid.set(`사용료_수입실적_과세기간별_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['과세기간', it.label], [], ['구분', '내용', '공급가액(원)'], ['과세', lb?.tax ?? '과세 사용료', pv.tax], ['면세', lb?.ex ?? '면세 사용료', pv.ex], ['합계', '', pv.tax + pv.ex], ['과세 몫', '과세 ÷ 합계', `${(r * 100).toFixed(2)}%`],
+        ...(pv.yr ? [[], ['반기 실적이 없어 연간 실적을 반으로 나눔'], ['연도', pv.yr], ['연간 과세 공급가액(원)', pv.ytax ?? 0], ['연간 면세 공급가액(원)', pv.yex ?? 0]] : pv.exyr ? [[], ['면세 공급가액은 반기 실적표 값보다 큰 연간 실적 ÷ 2를 씀(과세 몫을 적게 잡는 쪽)'], ['연도', pv.exyr], ['연간 면세 공급가액(원)', pv.yex ?? 0]] : []),
+        [], ['출처: 시설 담당 부서의 사용료 수입 실적표(과세 사용료는 부가세를 뺀 공급가액). 근거: 부가가치세법 시행령 제81조 제1항 — 공통매입세액은 그 과세기간의 총공급가액 중 면세공급가액 비율로 안분']])); }
+    else if (typeof sh === 'number' && sh > 0 && sh < 1) { shared = true; L.push(`  과세 몫: ${(sh * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적 비율만 공제(부가가치세법 제40조, 시행령 제81조 제4항)`); }
     const w = ev.works[f.fac] ?? Object.entries(ev.works).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1];
     if (w || pf?.works) works = true;
     if (w) { wsrc.push(safeName(w.src)); L.push(`  공사 내역서로 공종을 나눔: 토지 조성·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
@@ -464,15 +472,17 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     const note = '';
     /* [이렇게 하세요]는 화면에서 담당자가 할 일(칸에 넣기·다음 신고)이라 세무서에 내는 근거 글에서 뺀다(2026-12-08 분기 서류 재검토) */
     const lw = pf?.law ?? parent?.law; /* 세무서에 내는 06·07 에는 예시 설정이 tx 로 표시한 법 규정·회신 설명만 — 지금 판단·반대 해석·기관 회신·할 일은 담당자용(2026-12-13 분기 서류 세 번째 검토) */ const lwItems = (lw?.items ?? []).filter(x => x.tx).map(x => ({ t: x.t, b: typeof x.tx === 'string' ? x.tx : x.b })); for (const x of lwItems) L.push(`  [${x.t}] ${x.b}`); for (const r of lw?.rulings ?? []) if (!rul.includes(r)) rul.push(r);
-    facs.push({ fac: f.fac, n: f.n, claim: f.claim, type: ft?.name ?? '', status: ft ? (ft.status === 'taxable' ? '과세' : ft.status === 'exempt' ? '면세' : '확인') : '', cond: ft?.cond ?? '', share: typeof sh === 'number' && sh > 0 && sh < 1 ? `${(sh * 100).toFixed(1)}% — 과세 면적(공급가액) 비율만 공제(부가가치세법 제40조, 시행령 제81조)` : '전액',
+    facs.push({ fac: f.fac, n: f.n, claim: f.claim, type: ft?.name ?? '', status: ft ? (ft.status === 'taxable' ? '과세' : ft.status === 'exempt' ? '면세' : '확인') : '', cond: ft?.cond ?? '', share: pv && pv.tax + pv.ex > 0 ? `${(pv.tax / (pv.tax + pv.ex) * 100).toFixed(1)}% — 이 과세기간 과세 공급가액 비율만 공제(부가가치세법 제40조, 시행령 제81조 제1항)` : typeof sh === 'number' && sh > 0 && sh < 1 ? `${(sh * 100).toFixed(1)}% — 과세 면적 비율만 공제(부가가치세법 제40조, 시행령 제81조 제4항)` : '전액',
       works: w ? `공사 내역서로 토지 조성·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}%` : '', note: note ?? '', law: lwItems.map(x => `[${x.t}] ${x.b}`).join('\n\n') });
     for (const e of [...(pf?.evidence ?? []), ...(parent?.evidence ?? [])]) evid.set(e.name, e.text);
     /* 담당자가 올린 공사 내역서 원본(준공·설계 내역서)과 나라장터 계약 목록(계약일·업체·금액·준공) — 같은 시설 묶음(이름 첫 낱말이 같은 시설) */
-    const head = (n: string) => n.split(/[\s(]/)[0]; const fam = (n: string) => head(n) === head(f.fac);
+    /* 시설 묶음 = 예시 설정 split 으로 이어진 시설(위·아래). 이름 첫 낱말만 보면 진밭골 야영장에 진밭골 생활체육센터 내역서·계약이 붙었다(2026-12-14 분기 증빙 검증) */
+    const head = (n: string) => n.split(/[\s(]/)[0]; const up = (n: string, d = 0): string => { if (!pre?.facilities.find(x => x.name === n)?.sub) return n; const ps = (pre?.facilities ?? []).filter(x => x.name !== n && (x.split ?? []).some(s => s.to === n)); return ps.length === 1 && d < 5 ? up(ps[0].name, d + 1) : n; };   /* 하위 시설(sub)만 위로 — 본 시설끼리 옮기는 줄(수성구민운동장 → 고산구민운동장 물품)로 묶이지 않게. 여러 시설이 옮겨 보내는 공용 묶음(토지 취득·진입로 등)은 어느 묶음에도 넣지 않음 */
+    const fam = (n: string) => pre?.facilities.length ? up(n) === up(f.fac) : head(n) === head(f.fac);
     for (const [k, v] of Object.entries(ev.workFiles ?? {})) if (k === f.fac || fam(k)) bin_.set(`공사내역서_원본_${safeName(v.name)}`, v.data);
     if (ev.ctr) { const ids = new Set((ev.org?.facilities ?? []).filter(x => fam(x.name)).map(x => x.id)); const seen = new Set<string>();
       const rows = ev.ctr.rows.filter(r => r.a && ids.has(r.a.fid) && !seen.has(r.c.no) && seen.add(r.c.no)).sort((x, y) => x.c.date.localeCompare(y.c.date));
-      if (rows.length) evid.set(`나라장터_계약목록_${safeName(head(f.fac))}.csv`, csv([['계약일', '종류', '계약명', '업체(상호)', '업체 사업자등록번호', '계약금액(이번 차수, 원)', '총계약금액(원)', '끝나는 날(준공·납품)', '계약방법', '나라장터 계약 상세'],
+      if (rows.length) evid.set(`나라장터_계약목록_${safeName(up(f.fac).split('(')[0].trim())}.csv`, csv([['계약일', '종류', '계약명', '업체(상호)', '업체 사업자등록번호', '계약금액(이번 차수, 원)', '총계약금액(원)', '끝나는 날(준공·납품)', '계약방법', '나라장터 계약 상세'],
         ...rows.map(r => [r.c.date, r.c.k, r.c.nm, r.c.corps.map(c => c.nm).join(' · '), r.c.corps.map(c => bizno(c.no)).join(' · '), r.c.amt || r.c.tot, r.c.tot, r.c.fin ?? '', r.c.mth, r.c.url ? (/^https?:/.test(r.c.url) ? r.c.url : `https://www.g2b.go.kr/link/FIUA027_01/single/?${r.c.url}&srchName=ctrtCrst&openUrl=Y`) : '']),
         [], ['출처: 조달청 나라장터 계약정보서비스(공공데이터포털 15129427). 이 시설에 붙은 계약만 — 계약서·준공(기성)검사조서 원본은 계약 부서 보관']])); }
   }
@@ -498,7 +508,7 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
   L.push('', '■ 근거 법령(02_법령_조문 — 국가법령정보센터 현행 원문)', ...arts.map(b => `  ${LAWFULL[b.law] ?? b.law} ${b.art}`),
     '', '■ 국세청 회신·판례(03_국세청회신·판례)', ...(R.length ? R.map(r => `  ${r.no} — ${r.title}`) : ['  없음']),
     '', '■ 증빙', `  이 묶음(04_시설_증빙): ${evid.size + bin_.size ? [...evid.keys(), ...bin_.keys()].join(' · ') : '없음'}`,
-    '  담당 부서 보관 — 세무서가 요청하면 냄: 계약서·준공(기성)검사조서, 준공도면(실별 면적표), 건축물대장 발급본(정부24·세움터), 시설 조례 요금표, 사용료 세입 실적과 과세 매출 신고 내역(과세표준 명세)',
+    '  담당 부서 보관 — 세무서가 요청하면 냄: 계약서·준공(기성)검사조서, 준공도면 원본(04 의 도면 근거 글이 가리키는 도면), 건축물대장 발급본(정부24·세움터), 공유재산 관리대장, 시설 조례 요금표, 사용료 수입 실적표 원본과 과세 매출 신고 내역(과세표준 명세)',
     '  같은 분기 폴더: 01 경정청구서와 첨부서류 PDF, 06 경정 내용·근거 법령·판례·국세청 회신 엑셀');
   /* '■ 꼭 확인할 것'(홈택스 목록조회로 받는 쪽 번호 확인)은 담당자 할 일이라 00 안내에만 — 07 은 세무서에 내는 근거(2026-12-13 네 번째 검토) */
   return { L, arts, R, evid, bin_, facs, added, wsrc };

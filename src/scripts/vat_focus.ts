@@ -178,7 +178,7 @@ export function importFeeSheet(org: Org | null, rows: string[][], today = new Da
       const ex = Math.max(hv?.ex ?? 0, an ? an.ex / 2 : 0);
       if (!(tax + ex > 0)) continue;
       const fromHalf = typeof hv?.tax === 'number' || (hv?.ex ?? 0) >= (an ? an.ex / 2 : 0) && typeof hv?.ex === 'number';
-      ps[p.key] = fromHalf ? { tax: Math.round(tax), ex: Math.round(ex) } : { tax: Math.round(tax), ex: Math.round(ex), yr: y, ytax: Math.round(an!.tax), yex: Math.round(an!.ex) };   /* yr: 연간 실적을 나눈 값 — 판정 글에 '그 해 연간 실적 비율'로 적는다(2026-12-13 여섯 번째 검토) */
+      ps[p.key] = fromHalf ? { tax: Math.round(tax), ex: Math.round(ex), ...(an && an.ex / 2 > (hv?.ex ?? 0) ? { exyr: y, yex: Math.round(an.ex) } : {}) } : { tax: Math.round(tax), ex: Math.round(ex), yr: y, ytax: Math.round(an!.tax), yex: Math.round(an!.ex) };   /* yr: 연간 실적을 나눈 값 — 판정 글에 '그 해 연간 실적 비율'로 적는다(2026-12-13 여섯 번째 검토) */
       if (fromHalf) hn++; ys.add(y); }
     const yl = [...ys].sort(); if (!yl.length) continue; f.psplit = ps;
     f.note = `${f.note ?? ''} [사용료 수입 실적표 ${ymd(today)}] ${yl[0]}~${yl[yl.length - 1]}년 — ${hn ? `반기 실적(공급가액) ${hn}개 과세기간${hn < Object.keys(ps).length ? ', 나머지는 연간 실적 ÷ 2' : ''}` : '연간 실적 ÷ 2'}로 ${Object.keys(ps).length}개 과세기간 입력(과세 줄은 부가세를 뺀 공급가액, 반기가 0 이고 연간에 면세 수입이 있으면 큰 면세 값)`.trim();

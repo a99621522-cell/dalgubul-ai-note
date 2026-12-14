@@ -8,12 +8,12 @@
   "2022",
   "2026"
  ],
- "rows_total": 8242,
- "rows_kept": 8242,
- "latest": "2024",
+ "rows_total": 11206,
+ "rows_kept": 11206,
+ "latest": "2025",
  "unit": "%",
  "areas": [],
- "fetched": "2026-12-10",
+ "fetched": "2026-12-14",
  "source_url": "https://ecos.bok.or.kr/#/Short/503Y007",
  "source_note": "한국은행 ECOS 통계표 503Y007",
  "note": ""

@@ -3,7 +3,7 @@
  "name": "대한상공회의소 보도자료(정책건의·규제개선)",
  "group": "규제·건의",
  "home": "https://www.korcham.net",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "목록 페이지(행)(쪽 6개)",
  "items": [
@@ -21,13 +21,13 @@
   },
   {
    "title": "전국상의-고용노동부 관계자 간담회",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#전국상의-고용노동부-관계자-간담회",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#전국상의-고용노동부-관계자-간담회",
    "date": "2026-11-25",
    "summary": ""
   },
   {
    "title": "미국 중간선거 이후 통상정책 전망",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=1#미국-중간선거-이후-통상정책-전망",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#미국-중간선거-이후-통상정책-전망",
    "date": "2026-11-11",
    "summary": ""
   },
@@ -57,28 +57,22 @@
   },
   {
    "title": "대한상의 지역현장 규제합리화 과제 건의",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#대한상의-지역현장-규제합리화-과제-건의",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=3#대한상의-지역현장-규제합리화-과제-건의",
    "date": "2026-10-16",
    "summary": ""
   },
   {
    "title": "대한상의, 감사원 사전컨설팅으로 기업애로 해소 지원",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#대한상의-감사원-사전컨설팅으로-기업애로-해소-지원",
+   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=3#대한상의-감사원-사전컨설팅으로-기업애로-해소-지원",
    "date": "2026-10-07",
-   "summary": ""
-  },
-  {
-   "title": "소비자 안심 유통환경 조성 및 유통산업 협력을 위한 업...",
-   "url": "https://www.korcham.net/nCham/Service/Economy/appl/KcciReportList.asp?pageno=2#소비자-안심-유통환경-조성-및-유통산업-협력을-위한-업-",
-   "date": "2026-09-30",
    "summary": ""
   }
  ],
  "note": "",
  "page_counts": [
-  "1:15/4",
-  "2:15/7",
-  "3:3/0",
+  "1:15/2",
+  "2:15/6",
+  "3:8/2",
   "4:0/0",
   "5:0/0",
   "6:0/0"

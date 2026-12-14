@@ -3,69 +3,69 @@
  "name": "IDC Press Releases",
  "group": "해외 컨설팅",
  "home": "https://www.idc.com",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "rss(/feed)",
  "items": [
   {
-   "title": "Did IDC’s $1 Trillion Personalized Training Prediction Hold?",
-   "url": "https://www.idc.com/resource-center/blog/did-idcs-1-trillion-personalized-training-prediction-hold/",
-   "date": "2026-12-04",
-   "summary": "In October 2023, IDC predicted that personalized technology skills development would drive $1 trillion in productivity gains by 2026. Three years later, 55% of IT leaders and professionals say skills gaps have cost their organizations revenue, according to IDC&#8217;s 2026 Global IT Skills Survey, a"
+   "title": "India’s PC Market Declines 8.9% YoY in 3Q 2026 as Demand Slumps Across Product Categories",
+   "url": "https://www.idc.com/resource-center/blog/india-pc-market-decline-3q-2026/",
+   "date": "2026-12-14",
+   "summary": "India PC market fell 8.9% YoY to 4.5M units in 3Q 2026 as consumer demand dropped 16.3%, while channel stocking lifted commercial. The post India&#8217;s PC Market Declines 8.9% YoY in 3Q 2026 as Demand Slumps Across Product Categories appeared first on IDC ."
   },
   {
-   "title": "The PQC Clock Just Sped Up: What Technology Buyers and Vendors Should Do Now",
-   "url": "https://www.idc.com/resource-center/blog/the-pqc-clock-just-sped-up-what-to-do-now/",
-   "date": "2026-12-04",
-   "summary": "Three developments in three days: A broader shift in cryptographic security. In just three days, an AI research disclosure, an NSA directive, and a joint statement from eight major technology companies put post-quantum cryptography (PQC) migration on a shorter clock. Anthropic reported that its AI m"
+   "title": "Vendor Convergence Is Rewriting How Technology Leaders Buy AI Capabilities",
+   "url": "https://www.idc.com/resource-center/blog/vendor-convergence-is-rewriting-how-technology-leaders-buy-ai-capabilities/",
+   "date": "2026-12-11",
+   "summary": "It used to be that markets had competitive lines separating the vendors in each one. No more. Familiar vendors are now showing up in markets with adjacent or completely unrelated capabilities. An IT service management vendor can now offer CRM and a CRM vendor can offer IT service management. Data pl"
   },
   {
-   "title": "IDC analysts at re:Invent–AWS wants agents and partners to show their value",
-   "url": "https://www.idc.com/resource-center/blog/idc-at-reinvent-aws-wants-agents-to-show-value/",
-   "date": "2026-12-03",
-   "summary": "AWS told customers at re:Invent that agents will be the largest new workload they deal with this decade. Rick Villars, Group Vice President, Worldwide Research, says the company also made clear it cannot get there alone: it needs partners across the industry who are ready to speed up enterprise adop"
+   "title": "AI Is Cracking Decades-Old Math Problems and What It Means for Enterprise AI",
+   "url": "https://www.idc.com/resource-center/blog/enterprise-ai-verification-math-breakthroughs/",
+   "date": "2026-12-11",
+   "summary": "AI is solving decades-old math problems. IDC explains why enterprise AI verification, not generation, decides who scales AI with trust. The post AI Is Cracking Decades-Old Math Problems and What It Means for Enterprise AI appeared first on IDC ."
   },
   {
-   "title": "IDC analysts at re:Invent–AWS puts governance at the center of its agent story",
-   "url": "https://www.idc.com/resource-center/blog/idc-aws-reinvent-day-2-governance-at-the-center-of-its-agent-story/",
-   "date": "2026-12-02",
-   "summary": "AWS made 63 product capability announcements at re:Invent this week, and the IDC analysts on the ground kept coming back to the ones about trust. Ashish Nadkarni, GVP/GM, Enterprise Infrastructure, expects governance to win the next round of enterprise agent deals ahead of silicon, and the rest of t"
+   "title": "AWS re:Invent 2026: Interconnect Multicloud Reaches GA Across Three Clouds and an Ops Agent for Networking Arrives in Preview",
+   "url": "https://www.idc.com/resource-center/blog/aws-reinvent-2026-interconnect-multicloud-reaches-ga-across-three-clouds-and-an-ops-agent-for-networking-arrives-in-preview/",
+   "date": "2026-12-10",
+   "summary": "IDC&#8217;s Enterprise Infrastructure Pulse Survey for Networking shows 60.2% of enterprises expect a major or severe impact of AI on their network in the next two years. That puts both cloud providers and enterprises under pressure to get their networks ready for the AI era.&#160; That was the back"
   },
   {
-   "title": "Smartphones and PCs Forecast to Drop by Double Digits in 2027 as Memory Crisis Deepens",
-   "url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
-   "date": "2026-12-02",
-   "summary": "According to IDC&#8217;s Worldwide Quarterly Mobile Phone Tracker, smartphone shipments are forecast to fall 14.0% in 2026 to 1.09 billion units and another 12.6% in 2027 to 953 million.&#160; This will be the first time since 2012 that the smartphone market dips below a billion in annual shipments."
+   "title": "Ethernet Switch Market Surges 51.4% to $22.3B in 3Q26 as AI Infrastructure Demand Drives Record Datacenter Spending",
+   "url": "https://www.idc.com/resource-center/blog/ethernet-switch-market-surges-51-4-to-22-3b-in-3q26-as-ai-infrastructure-demand-drives-record-datacenter-spending/",
+   "date": "2026-12-10",
+   "summary": "What happened in the Ethernet switch and router markets in 3Q26? In the third quarter of 2026 (3Q26), the worldwide Ethernet switch market reached $22.3B, growing 51.4% year over year (YoY), according to IDC&#8217;s Quarterly Ethernet Switch Tracker. Key highlights from the quarter by segment includ"
   },
   {
-   "title": "AI Economics: Only 28% of AI Cost Models Include Human Review",
-   "url": "https://www.idc.com/resource-center/blog/ai-economics-ai-cost-models/",
-   "date": "2026-12-02",
-   "summary": "Only 28% of organizations include human review in their AI cost models, and none of the eight cost components IDC asked about appears in more than 40% of them. Incomplete cost models can contribute to overruns, and even input tokens, the line on the vendor invoice, appear in only 31% of models. Our "
+   "title": "Enterprise WLAN Market Grows 24.4% to $3.3 Billion in 3Q26, Driven by Accelerating Wi-Fi 7 Adoption",
+   "url": "https://www.idc.com/resource-center/blog/enterprise-wlan-market-grows-24-4-to-3-3-billion-in-3q26-driven-by-accelerating-wi-fi-7-adoption/",
+   "date": "2026-12-10",
+   "summary": "What happened in the WLAN market in 3Q26? The worldwide WLAN market reached $3.3B in the third quarter of 2026 (3Q26), growing 24.4% year over year (YoY) — an acceleration from the 23.2% growth in 2Q26. The results show that the enterprise campus, branch and edge network refresh momentum continued, "
   },
   {
-   "title": "How AI Infrastructure Is Reshaping Data Center Investment in Japan: What Integrated Projects Mean",
-   "url": "https://www.idc.com/resource-center/blog/japan-data-center-investment/",
-   "date": "2026-12-02",
-   "summary": "Integrated projects are reshaping Japan data center investment. See what faster time to operation means for IT vendors and AI infrastructure planning. The post How AI Infrastructure Is Reshaping Data Center Investment in Japan: What Integrated Projects Mean appeared first on IDC ."
+   "title": "FutureScape 2027: How AI Factories Will Rewrite IT",
+   "url": "https://www.idc.com/resource-center/blog/futurescape-2027-how-ai-factories-will-rewrite-it/",
+   "date": "2026-12-10",
+   "summary": "Enterprises already run AI in more than one place. In IDC&#8217;s October 2026 AI View survey, 95% of organizations reported AI deployments in both cloud and dedicated, on-premises or colocation environments. Far fewer can verify what those deployments decide: only 14% have a repeatable way to conti"
   },
   {
-   "title": "The HITL faces an existential crisis",
-   "url": "https://www.idc.com/resource-center/blog/the-hitl-faces-an-existential-crisis/",
-   "date": "2026-12-01",
-   "summary": "Never has so much depended on a single person. But for how much longer?&#160;&#160;&#160; The amazing power of all forms of AI has made the human-in-the-loop (HITL) an indispensable person, without whom AI would run amok. But agentic AI has exposed the HITL model we know today as untenable in the lo"
+   "title": "EMEA FutureScape 2027: How The Great Rewrite Is Reshaping Enterprise Tech And What You Need to do About It",
+   "url": "https://www.idc.com/resource-center/blog/idc-emea-predictions-for-2027/",
+   "date": "2026-12-09",
+   "summary": "The last couple of years have seen double-digit IT spend growth, some of the strongest since 1996, and AI is the reason. But the spending is the easy part. The harder question for tech providers is what happens to the stack, the buyer and the contract once AI agents do the work. We are calling [&#82"
   },
   {
-   "title": "AI-Ready Storage and Accelerated Data Infrastructure",
-   "url": "https://www.idc.com/resource-center/blog/ai-ready-storage-and-adi/",
-   "date": "2026-12-01",
-   "summary": "Storage vendors have made more than 140 announcements in the past six months (by my count) mentioning AI and storage together. That includes product launches, architectures, and partnerships, and it adds up to a lot of noise for anyone trying to decipher where enterprise storage is heading and what "
+   "title": "Xiaomi 18 Pro: A Flagship Worth Seeking Out, and a Sign of Xiaomi’s Climb Upmarket",
+   "url": "https://www.idc.com/resource-center/blog/xiaomi-18-pro-a-flagship-worth-seeking-out-and-a-sign-of-xiaomis-climb-upmarket/",
+   "date": "2026-12-08",
+   "summary": "Disclosure: Xiaomi provided the review unit. Opinions are my own. I have spent a few weeks with the Xiaomi 18 Pro, and my short verdict is this: it is a strong premium flagship, priced in line with its rivals, that includes things traditional flagships leave out. Global availability is limited, and "
   },
   {
-   "title": "FutureScape 2027: Enterprise Connectivity Strategy for AI Needs More Than One Network",
-   "url": "https://www.idc.com/resource-center/blog/futurescape-2027-enterprise-connectivity-strategy-for-ai-needs-more-than-one-network/",
-   "date": "2026-12-01",
-   "summary": "44% of enterprises already struggle to align their network infrastructure and capacity with AI and data-intensive workloads, according to IDC&#8217;s 2026 Enterprise Connectivity Infrastructure and Services Survey. And 31% are prioritizing investment in network capacity to handle AI-driven traffic g"
+   "title": "Why did Indonesia’s PC Market Decline in Q3 2026",
+   "url": "https://www.idc.com/resource-center/blog/indonesia-pc-market-q3-2026-decline/",
+   "date": "2026-12-07",
+   "summary": "Indonesia PC market shipments fell 29.5% YoY to 880.5K units in Q3 2026. IDC explains the price, inventory, and Rupiah pressures and the 2028 outlook. The post Why did Indonesia’s PC Market Decline in Q3 2026 appeared first on IDC ."
   }
  ],
  "note": "",

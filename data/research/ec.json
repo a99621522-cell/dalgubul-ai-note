@@ -3,69 +3,69 @@
  "name": "EU 집행위 Press corner",
  "group": "해외 정부",
  "home": "https://ec.europa.eu",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "rss(/commission/presscorner/api/rss?language)",
  "items": [
   {
-   "title": "Remarks by Commissioner Kubilius at the press conference after the Competitiveness Council (space)",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2708",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Dear Minister Dillon, dear Alan, Dear members of the press, Ladies and Gentlemen, We had a very productive Competitiveness Council. I thank the Irish Presiden..."
+   "title": "Joint read-out from President Ursula von der Leyen and President António Costa following their meeting with President Xi Jinping, Miami, 13 December 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/read_26_2818",
+   "date": "2026-12-13",
+   "summary": "European Commission Read-out Miami, 14 Dec 2026 In the margins of the G20 Summit in Miami, European Commission President Ursula von der Leyen and European Council President António Costa and met President of ..."
   },
   {
-   "title": "Statement by the EU, E5, NATO and Ukraine on today's Ukraine Peace and Security Consultation",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2707",
-   "date": "2026-12-04",
-   "summary": "European Commission Statement Brussels, 04 Dec 2026 Today, we joined a virtual meeting as part of ongoing efforts to end the war in Ukraine. Senior representatives of the European Union, National Security Adviso..."
+   "title": "Commission will add two ship recycling facilities in India to the European List",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2815",
+   "date": "2026-12-11",
+   "summary": "European Commission Press release Brussels, 11 Dec 2026 Member States today backed the European Commission's proposal to add two ship recycling facilities in India to the European List of ship recycling facilities."
   },
   {
-   "title": "Statement by Commissioner Andrius Kubilius in the COMPET Council (Space) in the policy debate “From Innovation to Market: Enabling Growth and Scale Up in Europe's Space Ecosystem”",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2706",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Dear Chair, dear Alan, Ministers, Excellencies, Ladies and Gentlemen, This debate comes at the right moment. Our space sector is being reshaped. Fast. Space d..."
+   "title": "Daily News 11 / 12 / 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2814",
+   "date": "2026-12-11",
+   "summary": "European Commission Daily news Brussels, 11 Dec 2026 Commission welcomes Member States' agreement on the recast of the Directive on Administrative Cooperation in taxation The European Commission welcomes the gener..."
   },
   {
-   "title": "Commissioner Hansen's remarks at the 9th European Food Security Crisis preparedness and response Mechanism (EFSCM) Focus meeting on the feed market situation",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2702",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Ladies and gentlemen, Thank you for joining us to the European Food Security Crisis Preparedness and Response Mechanism, also known by its acronym EFSCM. The na..."
+   "title": "Commission welcomes political agreement on European Business Wallets",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2812",
+   "date": "2026-12-11",
+   "summary": "European Commission Press release Brussels, 11 Dec 2026 The European Commission welcomes the political agreement by the European Parliament and the Council on the European Business Wallets"
   },
   {
-   "title": "Daily News 04 / 12 / 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2701",
-   "date": "2026-12-04",
-   "summary": "European Commission Daily news Brussels, 04 Dec 2026 France receives first €2.3 billion payment under SAFE defence instrument Today, France received its first payment of €2.3 billion under the Security Action for ..."
+   "title": "Questions and answers on the NGEU Green Bond Allocation and Impact Report",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/qanda_26_2811",
+   "date": "2026-12-11",
+   "summary": "European Commission Questions and answers Brussels, 11 Dec 2026 Why is the EU issuing green bonds? NextGenerationEU (NGEU) Green Bonds give investors the opportunity to support the financing of climate and environmental acti..."
   },
   {
-   "title": "Speech by Commissioner Lahbib at the Access City Awards",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2700",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Welcome to this day of celebration. Today is about you and what your cities have achieved. On your way in this morning, maybe you used a ramp or took the lift. ..."
+   "title": "NextGenerationEU Green Bonds continue to support sustainable investments across Europe",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2810",
+   "date": "2026-12-11",
+   "summary": "European Commission Press release Brussels, 11 Dec 2026 The 2026 edition of the NextGenerationEU (NGEU) Green Bonds Annual Allocation and Impact Report published yesterday shows that funds raised via NGEU Green Bonds are contributing to an estimated 21.8 million tonnes of CO2 equivalent avoided per "
   },
   {
-   "title": "Commission disburses nearly €1.8 billion to Ukraine for drones, ammunition and air and anti-missile defence systems",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2699",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 Today, the European Commission disbursed €1.79 billion to Ukraine, under €90 billion Ukraine Support Loan. The funding is provided in response to Ukraine's urgent military needs, as it continues to require capability support to defend itself ag"
+   "title": "Commission welcomes Member States' agreement on the recast of the Directive on Administrative Cooperation in taxation",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2806",
+   "date": "2026-12-11",
+   "summary": "European Commission Press release Brussels, 11 Dec 2026 The European Commission welcomes the general approach reached by EU ministers in the Economic and Financial Affairs Council today on the recast of the Directive on Administrative Cooperation in the field of taxation (DAC)."
   },
   {
-   "title": "Madrid wins 2027 Access City Award for leading the way in accessibility for persons with disabilities",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2698",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 Madrid, Spain's capital, won the 2027 Access City Award, for its outstanding efforts to make the city accessible for persons with disabilities, backed by significant planning and investment. Through its Accessibility 3.0 model and Strategic Pla"
+   "title": "Commission welcomes Member States' agreement to protect public health with a modernised tobacco taxation framework",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2805",
+   "date": "2026-12-11",
+   "summary": "European Commission Press release Brussels, 11 Dec 2026 The European Commission welcomes the general approach reached by EU ministers in the Economic and Financial Affairs Council today on the revision of the EU's Tobacco Taxation Directive."
   },
   {
-   "title": "EU provides €94 million in humanitarian aid for South Sudan in 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2697",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 The European Commission has allocated €94 million throughout 2026 in humanitarian aid to South Sudan in response to the humanitarian crisis unfolding in the country."
+   "title": "Remarks by Commissioner Dombrovskis at the ECOFIN press conference",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2799",
+   "date": "2026-12-10",
+   "summary": "European Commission Statement Brussels, 11 Dec 2026 Thank you, Simon. Good afternoon, everyone. I will begin with Ukraine, which continues to stand firm against the Russian aggression that threatens us all. I upd..."
   },
   {
-   "title": "Overwhelming majority of Europeans favour maintaining or increasing EU humanitarian aid",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2696",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 86% of European citizens favour maintaining or increasing EU humanitarian aid funding, according to a new Eurobarometer survey published today. At a time when global humanitarian funding is falling far short of needs, the findings show continue"
+   "title": "Speech by Commissioner Lahbib at the Baltic Individual Crisis Preparedness Barometer",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2804",
+   "date": "2026-12-10",
+   "summary": "European Commission Speech Riga, 10 Dec 2026 At 4:45 in the morning on 13 January 1991, a voice broke the silence on Latvian Radio. Hours earlier, Soviet troops had stormed the TV tower in Vilnius. Fourtee..."
   }
  ],
  "note": "",

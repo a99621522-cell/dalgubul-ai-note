@@ -3,10 +3,29 @@
  "name": "한국로봇산업진흥원(KIRIA)",
  "group": "기업지원기관",
  "home": "https://www.kiria.org",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "첫 화면",
  "items": [
+  {
+   "title": "사업공고 2027년도 로봇활용 제조혁신 지원사업 공고 2026/12/11",
+   "url": "https://www.kiria.org#사업공고-2027년도-로봇활용-제조혁신-지원사업-공고-2026-12-11",
+   "date": "2026-12-11",
+   "summary": ""
+  },
+  {
+   "title": "KIRIA ISSUE REPORT 정책 및 동향자료",
+   "url": "https://www.kiria.org/portal/reference/portalRefTrendList.do",
+   "date": "2026-12-11",
+   "summary": "",
+   "excerpt": "개인정보처리방침 고정형 영상정보처리기기 운영·관리 방침 이메일무단수집거부 유관기관 및 관련사이트 관련사이트 산업통상부 국가기술표준원 한국생산기술연구원 광주테크노파크 대전테크노파크 경남테크노파크 전북테크노파크 전남테크노파크 부천산업진흥재단 대구기계부품연구원 울산정보산업진흥원 한국로봇융합연구원 인천경제산업정보테크노파크 강원정보문화진흥원 경기도경제과학진흥원 제어로봇시스템학회 한국로봇산업협회 국립전파연구원 서울로봇고등학교"
+  },
+  {
+   "title": "[Robot Issue Brief 2026-18] '2026년 세계 로봇 투자 607억 달러 전망, 투자 과열 우려도 제기' 2026-12-11",
+   "url": "https://www.kiria.org#-Robot-Issue-Brief-2026-18-2026년-세계-로봇-투",
+   "date": "2026-12-11",
+   "summary": ""
+  },
   {
    "title": "입찰공고 휴머노이드 실증 데이터 검증 용역 공고 2026/12/04",
    "url": "https://www.kiria.org#입찰공고-휴머노이드-실증-데이터-검증-용역-공고-2026-12-04",
@@ -26,22 +45,10 @@
    "summary": ""
   },
   {
-   "title": "KIRIA ISSUE REPORT 정책 및 동향자료",
-   "url": "https://www.kiria.org/portal/reference/portalRefTrendList.do",
-   "date": "2026-11-27",
-   "summary": ""
-  },
-  {
    "title": "[Robot Issue Brief 2026-17] '중국, 소프트뱅크의 ABB 로봇사업 인수에 제동' 2026-11-27",
    "url": "https://www.kiria.org#-Robot-Issue-Brief-2026-17-중국-소프트뱅크의-ABB",
    "date": "2026-11-27",
    "summary": "[로봇산업 정책동향 Brief 2026-08] '미국의 로봇 수입의존 진단과 제조기반 강화 대응 동향' 2026-11-27"
-  },
-  {
-   "title": "사업공고 2026년도 「베트남 글로벌 로봇센터(GRC) 구축사업 1차」 지원과제 모집 공고 2026/11/24",
-   "url": "https://www.kiria.org#사업공고-2026년도-베트남-글로벌-로봇센터-GRC-구축사업-1차-지원과",
-   "date": "2026-11-24",
-   "summary": ""
   },
   {
    "title": "실외이동로봇 운행안전인증 제품 공표 (KIRIA-01-26-009-01, (주)로보티즈AI - 자율주행 실외이동로봇 개미(GAEMI),.. 2026-11-17",
@@ -89,7 +96,7 @@
    "title": "[Robot Issue Brief 2026-15] '영국, 로봇 도입 허브 8곳과 인력양성으로 현장 확산 지원' 2026-10-29",
    "url": "https://www.kiria.org#-Robot-Issue-Brief-2026-15-영국-로봇-도입-허브-8",
    "date": "2026-10-29",
-   "summary": "[로봇산업 정책동향 Brief 2026-07] '미국 교통부의 교통 분야 로봇 활용 전략과 확산 과제' 2026-10-29"
+   "summary": ""
   }
  ],
  "note": "",

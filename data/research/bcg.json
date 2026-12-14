@@ -3,68 +3,56 @@
  "name": "BCG Publications",
  "group": "해외 컨설팅",
  "home": "https://www.bcg.com",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "Manufacturing",
-   "url": "https://www.bcg.com/capabilities/manufacturing/overview",
-   "date": "2026-12-04",
+   "title": "Technology Industry",
+   "url": "https://www.bcg.com/industries/technology-media-telecommunications/technology-industry",
+   "date": "2026-12-14",
    "summary": ""
   },
   {
-   "title": "How Agentic Productivity Gains Change the Factory Upgrade-or-Relocate Decision",
-   "url": "https://www.bcg.com/publications/2026/agentic-ai-factory-relocation-decisions",
-   "date": "2026-12-04",
+   "title": "Managing the Memory Shortage in the Age of AI",
+   "url": "https://www.bcg.com/publications/2026/dram-memory-chip-shortage-response",
+   "date": "2026-12-14",
    "summary": ""
   },
   {
-   "title": "Economic Development",
-   "url": "https://www.bcg.com/industries/public-sector/economic-development",
-   "date": "2026-12-04",
+   "title": "Retail Industry",
+   "url": "https://www.bcg.com/industries/retail/overview",
+   "date": "2026-12-14",
    "summary": ""
   },
   {
-   "title": "How Cities Rank on Talent Attractiveness and Influence",
-   "url": "https://www.bcg.com/publications/2026/global-talent-mobility-how-cities-rank",
-   "date": "2026-12-04",
+   "title": "The Always-On Retail Line Review",
+   "url": "https://www.bcg.com/publications/2026/agentic-ai-retail-line-reviews",
+   "date": "2026-12-14",
    "summary": ""
   },
   {
-   "title": "Digital, Technology, and Data",
-   "url": "https://www.bcg.com/capabilities/digital-technology-data/overview",
-   "date": "2026-12-04",
+   "title": "Principal Investors and Private Equity",
+   "url": "https://www.bcg.com/industries/principal-investors-private-equity/overview",
+   "date": "2026-12-10",
    "summary": ""
   },
   {
-   "title": "Good Governance Speeds Up AI",
-   "url": "https://www.bcg.com/publications/2026/how-ai-governance-speeds-up-ai-maturity",
-   "date": "2026-12-04",
+   "title": "Le Canada investit de nouveau : comment faire durer cet élan?",
+   "url": "https://www.bcg.com/publications/2026/le-canada-investit-de-nouveau-comment-faire-durer-cet-elan",
+   "date": "2026-12-10",
    "summary": ""
   },
   {
-   "title": "Reinventing Oil and Gas Production with Autonomous Operations",
-   "url": "https://www.bcg.com/publications/2026/autonomous-operations-cut-oil-gas-costs",
-   "date": "2026-12-03",
+   "title": "Customer Journey",
+   "url": "https://www.bcg.com/capabilities/customer-insights/customer-journey",
+   "date": "2026-12-10",
    "summary": ""
   },
   {
-   "title": "Automotive Industry",
-   "url": "https://www.bcg.com/industries/automotive/overview",
-   "date": "2026-12-03",
-   "summary": ""
-  },
-  {
-   "title": "The Auto Industry Is Investing in AI. Why Are Car Buyers Still Frustrated?",
-   "url": "https://www.bcg.com/publications/2026/ai-car-buying-buyer-frustration",
-   "date": "2026-12-03",
-   "summary": ""
-  },
-  {
-   "title": "Winning the AI-First Banking Customer",
-   "url": "https://www.bcg.com/publications/2026/ai-retail-banking-customer-behavior",
-   "date": "2026-12-03",
+   "title": "How AI Is Reshaping the Consumer Purchase Journey",
+   "url": "https://www.bcg.com/publications/2026/how-consumers-use-ai-to-shop-and-buy",
+   "date": "2026-12-10",
    "summary": ""
   }
  ],

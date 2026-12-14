@@ -3,12 +3,12 @@
  "name": "국회예산정책처(NABO)",
  "group": "국내 연구",
  "home": "https://www.nabo.go.kr",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "[특별보고서 I] 글로벌 미래전략산업 현황분석: 반도체 N",
+   "title": "[특별보고서 I] 글로벌 미래전략산업 현황분석: 반도체",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9572&key=2509250001",
    "date": "2026-11-30",
    "summary": ""

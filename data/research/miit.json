@@ -3,10 +3,22 @@
  "name": "中 공업정보화부(MIIT)",
  "group": "해외 정부",
  "home": "https://www.miit.gov.cn",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "工业和信息化部党组传达学习中央经济工作会议精神",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_bbedf3069e654b9ca9d6c62811ccbb9a.html",
+   "date": "2026-12-11",
+   "summary": ""
+  },
+  {
+   "title": "工业和信息化部召开新一代通信网建设推进会",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_d0d8728ee2f14cc6bf0cebdcc30eb1a7.html",
+   "date": "2026-12-08",
+   "summary": ""
+  },
   {
    "title": "中巴高委会工业、信息技术和通信分委会第八次会议在巴西利亚举行",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_ea9b9b334afa48b89b3bda10bd8b7676.html",
@@ -125,18 +137,6 @@
    "title": "熊继军会见澳门特别行政区政府经济财政司司长吴惠娴",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_cafc3755aa594de2bdcfb9fb854d8a07.html",
    "date": "2026-10-12",
-   "summary": ""
-  },
-  {
-   "title": "工业和信息化部举行升国旗仪式 庆祝中华人民共和国成立77周年",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_c37cffd9af9a4b3aa6379d153ed83620.html",
-   "date": "2026-09-30",
-   "summary": ""
-  },
-  {
-   "title": "工业和信息化系统国际合作工作座谈会在哈尔滨召开",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_b6f2e487b7a74338aa4999e8fd91ecc2.html",
-   "date": "2026-09-28",
    "summary": ""
   }
  ],

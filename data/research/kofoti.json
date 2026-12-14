@@ -3,11 +3,11 @@
  "name": "한국섬유산업연합회(KOFOTI)",
  "group": "분야 기관",
  "home": "https://www.kofoti.or.kr",
- "fetched": "2026-12-06",
- "status": "차단",
+ "fetched": "2026-12-14",
+ "status": "접속 실패",
  "method": "",
  "items": [],
- "note": "robots.txt 차단",
+ "note": "",
  "areas": [
   "textile",
   "manufacturing-ax"

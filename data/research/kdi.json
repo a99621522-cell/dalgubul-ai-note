@@ -3,10 +3,22 @@
  "name": "한국개발연구원(KDI)",
  "group": "국내 연구",
  "home": "https://www.kdi.re.kr",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "첫 화면",
  "items": [
+  {
+   "title": "언론기고 대학생 선발 자율성 더 확대해야 완벽한 해답에 대한 믿음 경계, 작은 실험이라도 시작하고 신속히 보완하여 국가시험의 평가와 선발 방식 바꿔야 함. 2026.12.09",
+   "url": "https://www.kdi.re.kr/share/pressContriView?bd_no=53810",
+   "date": "2026-12-09",
+   "summary": ""
+  },
+  {
+   "title": "KDI 경제동향 KDI 경제동향 2026.12 우리 경제는 AI 인프라 투자 관련 부문을 중심으로 경기 확장 국면을 이어가고 있으나, 부문별 격차는 지속되는 모습 2026.12.08",
+   "url": "https://www.kdi.re.kr/research/monTrends?pub_no=19348",
+   "date": "2026-12-08",
+   "summary": ""
+  },
   {
    "title": "공지사항 왓츠업 뉴스레터 86호가 도착했습니다! 반도체는 호황인데 소비는 왜 더딜까? 유가는 빨리, 반도체는 천천히... 소비 회복이 더딘 이유!! 지금 왓츠업 뉴스레터에서 확인해 보세요! 2026.11.12",
    "url": "https://www.kdi.re.kr/share/newsletter?vno=87",
@@ -17,12 +29,6 @@
    "title": "연구원 동정 KDI GKEDC-IDB Invest LAC 제조업 디지털전환 연수 성료 지난 10월 13일(화)부터 3일간, KDI-미주투자공사(IDB Invest) 공동으로 ‘KDI GKEDC-IDB Invest LAC 제조업 디지털전환 연수’를 개최함. 2026.11.11",
    "url": "https://www.kdi.re.kr/share/centerView?bd_no=53615",
    "date": "2026-11-11",
-   "summary": ""
-  },
-  {
-   "title": "KDI 경제동향 KDI 경제동향 2026.11 우리 경제는 AI 인프라 투자 관련 부문을 중심으로 양호한 성장을 지속 2026.11.09",
-   "url": "https://www.kdi.re.kr/research/monTrends?pub_no=19322",
-   "date": "2026-11-09",
    "summary": ""
   },
   {
@@ -53,24 +59,6 @@
    "title": "2026 지식교류의 날(KED) AI 특이점 이후, 우리가 그리는 미래",
    "url": "https://www.kdi.re.kr/share/conferInfo?sm_no=620&pp=6&year=&month=",
    "date": "2026-10-23",
-   "summary": ""
-  },
-  {
-   "title": "KDI 경제전망, 2026 하반기 발표 우리 경제는 반도체 호황에 따른 수출과 설비투자 호조가 지속되며 2026년(3.8%)에 이어 2027년에도 3.9%의 높은 성장률을 기록할 전망입니다. 보다 자세한 내용은 KDI 네이버 블로그에서 확인해 보세요!!",
-   "url": "https://blog.naver.com/kdisearch/224481953467",
-   "date": "2026-09-30",
-   "summary": ""
-  },
-  {
-   "title": "KDI 현안분석 「최근 반도체 호황과 유가 상승이 민간소비에 미치는 영향 」을 발표했습니다. 보고서에 따르면, 최근 반도체 수출 호조로 우리 경제의 성장세가 확대되고 있지만, 민간소비의 회복세는 상대적으로 완만한 것으로 나타났습니다.",
-   "url": "https://www.instagram.com/p/DfoRbDxjxP4/?utm_source=ig_web_copy_link&cplk=NTc4MTIwNjQ2YQ==",
-   "date": "2026-09-30",
-   "summary": ""
-  },
-  {
-   "title": "오늘의 위기에 대응하고 미래를 준비하는 재정 정책의 방향은 무엇일까요? “위기를 넘어선 재정 정책: 미래를 위한 준비(Fiscal Policy Beyond Crisis: Preparing for the Future)”를 주제로 제14차 한-OECD 예산 국제포럼이 2026년 9월 30일",
-   "url": "https://lnkd.in/p/gSTbv3GU",
-   "date": "2026-09-30",
    "summary": ""
   }
  ],

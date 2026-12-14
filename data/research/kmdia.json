@@ -3,20 +3,26 @@
  "name": "한국의료기기산업협회(KMDIA)",
  "group": "분야 기관",
  "home": "https://www.kmdia.or.kr",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-14",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "[한국경영인증원] ‘의료기기 GMP 내부심사원 양성과정’ 교육 실시 안내",
-   "url": "https://kmdia.or.kr/board/board_10L.asp?mode=LIST&bid=notice&bidsrl=2&bidssrl=6#-한국경영인증원-의료기기-GMP-내부심사원-양성과정-교육-실시-안내",
-   "date": "2026-12-04",
+   "title": "[대한심부전학회] ‘제6회 디지털헬스 심포지엄’ 개최 안내",
+   "url": "https://kmdia.or.kr/board/board_10L.asp?mode=LIST&bid=notice&bidsrl=2&bidssrl=6#-대한심부전학회-제6회-디지털헬스-심포지엄-개최-안내",
+   "date": "2026-12-11",
    "summary": ""
   },
   {
    "title": "[식품의약품안전평가원]2026년 하반기 체외진단의료기기 허가·심사 민원설명회 개최 알림",
    "url": "https://kmdia.or.kr/board/board_10L.asp?mode=LIST&bid=notice&bidsrl=2&bidssrl=6#-식품의약품안전평가원-2026년-하반기-체외진단의료기기-허가-심사-민원설",
-   "date": "2026-12-03",
+   "date": "2026-12-07",
+   "summary": ""
+  },
+  {
+   "title": "[한국경영인증원] ‘의료기기 GMP 내부심사원 양성과정’ 교육 실시 안내",
+   "url": "https://kmdia.or.kr/board/board_10L.asp?mode=LIST&bid=notice&bidsrl=2&bidssrl=6#-한국경영인증원-의료기기-GMP-내부심사원-양성과정-교육-실시-안내",
+   "date": "2026-12-04",
    "summary": ""
   },
   {
@@ -112,12 +118,6 @@
   {
    "title": "[한국경영인증원] ‘디지털 의료기기 GMP 기본 과정’ 교육 실시 안내",
    "url": "https://kmdia.or.kr/board/board_10L.asp?mode=LIST&bid=notice&bidsrl=2&bidssrl=6#-한국경영인증원-디지털-의료기기-GMP-기본-과정-교육-실시-안내",
-   "date": "2026-11-11",
-   "summary": ""
-  },
-  {
-   "title": "[한국화학융합시험연구원] ‘EU 포장재 및 포장 폐기물 규정(PPWR) 대응 실무’ 교육 실시 안내",
-   "url": "https://kmdia.or.kr/board/board_10L.asp?mode=LIST&bid=notice&bidsrl=2&bidssrl=6#-한국화학융합시험연구원-EU-포장재-및-포장-폐기물-규정-PPWR-대응-",
    "date": "2026-11-11",
    "summary": ""
   },

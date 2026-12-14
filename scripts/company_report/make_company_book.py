@@ -1,6 +1,6 @@
 """대구 본사 공시 회사 전체를 한 엑셀에 — 산업별 시트·업종 거르기·재무제표 고르기 (운영자 지시 2026-12-13).
 
-  python3 scripts/company_report/make_company_book.py
+  python3 scripts/company_report/make_company_book.py   (make_xlsx.py 끝에서도 부름)
 
 읽는 것: 관리표(docs/drafts/대구기업_리포트_관리표.xlsx, make_xlsx.py 가 만듦) — 산업 묶음은
 업종별 재무 분석(build.py load)과 같은 규칙(상장사 묶음·이차전지 소재·로봇 → 기계·금속).
@@ -32,6 +32,7 @@ import xlsx_style as X  # noqa: E402
 import build as B  # noqa: E402
 
 OUT = ROOT / "docs/drafts/대구기업_전체_산업별_재무.xlsx"
+PUB = ROOT / "public/files/daegu-company-data.xlsx"   # 사이트 /listed/ 회사 데이터 내려받기(운영자 지시 2026-12-14 '사이트에 올려')
 YEARS = [2023, 2024, 2025]
 OTHER = "미분류(공시 재무 없음)"
 
@@ -255,6 +256,8 @@ def main() -> int:
         print("형식 확인:", p)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     wb.save(OUT)
+    import shutil
+    shutil.copyfile(OUT, PUB)
     print(f"{OUT} {OUT.stat().st_size // 1024}KB 시트 {len(wb.sheetnames)} · 회사 {len(allrows)} · 재무 줄 {len(r3)} · 묶음 {len(groups)}")
     return 1 if probs else 0
 

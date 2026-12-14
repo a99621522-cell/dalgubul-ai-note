@@ -274,7 +274,7 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
   if (ev.laws?.fetched) B.push([], [`원문 받은 날: ${ev.laws.fetched}`]);
   /* 3. 판례·국세청 회신 */
   const C: Cell[][] = [['구분', '번호', '제목', '요지', '참고', '원문 확인', '원문', '출처']]; const cst: Record<number, number> = {};
-  for (const r of g.R) { cst[C.length] = 4; C.push([rulKind(r.no), r.no, r.title, r.gist, r.note ?? '', r.text ? '원문 수록' : r.verify ? '2차 자료 요지 — 제출 전 국세법령정보시스템에서 원문 확인' : '요지', r.text ? cut(r.text) : '', r.url ?? '']); }
+  for (const r of g.R) { cst[C.length] = 4; C.push([rulKind(r.no), r.no, r.title, r.gist, r.note ?? '', r.text ? '원문 수록' : r.verify ? '요지(2차 자료)' : '요지', r.text ? cut(r.text) : '', r.url ?? '']); }
   if (!g.R.length) C.push(['이 분기에 붙은 판례·회신 없음 — 근거 법령 시트의 조문으로 청구']);
   /* 4. 세금계산서별 근거 */
   const D_: Cell[][] = [['작성일자', '승인번호', '지출일', '공급자', '공급자 사업자등록번호', '품목·사업명', '공급가액', '세액', '시설', '판정', '공제로 옮기는 세액']];
@@ -418,9 +418,11 @@ const SHARED_RULINGS = ['sc-2017du55329', 'tt-2014seo3012', 'nts-2017-1499', 'gu
 /* 공사 내역서 공종마다 공제·불공제 근거(운영자 2026-12-10 '흙막이 공사가 환급 받을 수 있다는 근거를 환급 근거에 넣었어?') — 분류는 vat_works 그대로, 여기서는 근거 글과 회신(rules.yml rulings)만 붙인다 */
 const W_UNDER = /흙막이|가시설|버팀|띠장|엄지|H-?PILE|C\.?I\.?P|S\.?G\.?R|ANCHOR|앵커|그라우팅|터파기|지하층|영구배수|차수|계측|흙운반.*터파기/i;
 const W_STRUCT = /우수|오수|배수|관로|맨홀|측구|집수|포장|경계석|구조물|APRON|노면|도로시설|세륜/;
-function worksBasis(l: { label: string; cls: string }, bld: boolean): { t: string; r: string[] } {
+function worksBasis(l: { label: string; cls: string; disc?: string }, bld: boolean): { t: string; r: string[] } {
   const x = l.label.replace(/\s+/g, '');
-  if (bld && l.cls === 'common' && W_UNDER.test(x)) return { t: '건물 지하층을 짓는 공사(터파기·흙막이) — 건물 공사로 공제, 과세 면적 비율(국세청 부가22601-1375·부가46015-240·부가46015-65, 집행기준 39-80-1)', r: ['nts-vat22601-1375', 'nts-vat46015-240', 'nts-vat46015-65', 'guide-39-80-1', ...(/흙운반|사토/.test(x) ? ['nts-s3-1740'] : [])] };
+  /* 건축공사 안의 토공사·지정공사(기초 터파기·되메우기·말뚝) — vat_works 가 건물 기초로 보아 공제 쪽에 둔 줄인데 근거 칸이 분류 이름만 되풀이해 '왜 토지 조성이 아닌가'가 없었음(2026-12-14 열 번째 검토) */
+  if (l.cls === 'common' && l.disc === '건축' && /토공|터파기|되메우기|^토및지정|지정공사/.test(x) && !W_UNDER.test(x)) return { t: '건축공사 안의 토공사·지정공사(건물 기초 터파기·되메우기·지정) — 건물을 짓는 공사이고 대지 조성(집행기준 39-80-1 ① 제4·5호)이 아니라 건물 공사로 공제, 과세 면적 비율(건물 신축을 위한 터파기 공제 — 국세청 부가22601-1375·부가46015-65)', r: ['nts-vat22601-1375', 'nts-vat46015-65', 'guide-39-80-1'] };
+  if (bld && l.cls === 'common' && W_UNDER.test(x)) return { t: '건물 지하층을 짓는 공사(터파기·흙막이) — 건물 공사로 공제, 과세 면적 비율(국세청 부가22601-1375·부가46015-65, 집행기준 39-80-1)', r: ['nts-vat22601-1375', 'nts-vat46015-65', 'guide-39-80-1', ...(/흙운반|사토/.test(x) ? ['nts-s3-1740'] : [])] };
   if (l.cls === 'common' && W_STRUCT.test(x)) return { t: '토지와 구분되는 구축물·구내 포장 — 공제, 과세 면적 비율(집행기준 39-80-1)', r: ['guide-39-80-1'] };
   if (l.cls === 'land' && /철거|해체|깨기|폐기물/.test(x)) return { t: '신축을 위한 기존 건축물·구조물 철거 — 토지의 자본적 지출이라 불공제(시행령 제80조, 재소비-208)', r: ['mof-cons-208', 'guide-39-80-1'] };
   if (l.cls === 'land') return { t: `부지 조성(흙깎기·흙쌓기·부지 정지·임목) — 토지 관련이라 불공제(시행령 제80조, 부가가치세과-437${/흙운반|운반/.test(x) ? ', 흙의 출처는 서면3팀-1740 사실판단' : ''})`, r: ['nts-vat-2013-437', 'guide-39-80-1', ...(/운반/.test(x) ? ['nts-s3-1740'] : [])] };
@@ -449,10 +451,10 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     if (w) { wsrc.push(safeName(w.src)); L.push(`  공사 내역서로 공종을 나눔: 토지 조성·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
       { const bld = !!pf?.works || /건립|신축|증축/.test(f.fac); const ub = bld ? w.lines.filter(l => l.cls === 'common' && W_UNDER.test(l.label.replace(/\s+/g, ''))) : []; for (const l of w.lines) for (const r of worksBasis(l, bld).r) if (!rul.includes(r)) rul.push(r);
         const wl = w.wallOk !== false ? w.lines.filter(l => l.cls === 'wall') : []; const wh = w.wallOk === false ? w.lines.filter(l => l.cls === 'wall') : [];
-        if (wh.length) L.push(`  옹벽·석축(${wh.length}줄, ${fmt(Math.round(wh.reduce((n, l) => n + l.amt, 0)))}원)은 건물·시설을 받치는지 도면으로 아직 확인하지 않아 이번 청구의 공제 몫에 넣지 않음`);
+        if (wh.length) L.push(`  옹벽·석축(${wh.length}줄, ${fmt(Math.round(wh.reduce((n, l) => n + l.amt, 0)))}원)은 건물·시설을 받치는지 도면으로 확인되지 않아 이번 청구의 공제 몫에 넣지 않음`);
         if (wl.length) L.push(`  옹벽·석축(${wl.length}줄, ${fmt(Math.round(wl.reduce((n, l) => n + l.amt, 0)))}원)은 콘크리트·석재로 따로 쌓은 구조물이라 토지와 구분되는 감가상각자산인 구축물로 보아 과세 면적 비율로 공제 — 부가가치세 집행기준 39-80-1, 조세심판원 조심2014부3273(임야를 평탄화한 부지 위 시설을 지키는 옹벽)·조심2013부1373(건물을 앉히려 쌓은 석축·옹벽), 국세청 심사부가2010-0206(성토·절토면을 지키는 철근콘크리트 옹벽)·심사부가2008-0092(공장 부지 경사면 옹벽·석축)(03_국세청회신·판례). 부지를 깎고 쌓은 흙깎기·흙쌓기·부지 정지는 토지 가치를 높이는 공사라 뺌(시행령 제80조, 국세청 부가가치세과-437)`);
-        if (ub.length) L.push(`  지하층 공사(흙막이·버팀보·터파기 등 ${ub.length}줄, ${fmt(Math.round(ub.reduce((n, l) => n + l.amt, 0)))}원)는 건물을 짓는 공사라 토지 관련이 아니므로 과세 면적 비율로 공제 — 국세청 부가22601-1375·부가46015-240·부가46015-65, 부가가치세 집행기준 39-80-1(03_국세청회신·판례). 부지 조성·기존 건축물 철거 공종은 뺌(시행령 제80조, 재소비-208)`); }
-      evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).filter(([, v]) => Math.round(v) !== 0).map(([k, v]) => [k, Math.round(v), k === 'wall' && w.wallOk === false ? '옹벽·석축 — 건물·시설을 받치는지 도면으로 확인하지 않아 이번 청구에 넣지 않음' : WCLS[k] ?? '']) /* 0원 분류는 적지 않음 — 세무서에 내는 표(2026-12-07 재검토) */, [], ['공종', '분류', '금액(원)', '근거'], ...w.lines.map(l => l.cls === 'wall' && w.wallOk === false ? [l.label, '옹벽·석축 — 건물·시설을 받치는지 도면으로 확인하지 않아 이번 청구에 넣지 않음', Math.round(l.amt), '건물·시설을 받치는 구축물인지 도면·공유재산대장으로 확인한 뒤 따로 청구'] : [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt), worksBasis(l, !!pf?.works || /건립|신축|증축/.test(f.fac)).t])])); }
+        if (ub.length) L.push(`  지하층 공사(흙막이·버팀보·터파기 등 ${ub.length}줄, ${fmt(Math.round(ub.reduce((n, l) => n + l.amt, 0)))}원)는 건물을 짓는 공사라 토지 관련이 아니므로 과세 면적 비율로 공제 — 국세청 부가22601-1375·부가46015-65, 부가가치세 집행기준 39-80-1(03_국세청회신·판례). 부지 조성·기존 건축물 철거 공종은 뺌(시행령 제80조, 재소비-208)`); }
+      evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).filter(([, v]) => Math.round(v) !== 0).map(([k, v]) => [k, Math.round(v), k === 'wall' && w.wallOk === false ? '옹벽·석축 — 건물·시설을 받치는지 도면으로 확인하지 않아 이번 청구에 넣지 않음' : WCLS[k] ?? '']) /* 0원 분류는 적지 않음 — 세무서에 내는 표(2026-12-07 재검토) */, [], ['공종', '분류', '금액(원)', '근거'], ...w.lines.map(l => l.cls === 'wall' && w.wallOk === false ? [l.label, '옹벽·석축 — 건물·시설을 받치는지 도면으로 확인하지 않아 이번 청구에 넣지 않음', Math.round(l.amt), '이번 청구의 공제 몫에서 뺌 — 건물·시설을 받치는 구축물인지 도면으로 확인되지 않음(사유서 1번과 같음)'] : [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt), worksBasis(l, !!pf?.works || /건립|신축|증축/.test(f.fac)).t])])); }
     /* 예시 설정의 조사 메모(note)는 사이트 안 작업 메모라 세무서에 내는 근거 글·06 엑셀에 싣지 않는다 — 2026-12-13 분기 서류 재검토: '세입예산서 짐작 키', '「파일 한꺼번에」에 놓으면', '주소 확인 필요', 지금과 다른 옛 공제 비율이 들어가 있었음(12-08 [이렇게 하세요]를 뺀 것과 같은 까닭) */
     const note = '';
     /* [이렇게 하세요]는 화면에서 담당자가 할 일(칸에 넣기·다음 신고)이라 세무서에 내는 근거 글에서 뺀다(2026-12-08 분기 서류 재검토) */
@@ -501,7 +503,7 @@ async function evidZip(it: QItem, org: string, ev: EvidCtx, g0?: Gathered): Prom
   const files: { name: string; data: string | Uint8Array }[] = [{ name: '01_근거_요약.txt', data: CRLF(L.join('\n')) }];
   for (const b of arts) { const t = ev.laws?.arts[`${b.law}|${b.art}`]; if (t) files.push({ name: `02_법령_조문/${LAWFULL[b.law] ?? b.law}_${b.art}.txt`, data: CRLF(`${LAWFULL[b.law] ?? b.law} ${b.art} — 국가법령정보센터 원문${ev.laws?.fetched ? `(${ev.laws.fetched} 받음)` : ''}\n\n${t}`) }); }
   if (!ev.laws) files.push({ name: '02_법령_조문/조문_원문을_받지_못함.txt', data: CRLF(`조문 원문을 받지 못했습니다(연결 끊김). 국가법령정보센터에서 확인하세요:\n${arts.map(b => `  ${LAWFULL[b.law] ?? b.law} ${b.art}`).join('\n')}`) });
-  for (const r of R) files.push({ name: `03_국세청회신·판례/${safeName(r.no)}.txt`, data: CRLF([r.no, r.title, '', '[요지]', r.gist, ...(r.note ? ['', '[참고]', r.note] : []), ...(r.url ? ['', `출처: ${r.url}`] : []), ...(r.text ? ['', '[원문]', r.text] : r.verify ? ['', '※ 원문을 직접 확인하지 못한 2차 자료 요지 — 제출 전 국세법령정보시스템에서 원문 확인'] : [])].join('\n')) });
+  for (const r of R) files.push({ name: `03_국세청회신·판례/${safeName(r.no)}.txt`, data: CRLF([r.no, r.title, '', '[요지]', r.gist, ...(r.note ? ['', '[참고]', r.note] : []), ...(r.url ? ['', `출처: ${r.url}`] : []), ...(r.text ? ['', '[원문]', r.text] : r.verify ? ['', '※ 2차 자료에 실린 요지'] : [])].join('\n')) });
   for (const [k, v] of evid) files.push({ name: `04_시설_증빙/${k}`, data: k.endsWith('.txt') ? CRLF(v) : v });
   for (const [k, v] of bin_) files.push({ name: `04_시설_증빙/${k}`, data: v });
   return new Uint8Array(await zipStore(files).arrayBuffer());

@@ -7,9 +7,12 @@ import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { esc, fmt, num, penaltyCalc, toCsv, type Data } from './vat_rules';
 
 export type Cell = { amt: number | null; tax: number | null; n?: number | null };
+/** 함께 저장된 매입처별 세금계산서합계표(갑·을)의 매입 총합계 — eZero: 「전송된 전자세금계산서 발급받은 분」 소계가 0(당초 신고에 전자세금계산서가 한 장도 없음), paper: 「전자세금계산서 외」 매입처별 명세의 사업자등록번호(숫자만).
+ *  2026-12-14 분기 재검토: 수성구 2021년 제2기 당초 신고는 종이 세금계산서 몇 곳만 (10)에 넣어, 「세액 작은 것부터 당초 (10) 안」 어림이 당초 신고에 없던 전자세금계산서를 당초 신고분으로 보았다 */
+export type InvSum = { eZero: boolean; paper: string[] };
 export type Kind = '예정' | '확정' | '기한후' | '조기환급' | '모름';
 export type BaseRow = { label: string; code: string; amt: number };
-export type FiledDoc = { file: string; reg: string; year: number; half: 1 | 2; kind: Kind; from: number; to: number; addr?: string; filedOn?: string; office?: string; rep?: string; tel?: string; codes?: { code: string; zero: boolean }[]; cells: Record<number, Cell>; nd: { reasons: Record<number, Cell>; common: { sup: number; tax: number; total: number; exempt: number; nd: number } | null; settle?: { tax: number; ratio: number; ndAll: number; prev: number; add: number } | null; recalc?: { tax: number; rate: number; delta: number; add: number } | null } | null; base?: BaseRow[]; exBase?: BaseRow[]; pen?: number; due?: number; warn: string[] };   // pen = 가산세액 계, due = 차감·가감하여 납부할 세액(환급받을 세액) — 칸 이름으로 읽음(서식 판마다 번호가 달라서), 경정청구서 서식용
+export type FiledDoc = { file: string; reg: string; year: number; half: 1 | 2; kind: Kind; from: number; to: number; addr?: string; filedOn?: string; office?: string; rep?: string; tel?: string; codes?: { code: string; zero: boolean }[]; cells: Record<number, Cell>; nd: { reasons: Record<number, Cell>; common: { sup: number; tax: number; total: number; exempt: number; nd: number } | null; settle?: { tax: number; ratio: number; ndAll: number; prev: number; add: number } | null; recalc?: { tax: number; rate: number; delta: number; add: number } | null } | null; base?: BaseRow[]; exBase?: BaseRow[]; pen?: number; due?: number; inv?: InvSum; warn: string[] };   // pen = 가산세액 계, due = 차감·가감하여 납부할 세액(환급받을 세액) — 칸 이름으로 읽음(서식 판마다 번호가 달라서), 경정청구서 서식용
 export type FiledSum = { k: string; deduct: number | null; nondeduct: number | null; er: number | null; salesSup: number | null; salesTax: number | null; kinds: Kind[]; files: string[]; regs: string[]; exemptNd: number | null; warn: string[]; total: number | null; hasNd: boolean; hasCommon: boolean; ndReasons: Record<number, number>; c10: number | null; c12: number | null; c13: number | null; c15: number | null; ndSum: number | null };
 
 /* ── 파일 → 글자 ── */
@@ -140,6 +143,9 @@ function parseOne(seg: string, head: string, file: string): FiledDoc | null {
     if (cb >= 0) { const v = sumRow(part.slice(cb, rc > cb ? rc : undefined), 5); if (v) { const r = v[1] > 1 ? v[1] / 100 : v[1]; settle = { tax: v[0], ratio: r, ndAll: v[2], prev: v[3], add: v[4] }; } }
     if (rc >= 0) { const v = sumRow(part.slice(rc), 4); if (v) recalc = { tax: v[0], rate: v[1] > 1 ? v[1] / 100 : v[1], delta: Math.abs(v[2]) > 1 ? v[2] / 100 : v[2], add: v[3] }; }
     nd = { reasons, common, settle, recalc }; }
+  const inv = ((): InvSum | undefined => { const a = seg.search(/매\s*입\s*세\s*금\s*계\s*산\s*서\s*총\s*합\s*계/); if (a < 0) return undefined; const rest = seg.slice(a); const b = rest.search(/매\s*입\s*처\s*별\s*계\s*산\s*서\s*합\s*계|매\s*출\s*처\s*별/); const sec = b > 0 ? rest.slice(0, b) : rest;
+    const sub = sec.split('\n').find(l => /^\s*소\s*계/.test(l)); if (!sub) return undefined; const v = nums(sub.replace(/소\s*계/, ' '));
+    return { eZero: v.length >= 2 && v.every(x => x === 0), paper: [...new Set([...sec.matchAll(/(?:^|\n)\s*\d{1,4}\s+(\d{3})\s*-\s*(\d{2})\s*-\s*(\d{5})(?!\d)/g)].map(m => m[1] + m[2] + m[3]))] }; })();
   const bAt = main0.search(/과\s*세\s*표\s*준\s*명\s*세/), eAt = main0.search(/면\s*세\s*사\s*업\s*수\s*입\s*금\s*액/);
   const mkRows = [...seg.matchAll(/⟦명세 (\d{2})\|(\d*)\|([\d,]*)\|([^⟧]*)⟧/g)].map(m => ({ n: +m[1], code: m[2], amt: m[3] ? num(m[3]) : null, label: m[4].trim() }));
   const mkUse = mkRows.length >= 3 && mkRows.some(r => r.n === 35 && r.amt != null);   // PDF 칸 좌표로 읽은 명세(readFiledText) — 있으면 이것을 먼저 쓴다
@@ -154,7 +160,7 @@ function parseOne(seg: string, head: string, file: string): FiledDoc | null {
     for (let i = 0; i < L.length; i++) { const line = L[i]; if (!rx.test(line)) continue; const mm = [...line.matchAll(/\((\d{1,2})\)/g)]; const last = mm[mm.length - 1]; const v = nums(last ? line.slice(last.index! + last[0].length) : line.replace(rx, ' ')); if (v.length) return v[v.length - 1];
       const dn = only(L[i + 1]), up = only(L[i - 1]); if (dn.length === 1 && up.length === 1 && dn[0] === up[0]) return dn[0]; } return undefined; };   /* 위·아래가 같은 숫자일 때만(그 판은 칸 값을 두 번 그림) — 다른 칸 숫자를 잘못 읽지 않게 */
   const pen = byLabel(/가\s*산\s*세\s*액\s*계/), due = byLabel(/차\s*(?:감|가\s*감)[^\n]{0,24}납\s*부\s*할\s*세\s*액/);
-  return { file, reg, year, half: half as 1 | 2, kind, from, to, cells, nd, ...(addr ? { addr } : {}), ...(rep ? { rep } : {}), ...(tel ? { tel } : {}), ...(filedOn ? { filedOn } : {}), ...(office ? { office } : {}), ...(base?.length ? { base } : {}), ...(codes?.length ? { codes } : {}), ...(exBase?.length ? { exBase } : {}), ...(pen != null ? { pen } : {}), ...(due != null ? { due } : {}), warn };
+  return { file, reg, year, half: half as 1 | 2, kind, from, to, cells, nd, ...(addr ? { addr } : {}), ...(rep ? { rep } : {}), ...(tel ? { tel } : {}), ...(filedOn ? { filedOn } : {}), ...(office ? { office } : {}), ...(base?.length ? { base } : {}), ...(inv ? { inv } : {}), ...(codes?.length ? { codes } : {}), ...(exBase?.length ? { exBase } : {}), ...(pen != null ? { pen } : {}), ...(due != null ? { due } : {}), warn };
 }
 /** 같은 과세기간·구분·등록번호가 두 장이면 뒤 파일만(수정신고) — 진단·합계 모두 이것으로 */
 export function latestDocs<T extends { year: number; half: number; kind: string; reg?: string }>(docs: T[]): T[] { const last = new Map<string, T>(); for (const d of docs) last.set(`${d.year}-${d.half}|${d.kind}|${d.reg ?? ''}`, d); return [...last.values()]; }

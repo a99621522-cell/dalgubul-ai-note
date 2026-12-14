@@ -134,7 +134,7 @@ function issuesOf(D: Data, o: CbIn, c: Case, facsOf: (c: Case) => FacSum[], docs
 export function caseIssues(D: Data, o: CbIn): Issue[] { const { cases, docs, facsOf } = buildCases(D, o); return cases.filter(c => c.left >= 0 && !c.nextFin && c.gain > 0).flatMap(c => issuesOf(D, o, c, facsOf, docs)); }
 /** 돌려받을 몫 나누기(2026-11-24 수성구 2021년 제2기 — (18)이 (16)보다 커지던 것): 당초 (17)에서 뺄 수 있는 몫 cut(당초 (17)을 넘지 않음)과
  *  당초 신고에 아예 없던 세금계산서라 (10)·(16)에 더할 몫 add(매입처별 세금계산서합계표를 경정청구서와 함께 냄 — 부가가치세법 시행령 제74조 제2호, 가산세 없음 제108조 제6항) */
-export type Split = { cut: number; add: number; addAmt: number | null; cutAmt: number | null; card: number; cardAmt: number;
+export type Split = { byInv?: boolean /* 추가분을 당초 합계표(전자분 0매)로 가름 — 어림 아님 */; cut: number; add: number; addAmt: number | null; cutAmt: number | null; card: number; cardAmt: number;
   /* 당초 신고에 들어갈 수 없는 세금계산서(세액 작은 것부터 더해 당초 (10)+(12) 세액을 넘는 것 — 2026-12-08 2021년 제2기 확정 재검토: 당초 (10)보다 세액이 큰 세금계산서를 '당초 (17)에서 뺀다'고 적던 것)는
      (10)에 세액 전부(addFull)를 더하고 그 면세 몫(addNd)은 공통매입세액 안분으로 (17)에 더한다. add 는 그 가운데 공제 몫(= g − cut). nd 는 03 명세서 안분 줄(시설·비율별) */
   addFull: number; addFullAmt: number; addNd: number; addNdAmt: number; addN: number; newRows: CbRow[]; nd: NdX[];
@@ -153,7 +153,9 @@ export function splitGain(d: FiledDoc, g0: number, ga0: number | null | undefine
     return { ...SPLIT0, cut, add, addAmt, cutAmt: ga != null ? ga - (addAmt ?? 0) : null, card, cardAmt, addFull: add, addFullAmt: addAmt ?? 0 }; }
   /* 세액 작은 것부터 당초 (10)+(12) 세액 안에 들어가는 만큼만 '당초 신고에 넣은 것'으로 — 넘는 것은 당초 신고에 없던 세금계산서 */
   const cap = Math.max(0, d.cells[10]?.tax ?? 0) + Math.max(0, d.cells[12]?.tax ?? 0); const ded = Math.max(0, d.cells[18]?.tax ?? 0);
-  const inR: CbRow[] = [], newR: CbRow[] = []; let cum = 0; for (const r of [...R].sort((a, b) => a.tax - b.tax)) { if (cum + r.tax <= cap + 1) { cum += r.tax; inR.push(r); } else newR.push(r); }
+  /* 당초 신고서와 함께 저장된 매입처별 세금계산서합계표에 전자세금계산서가 한 장도 없으면(전자분 소계 0) 당초 (10)은 「전자세금계산서 외」 명세의 업체 것뿐 — 승인번호가 있거나 그 명세에 없는 업체의 세금계산서는 어림 없이 당초 신고에 없던 것(2026-12-14 분기 재검토: 수성구 2021년 제2기) */
+  const inv = d.inv, dg = (x: string) => (x ?? '').replace(/\D/g, ''); const sure = (r: CbRow) => !!inv?.eZero && (!!r.apno || !inv.paper.includes(dg(r.sreg)));
+  const inR: CbRow[] = [], newR: CbRow[] = []; let cum = 0; for (const r of [...R].sort((a, b) => a.tax - b.tax)) { if (!sure(r) && cum + r.tax <= cap + 1) { cum += r.tax; inR.push(r); } else newR.push(r); }
   const cl = (L: CbRow[]) => L.reduce((n, r) => n + r.claim, 0), camt = (L: CbRow[]) => L.reduce((n, r) => n + (r.tax ? Math.round(r.amt * r.claim / r.tax) : 0), 0);
   let claimIn = cl(inR), claimNew = cl(newR);
   { let rem = ded; const x = Math.min(rem, claimIn); claimIn -= x; rem -= x; claimNew -= Math.min(rem, claimNew); }   /* 당초 (18)에 이미 든 공제는 당초 신고분에서 먼저 */
@@ -171,7 +173,7 @@ export function splitGain(d: FiledDoc, g0: number, ga0: number | null | undefine
       x.land += lt; x.landAmt += Math.round(r.amt * fl); x.free += ft; x.freeAmt += Math.round(r.amt * ff); const id = r.apno || `${r.sreg || r.sup}|${r.d}`; if (lt > 0) LK.add(id); if (ft > 0) FK.add(id); }
     ndM.set(k, x); }
   const ndL = [...ndM.values()].filter(x => x.nd > 0).sort((a, b) => b.nd - a.nd); const sm = (f: (x: NdX) => number) => ndL.reduce((n, x) => n + f(x), 0);
-  return { cut, add, addAmt, cutAmt, card, cardAmt, addFull: taxNew + excess, addFullAmt: amtNew + exAmt, addNd, addNdAmt, addN: K.size, newRows: newR, nd: ndL,
+  return { ...(inv?.eZero && newR.some(sure) ? { byInv: true } : {}), cut, add, addAmt, cutAmt, card, cardAmt, addFull: taxNew + excess, addFullAmt: amtNew + exAmt, addNd, addNdAmt, addN: K.size, newRows: newR, nd: ndL,
     addLand: sm(x => x.land), addLandAmt: sm(x => x.landAmt), addLandN: LK.size, addFree: sm(x => x.free), addFreeAmt: sm(x => x.freeAmt), addFreeN: FK.size }; }
 export function caseCorrDocs(D: Data, o: CbIn, pick?: (g: Grade) => boolean): Map<string, CorrDoc[]> {
   const M = new Map<string, CorrDoc[]>(); const { cases, facsOf } = buildCases(D, o, pick);

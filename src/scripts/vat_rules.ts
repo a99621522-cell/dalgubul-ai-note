@@ -594,3 +594,10 @@ export function gridKeys(table: HTMLTableElement) {
 }
 export const reduceMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 export const scrollTo = (el: Element | null | undefined) => el?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+
+/** 3-1 공통매입세액 안분(새로 더한 세금계산서 몫)의 기준 — 시설마다 과세기간 공급가액 비율(시행령 제81조 제1항, pmode) 또는 사용 면적 비율(제4항).
+ *  2026-12-15 분기별 검토(운영자 '분기별 자료가 정확한지 각 분기별로 검토해'): 과세기간 공급가액 비율로 나눈 시설까지 '사용 면적 비율: 제4항'으로 적던 것 */
+export function ndBasis(nd: { nd: number; land?: number; free?: number; pm?: boolean }[]): { how: string; art: string } {
+  const L = nd.filter(x => x.nd - (x.land ?? 0) - (x.free ?? 0) > 0); const p = L.some(x => x.pm), a = L.some(x => !x.pm);
+  return p && a ? { how: '시설마다 과세기간 공급가액 비율 또는 사용 면적 비율', art: '시행령 제81조 제1항·제4항' } : p ? { how: '과세기간 과세·면세 공급가액 비율', art: '시행령 제81조 제1항' } : { how: '사용 면적 비율', art: '시행령 제81조 제4항' };
+}

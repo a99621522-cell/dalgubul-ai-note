@@ -118,7 +118,7 @@ function init(D: Data) {
       const c = (byB.get(supKey(n)) ?? []).find(same) ?? (byS.get(supKey(n)) ?? []).find(same);   /* 같은 공급자 줄만 본다(same 이 공급자를 견줌 — 결과 같음). 전체를 훑으면 20분기 목록(음수 줄 수천 × 15만 건)에서 멈춤 */ if (c) { drop.add(c.id); drop.add(n.id); if (c.apno) cancelledAp.add(c.apno.toLowerCase()); } }
     const sorted = [...bare].sort((x, y) => y.tax - x.tax);
     /* 1) 승인번호가 같은 줄 2) 세액(또는 총액)이 같고 45일 안의 줄 — 넓은 창(240일)보다 먼저 짝지어, 같은 금액의 다른 세금계산서가 먼 지출 줄을 먼저 가져가지 않게 */
-    for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue; const a = b.apno ? byA.get(b.apno.toLowerCase()) : undefined; if (a && supKey(a) === supKey(b) && !used.has(a.id)) { used.add(a.id); adopt(a, b); drop.add(b.id); } }   /* 같은 공급자일 때만 — 번호가 같아도 공급자가 다르면 입력 오류 */
+    for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue; const a = b.apno ? byA.get(b.apno.toLowerCase()) : undefined; if (a && supKey(a) === supKey(b) && !used.has(a.id)) { used.add(a.id); adopt(a, b); if (t(a) > t(b)) { a.amt = b.amt; a.tax = b.tax; a.tsrc = 'col'; } drop.add(b.id); } }   /* 승인번호로 짝지은 지출 줄의 세액이 세금계산서 세액보다 크면 세금계산서 값으로 — 공제는 세금계산서에 적힌 세액까지(2026-12-15 분기별 검토) */   /* 같은 공급자일 때만 — 번호가 같아도 공급자가 다르면 입력 오류 */
     { const W1 = 45 * 864e5; const dist = (r: RvRow, b: RvRow) => Math.min(Math.abs(day(r.d) - day(b.d)), r.dpay ? Math.abs(day(r.dpay) - day(b.d)) : Infinity);
       for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue; const one = (byS.get(supKey(b)) ?? []).filter(r => !used.has(r.id) && !diffAp(r, b) && same1n(r, b) && dist(r, b) <= W1).sort((x, y) => dist(x, b) - dist(y, b))[0]; if (one) { used.add(one.id); adopt(one, b); drop.add(b.id); } } }
     for (const b of sorted) { if (t(b) <= 0 || drop.has(b.id)) continue;

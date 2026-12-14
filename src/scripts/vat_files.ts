@@ -165,7 +165,8 @@ function readXls(b: Uint8Array, pick?: RegExp, nth = 0): { sheet?: string; rows:
   if (!sheets.length) throw new Error('xls 시트 없음');
   /* 2) 첫 시트 블록의 셀 레코드 */
   const sh = (pick && sheets.filter(x => pick.test(x.name))[nth]) || (nth ? undefined : sheets[0]); if (!sh) return { rows: [] }; const start = sh.off; const cells = new Map<number, Map<number, string>>(); const put = (r: number, c: number, v: string) => { let row = cells.get(r); if (!row) cells.set(r, (row = new Map())); row.set(c, v); };
-  const rk = (v: number) => { const frac = v & 2; let x: number; if (v & 1) { x = v >> 2; } else { const b8 = new ArrayBuffer(8); const d8 = new DataView(b8); d8.setUint32(4, (v & 0xfffffffc) >>> 0, true); d8.setUint32(0, 0, true); x = d8.getFloat64(0, true); } return frac ? x / 100 : x; };
+  /* RK 값([MS-XLS] 2.5.218): 비트0 fX100(100으로 나눔), 비트1 fInt(정수 30비트) — 2026-12-14 홈택스 분기 매입 목록 .xls 에서 두 비트를 바꿔 읽어 공급가액·세액이 틀리던 것 바로잡음 */
+  const rk = (v: number) => { let x: number; if (v & 2) { x = v >> 2; } else { const b8 = new ArrayBuffer(8); const d8 = new DataView(b8); d8.setUint32(4, (v & 0xfffffffc) >>> 0, true); d8.setUint32(0, 0, true); x = d8.getFloat64(0, true); } return v & 1 ? x / 100 : x; };
   pos = start; let seenBof = false;
   while (pos + 4 <= n) {
     const id = u16(pos), len = u16(pos + 2); const body = pos + 4;
@@ -175,7 +176,7 @@ function readXls(b: Uint8Array, pick?: RegExp, nth = 0): { sheet?: string; rows:
     else if (id === 0x0204) { const r = u16(body), c = u16(body + 2); put(r, c, readStr(body + 6, 0, 'u16').s); }
     else if (id === 0x0203) put(u16(body), u16(body + 2), fmtNum(dv.getFloat64(body + 6, true)));
     else if (id === 0x027e) put(u16(body), u16(body + 2), fmtNum(rk(u32(body + 6))));
-    else if (id === 0x00bd) { const r = u16(body), c0 = u16(body + 2); const cnt = (len - 6) / 6; for (let i = 0; i < cnt; i++) put(r, c0 + i, fmtNum(rk(u32(body + 4 + i * 6 + 4)))); }
+    else if (id === 0x00bd) { const r = u16(body), c0 = u16(body + 2); const cnt = (len - 6) / 6; for (let i = 0; i < cnt; i++) put(r, c0 + i, fmtNum(rk(u32(body + 4 + i * 6 + 2)))); }
     else if (id === 0x0006) { const r = u16(body), c = u16(body + 2); const b6 = body + 6; if (u16(b6 + 6) === 0xffff) { const kind = wbStream[b6]; if (kind === 0) { /* 문자열 — 다음 STRING 레코드 */ const p2 = body + len; if (u16(p2) === 0x0207) put(r, c, readStr(p2 + 4, 0, 'u16').s); } else if (kind === 1) put(r, c, wbStream[b6 + 2] ? 'TRUE' : 'FALSE'); else put(r, c, ''); } else put(r, c, fmtNum(dv.getFloat64(b6, true))); }
     else if (id === 0x0205) { const r = u16(body), c = u16(body + 2); put(r, c, wbStream[body + 7] ? '' : (wbStream[body + 6] ? 'TRUE' : 'FALSE')); }
     pos = body + len;

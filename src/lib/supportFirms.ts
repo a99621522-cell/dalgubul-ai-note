@@ -34,5 +34,5 @@ export const supportFirms = () => (_memo ??= build());
 export const supportIndex = () => { const { list, row } = supportFirms(); return list.map(f => { const r = row(f);
   return [f.name, f.id, f.district || '', f.group || '', r.recs.length, r.years, r.top.map(t => [t.head, t.meta]), r.sum,
     [...new Set(r.recs.map(x => x.funder))].join('|'), [...new Set(r.recs.map(x => x.year))].join('|'), r.recs.map(x => x.program.slice(0, 60)).join(' ')]; }); };
-/** 지원 내역 엑셀(scripts/support_book.py — 기관별·산업별·기업별·사업별 시트와 고르기, 운영자 지시 2026-12-14). */
-export const supportXlsx = () => { const p = 'public/files/daegu-support-history.xlsx'; return fs.existsSync(p) ? { href: '/files/daegu-support-history.xlsx', size: `${(fs.statSync(p).size / 1048576).toFixed(1)}MB` } : null; };
+/** 지원 내역 엑셀(scripts/support_book.py — 한 시트, 기관·산업·사업·기업·구·군·연도 필터, 운영자 지시 2026-12-14). */
+export const supportXlsx = () => { const p = 'public/files/daegu-support-history.xlsx'; return fs.existsSync(p) ? { href: '/files/daegu-support-history.xlsx', size: `${Math.round(fs.statSync(p).size / 1024)}KB` } : null; };

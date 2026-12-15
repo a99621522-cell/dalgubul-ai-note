@@ -56,23 +56,25 @@ def taxlaw(queries):
     for q in queries:
         print(f"\n======== 검색: {q}")
         q, _, want_dt = q.partition("@")
+        if q.startswith("ID:"):
+            detail(q[3:]); continue
         d = action("ASEISA001MR01", {"schVcb": q, "startCount": 1, "collection": "question,precedent", "wnKey": "", "searchType": "",
                                       "sortField": "SCORE/DESC", "ntstTlawClCdList": [], "icldVcbCtl": [], "exclVcbCtl": [], "rltnStttCtl": []})
         if not d: continue
         hits = []
         for col in (d.get("searchResultVO") or {}).get("collectionList") or []:
-            for x in (col.get("resultList") or [])[:6]:
+            for x in (col.get("resultList") or [])[:20]:
                 hits.append((col.get("collectionId") or col.get("collection") or "", x))
         if not hits: print("  결과 없음"); continue
-        key = re.sub(r"[\s-]", "", q)
+        key = re.sub(r"[^0-9A-Za-z가-힣]", "", q)
         key = re.sub(r"^서면(\d)팀", r"서면인터넷방문상담\1팀", key)
         best = None
-        for col, x in hits[:12]:
+        for col, x in hits[:30]:
             title = clean(x.get("TITLE") or x.get("DCM_TTL") or x.get("NTST_DCM_TTL") or "")
             no = clean(x.get("DOCU_NO_STR1") or x.get("DCM_NO") or x.get("NTST_DCM_DSCM_CNTN") or x.get("DOC_NO") or "")
             dt = clean(x.get("DCM_DT") or x.get("NTST_DCM_RGT_DT") or x.get("DATE") or "")
             print(f"  [{col}] {no} {dt} · {title[:70]} · DOC_ID={x.get('DOC_ID')}")
-            nos = re.sub(r"[\s-]", "", clean(x.get("DOCU_NO_STR1") or "") + no + title)
+            nos = re.sub(r"[^0-9A-Za-z가-힣]", "", clean(x.get("DOCU_NO_STR1") or "") + no + title)
             if best is None and key and key in nos and (not want_dt or want_dt in str(x.get("DATE") or "")): best = (col, x)
         if best is None:
             print("  (검색어와 문서번호가 맞는 결과 없음 — 첫 결과의 칸 이름)", sorted(hits[0][1].keys())[:30]); best = hits[0]
@@ -81,18 +83,17 @@ def taxlaw(queries):
             print(f"  (판례·심판 — 첫 결과 요지) {clean(x.get('GIST_CNTN'))[:1500]}")
             print(f"  (본문 앞) {clean(x.get('CNTN'))[:6000]}")
             continue
-        for aid in ("ASIQTB002PR01",):
-            det = action(aid, {"dcmDVO": {"ntstDcmId": did}})
-            if not det: continue
-            out = []; strings(det, out)
-            print(f"  -- 상세 {aid} (DOC_ID {did})")
-            seen = set()
-            for p, t in out:
-                k = p.split('.')[-1]
-                if k in seen and k == "ntstDcmDscmCntn": continue
-                seen.add(k)
-                print(f"    {p}: {t[:8000]}")
-            break
+        detail(did)
+
+
+def detail(did):
+    det = action("ASIQTB002PR01", {"dcmDVO": {"ntstDcmId": did}})
+    if not det: return
+    out = []; strings(det, out)
+    print(f"  -- 상세 (DOC_ID {did})")
+    for p, t in out:
+        if re.search(r"\[\d+\]\.ntstDcmDscmCntn$", p): continue
+        print(f"    {p}: {t[:12000]}")
 
 
 def drf(path, **params):

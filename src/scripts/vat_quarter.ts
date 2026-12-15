@@ -454,7 +454,9 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
     /* 판단 기준이 든 과세 예외(관람석 경기장·체육공원 안 운동시설·직영 교육 강좌)가 이 시설에 해당하지 않는다는 확인 사실과 그 출처 — 예외만 적고 우리 시설이 왜 해당하지 않는지는 06·07 에 없었음(2026-12-15 운영자 '근거 규정 판례가 … 해당 케이스에 맞는지도 검토해'). 하위 시설(조성공사 본공사·유료 구장 전용)은 위 시설의 확인 사실 */
     const cfx: string[] = []; { const c0 = pf?.confirmed, c1 = parent?.confirmed; const pick = (k: 'seats' | 'park' | 'lessons') => { const v = c0?.[k] ?? c1?.[k]; return { v, s: c0?.src?.[k] ?? (c1?.[k] === v ? c1?.src?.[k] : undefined) }; }; const cf = (c0 || c1) ? { seats: pick('seats'), park: pick('park'), lessons: pick('lessons') } : null;
       if (ft?.key === 'sports' && cf) { if (cf.seats.v === 'no') cfx.push(`관람석 없음${cf.seats.s ? ` — ${cf.seats.s}` : ''}. 관람석을 갖춘 경기장(경기장 운영업 면세)에 해당하지 않음`); if (cf.park.v === 'no') cfx.push(`체육공원 안 시설 아님${cf.park.s ? ` — ${cf.park.s}` : ''}. 지방자치단체 체육공원 안 운동시설 이용료(면세, 재정경제부 부가가치세제과-306)에 해당하지 않음`); if (cf.lessons.v === 'no') cfx.push(`면세 교육용역(강좌) 수입으로 볼 것 없음${cf.lessons.s ? ` — ${cf.lessons.s}` : ''}`); }
-      for (const x of cfx) L.push(`  이 시설 확인: ${x}`); }
+      for (const x of cfx) L.push(`  이 시설 확인: ${x}`);
+  /* 확인 사실을 모은 증빙 글(예시 설정 evidence)이 있으면 그 파일을 가리킨다 — 2026-12-15 운영자 '근거 자료도 다시 검토해' */
+  const cfe = cfx.length ? [...(pf?.evidence ?? []), ...(parent?.evidence ?? [])].find(e => /과세요건_확인/.test(e.name)) : undefined; if (cfe) L.push(`  (확인 사실의 출처: 04_시설_증빙/${cfe.name})`); }
     if (ft) { for (const b of ft.basis ?? []) if (b.law in LAWFULL) addArt(b); for (const r of ft.rulings ?? []) if (!rul.includes(r)) rul.push(r); }
     /* 과세기간별 공급가액 비율 시설(pmode)은 그 과세기간 사용료 수입 실적(과세·면세 공급가액)을 근거로 적고 표를 붙인다 — 2026-12-14 분기 증빙 검증(면적 비율 문장만 있고 실적 자료가 없었음) */
     const pv = of?.pmode ? of.psplit?.[it.c.k] : undefined;

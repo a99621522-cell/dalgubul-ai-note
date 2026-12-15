@@ -92,8 +92,13 @@ def detail(did):
     out = []; strings(det, out)
     print(f"  -- 상세 (DOC_ID {did})")
     for p, t in out:
-        if re.search(r"\[\d+\]\.ntstDcmDscmCntn$", p): continue
+        if re.search(r"\[\d+\]\.ntstDcmDscmCntn$|trilPsagList|dcmRltnStttList", p): continue
         print(f"    {p}: {t[:12000]}")
+    raw = json.dumps(det, ensure_ascii=False)
+    pairs = list(dict.fromkeys(re.findall(r"(\d{18})_(\d+)", raw)))
+    print("    첨부 짝:", pairs[:4])
+    for fid, sn in pairs[:2]:
+        fetch_file(f"{TL}/downloadPDFFile.do?fleId={fid}&fleSn={sn}", "")
 
 
 def drf(path, **params):

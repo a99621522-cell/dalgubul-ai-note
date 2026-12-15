@@ -1,0 +1,43 @@
+name: 부가세 근거 원문 대조(로그만)
+
+# 국세법령정보시스템 질의회신·심판례 원문과 국가법령정보센터 자치법규(조례 별표)를 러너가 읽어 로그에만 찍는다.
+# 저장소를 바꾸지 않는다. 작성 세션에서 두 사이트가 막혀 있어 러너로 본다(2026-12-15 운영자 '국세청 회신 원문이랑 조례 별표 대조해').
+on:
+  workflow_dispatch:
+    inputs:
+      taxlaw:
+        description: "국세법령정보시스템 검색어(| 로 나눔) — 비우면 건너뜀"
+        required: false
+        default: ""
+      ordin:
+        description: "자치법규 이름(| 로 나눔) — 비우면 건너뜀"
+        required: false
+        default: ""
+      grep:
+        description: "자치법규 별표에서 더 찍을 낱말(정규식)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - env:
+          TL: ${{ inputs.taxlaw }}
+          OR: ${{ inputs.ordin }}
+          GR: ${{ inputs.grep }}
+        run: |
+          args=()
+          [ -n "$TL" ] && args+=(--taxlaw "$TL")
+          [ -n "$OR" ] && args+=(--ordin "$OR")
+          [ -n "$GR" ] && args+=(--grep "$GR")
+          python3 scripts/vat_source_check.py "${args[@]}"

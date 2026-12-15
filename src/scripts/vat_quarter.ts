@@ -248,7 +248,6 @@ const artUsed = (b: Basis) => `${b.law}|${b.art}` in ART_USE;
 const MAXC = 32000;
 const cut = (t: string) => t.length > MAXC ? `${t.slice(0, MAXC)}\n…(엑셀 칸 글자 수 한도로 줄임 — 같은 분기 07 근거자료 압축파일에 전문)` : t;
 /* 세무서에 내는 06·07 에는 뺀 까닭만 — '청구하면 세무서가 …' 같은 기관 안의 판단은 빼고 붙인다(2026-12-13 분기 서류 재검토) */
-const txWhy = (w: string) => w.replace(/\s*\(청구하면[^)]*\)/g, '').trim();
 const rulKind = (no: string) => /조심|심사|심판/.test(no) ? '조세심판·심사례' : /대법원|고등법원|지방법원|\d{2,4}\s*(두|누|구합|구단|다)\s*\d/.test(no) ? '판례' : '국세청·기획재정부 회신';
 function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidCtx, g: Gathered): { xl: Blob; keep: Blob } {
   const { c } = it; const [y, h] = c.k.split('-').map(Number); const pre = /예정/.test(c.kind); const cd = claimDue(y, h); const left = days(cd, today);
@@ -263,7 +262,7 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
   sec('3. 시설별 내역 — 무엇을 공제로 옮기나'); st[A.length] = 1; A.push(['시설', '건수', '공제로 옮기는 세액(원)', '시설 유형', '과세·면세', '판단 기준', '과세 몫', '공사 내역서', '이 시설의 법 규정·국세청 회신 설명']);
   if (g.facs.length) for (const f of g.facs) { st[A.length] = 4; A.push([f.fac, f.n || '', f.claim, f.type, f.status, f.cond, f.share, f.works, cut(f.law)]); }
   else A.push(['시설별 내역 없음 — 신고서 숫자만으로 고친 분기(안분·정산 재계산 등)']);
-  for (const x of it.q?.held ?? []) { st[A.length] = 4; A.push([`${x.fac} — 이번 청구에서 뺌`, x.n || '', 0, '', '', txWhy(x.why), '', '', `이 분기 지출 세액 ${fmt(x.tax)}원, 공제 몫이면 ${fmt(x.amt)}원 — 넣지 않음`, '']); }
+  /* 이번 청구에서 뺀 시설(held)은 세무서에 내는 06·07 에 적지 않는다 — 결론의 근거가 아니고 '섞였을 수 있음 — 도면으로 나눈 뒤 청구' 같은 기관 할 일이라(2026-12-15 근거 자료 검토). 00 먼저 읽기·00b 비교 엑셀에 남음 */
   const chk = (ev.D.govs ?? []).find(x => x.name === org)?.sreg_checked?.[it.c.k];
   if (g.added && chk) { A.push([]); sec('받는 쪽 번호 확인'); st[A.length] = 4; A.push([`확인함 — ${chk.replace(/^[^:：]*회신[^:：]*[:：]\s*/, '')}`]); }   /* 06 은 세무서에 내므로 '구 n차 회신(날짜)' 같은 기관 안의 출처는 떼고 확인한 사실만 */
   /* 받는 쪽 번호를 아직 확인하지 않은 분기의 '꼭 확인할 것'은 담당자 할 일 — 00 안내에만(06 은 세무서에 냄, 2026-12-13 네 번째 검토) */
@@ -460,8 +459,9 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
       evid.set(`사용료_수입실적_과세기간별_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['과세기간', it.label], [], ['구분', '내용', '공급가액(원)'], ['과세', lb?.tax ?? '과세 사용료', pv.tax], ['면세', lb?.ex ?? '면세 사용료', pv.ex], ['합계', '', pv.tax + pv.ex], ['과세 몫', '과세 ÷ 합계', `${(r * 100).toFixed(2)}%`],
         ...(pv.yr ? [[], ['반기 실적이 없어 연간 실적을 반으로 나눔'], ['연도', pv.yr], ['연간 과세 공급가액(원)', pv.ytax ?? 0], ['연간 면세 공급가액(원)', pv.yex ?? 0]] : pv.exyr ? [[], ['면세 공급가액은 반기 실적표 값보다 큰 연간 실적 ÷ 2를 씀(과세 몫을 적게 잡는 쪽)'], ['연도', pv.exyr], ['연간 면세 공급가액(원)', pv.yex ?? 0]] : []),
         [], ['출처: 시설 담당 부서의 사용료 수입 실적표(과세 사용료는 부가세를 뺀 공급가액). 근거: 부가가치세법 시행령 제81조 제1항 — 공통매입세액은 그 과세기간의 총공급가액 중 면세공급가액 비율로 안분']])); }
-    else if (typeof sh === 'number' && sh > 0 && sh < 1) { shared = true; L.push(`  과세 몫: ${(sh * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적 비율만 공제(부가가치세법 제40조, 시행령 제81조 제4항)`); }
     const w = ev.works[f.fac] ?? Object.entries(ev.works).find(([k]) => k.split('(')[0] === f.fac.split('(')[0])?.[1];
+    /* 공사 내역서로 공종을 나눈 시설은 sh 가 공종을 나눈 뒤 공제 몫(w.eff)이라 '과세 면적 비율'이라 부르면 공종 분류표의 면적 비율과 숫자가 어긋난다(2026-12-15 근거 자료 검토) */
+    if (!(pv && pv.tax + pv.ex > 0) && typeof sh === 'number' && sh > 0 && sh < 1) { shared = true; L.push(w ? `  과세 몫: 과세 면적 비율 ${(w.area * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적 비율만 공제(부가가치세법 제40조, 시행령 제81조 제4항). 공사비는 아래 공종 분류로 나눈 공제 몫을 씀` : `  과세 몫: ${(sh * 100).toFixed(1)}% — 같이 쓰는 건물·부지라 과세 면적 비율만 공제(부가가치세법 제40조, 시행령 제81조 제4항)`); }
     if (w || pf?.works) works = true;
     if (w) { wsrc.push(safeName(w.src)); L.push(`  공사 내역서로 공종을 나눔: 토지 조성·무료 구역${w.sums.civil > 0 ? '·건물 건립의 토목공사' : ''} 몫을 빼고 공제 몫 ${(w.eff * 100).toFixed(2)}% (04_시설_증빙의 공종 분류표)`);
       { const bld = !!pf?.works || /건립|신축|증축/.test(f.fac); const ub = w.lines.filter(l => l.cls === 'common' && W_UNDER.test(l.label.replace(/\s+/g, '')) && (bld || UNDER_DRAW.test(l.label))); for (const l of w.lines) for (const r of worksBasis(l, bld).r) if (!rul.includes(r)) rul.push(r);
@@ -469,7 +469,7 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
         if (wh.length) L.push(`  옹벽·석축(${wh.length}줄, ${fmt(Math.round(wh.reduce((n, l) => n + l.amt, 0)))}원)은 건물·시설을 받치는지 도면으로 확인되지 않아 이번 청구의 공제 몫에 넣지 않음`);
         if (wl.length) L.push(`  옹벽·석축(${wl.length}줄, ${fmt(Math.round(wl.reduce((n, l) => n + l.amt, 0)))}원)은 콘크리트·석재로 따로 쌓은 구조물이라 토지와 구분되는 감가상각자산인 구축물로 보아 과세 면적 비율로 공제 — 부가가치세 집행기준 39-80-1, 조세심판원 조심2014부3273(임야를 평탄화한 부지 위 시설을 지키는 옹벽)·조심2013부1373(건물을 앉히려 쌓은 석축·옹벽), 국세청 심사부가2010-0206(성토·절토면을 지키는 철근콘크리트 옹벽)·심사부가2008-0092(공장 부지 경사면 옹벽·석축)(03_국세청회신·판례). 부지를 깎고 쌓은 흙깎기·흙쌓기·부지 정지는 토지 가치를 높이는 공사라 뺌(시행령 제80조 제1호, 집행기준 39-80-1 ① 제4호)${w.wallSrc ? `. 옹벽 위치: ${w.wallSrc}` : ''}`);
         { const pt = w.lines.filter(l => l.cls === 'tax' && PART_TAX.test(l.label)), pf2 = w.lines.filter(l => l.cls === 'free' && PART_FREE.test(l.label)); const sm = (a: typeof pt) => fmt(Math.round(a.reduce((n, l) => n + l.amt, 0)));
-          if (pt.length) L.push(`  유료 구장만 받치는 옹벽 구간(${pt.length}줄, ${sm(pt)}원 — 구간 길이 비례)은 과세사업 전용 구축물이라 전액 공제(시행령 제81조 제1항 실지귀속)${pf2.length ? `, 주차장 진입부 등 무료·면세 구역만 받치는 구간(${pf2.length}줄, ${sm(pf2)}원)은 공제하지 않음(부가가치세법 제39조 제1항 제7호)` : ''}, 나머지 구간은 과세 면적 비율${w.wallSrc ? ` — ${w.wallSrc}` : ''}`); }
+          if (pt.length) L.push(`  유료 구장만 받치는 옹벽 구간(${pt.length}줄, ${sm(pt)}원 — 구간 길이 비례)은 과세사업 전용 구축물이라 전액 공제(시행령 제81조 제1항 실지귀속)${pf2.length ? `, 주차장 진입부 등 무료·면세 구역만 받치는 구간(${pf2.length}줄, ${sm(pf2)}원)은 공제하지 않음(부가가치세법 제39조 제1항 제7호)` : ''}, 나머지 구간은 과세 면적 비율${w.wallSrc && !wl.length ? ` — ${w.wallSrc}` : ''}`); }
         { const fw = w.lines.filter(l => l.cls === 'free' && FREE_DRAW.test(l.label)); if (fw.length) L.push(`  무료 구역만 받치는 옹벽(${fw.length}줄, ${fmt(Math.round(fw.reduce((n, l) => n + l.amt, 0)))}원)은 과세사업에 쓰지 않는 구역의 구축물이라 공제하지 않음(부가가치세법 제39조 제1항 제7호)${w.wallSrc ? ` — ${w.wallSrc}` : ''}`); }
         if (ub.length) L.push(`  지하층 공사(흙막이·버팀보·터파기 등 ${ub.length}줄, ${fmt(Math.round(ub.reduce((n, l) => n + l.amt, 0)))}원)는 건물을 짓는 공사라 토지 관련이 아니므로 과세 면적 비율로 공제 — 국세청 부가22601-1375·부가46015-65, 부가가치세 집행기준 39-80-1(03_국세청회신·판례). 부지 조성·기존 건축물 철거 공종은 뺌(시행령 제80조, 재소비-208)`); }
       evid.set(`공사내역서_공종분류_${safeName(f.fac)}.csv`, csv([['시설', f.fac], ['내역서 파일', w.src], ['과세 면적 비율', `${(w.area * 100).toFixed(1)}%`], ['공종을 나눈 뒤 공제 몫', `${(w.eff * 100).toFixed(2)}%`], [], ['분류', '금액(원)', '뜻'], ...Object.entries(w.sums).filter(([, v]) => Math.round(v) !== 0).map(([k, v]) => [k, Math.round(v), k === 'wall' && w.wallOk === false ? '옹벽·석축 — 건물·시설을 받치는지 도면으로 확인하지 않아 이번 청구에 넣지 않음' : WCLS[k] ?? '']) /* 0원 분류는 적지 않음 — 세무서에 내는 표(2026-12-07 재검토) */, [], ['공종', '분류', '금액(원)', '근거'], ...w.lines.map(l => l.cls === 'wall' && w.wallOk === false ? [l.label, '옹벽·석축 — 건물·시설을 받치는지 도면으로 확인하지 않아 이번 청구에 넣지 않음', Math.round(l.amt), '이번 청구의 공제 몫에서 뺌 — 건물·시설을 받치는 구축물인지 도면으로 확인되지 않음(사유서 1번과 같음)'] : [l.label, WCLS[l.cls] ?? l.cls, Math.round(l.amt), worksBasis(l, !!pf?.works || /건립|신축|증축/.test(f.fac)).t])])); }
@@ -492,7 +492,6 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
         [], ['출처: 조달청 나라장터 계약정보서비스(공공데이터포털 15129427). 이 시설에 붙은 계약만 — 계약서·준공(기성)검사조서 원본은 계약 부서 보관']])); }
   }
   if (!(it.q?.facs ?? []).length) L.push('', '● 시설별 내역 없음 — 신고서 숫자만으로 고친 분기(안분·정산 재계산 등). 이유는 같은 폴더 05 사유서');
-  for (const x of it.q?.held ?? []) L.push('', `● ${x.fac} — 이번 청구에서 뺌(이 분기 지출 ${x.n}건, 세액 ${fmt(x.tax)}원, 공제 몫이면 ${fmt(x.amt)}원): ${txWhy(x.why)}`);
   /* 사유서(청구 이유)가 드는 조문은 모두 02_법령_조문에 — 신고서 숫자만으로 고친 분기(안분·정산 재계산)는 시설 내역이 없어 시행령 제81·82조가 빠졌다(2026-12-06) */
   { const KEY: Record<string, string> = { '국세기본법': 'basic', '부가가치세법': 'act', '부가가치세법 시행령': 'decree', '부가가치세법 시행규칙': 'rule', '조세특례제한법': 'special', '조세특례제한법 시행령': 'special_decree' };
     const txt = corrReason(it.c).replace(/같은 법 시행령/g, '부가가치세법 시행령');

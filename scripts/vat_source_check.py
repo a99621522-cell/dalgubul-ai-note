@@ -55,6 +55,7 @@ def taxlaw(queries):
     req("GET", f"{TL}/is/USEISA001M.do")
     for q in queries:
         print(f"\n======== 검색: {q}")
+        q, _, want_dt = q.partition("@")
         d = action("ASEISA001MR01", {"schVcb": q, "startCount": 1, "collection": "question,precedent", "wnKey": "", "searchType": "",
                                       "sortField": "SCORE/DESC", "ntstTlawClCdList": [], "icldVcbCtl": [], "exclVcbCtl": [], "rltnStttCtl": []})
         if not d: continue
@@ -63,24 +64,34 @@ def taxlaw(queries):
             for x in (col.get("resultList") or [])[:6]:
                 hits.append((col.get("collectionId") or col.get("collection") or "", x))
         if not hits: print("  결과 없음"); continue
-        key = re.sub(r"\s", "", q)
+        key = re.sub(r"[\s-]", "", q)
+        key = re.sub(r"^서면(\d)팀", r"서면인터넷방문상담\1팀", key)
         best = None
         for col, x in hits[:12]:
             title = clean(x.get("TITLE") or x.get("DCM_TTL") or x.get("NTST_DCM_TTL") or "")
-            no = clean(x.get("DCM_NO") or x.get("NTST_DCM_DSCM_CNTN") or x.get("DOC_NO") or "")
+            no = clean(x.get("DOCU_NO_STR1") or x.get("DCM_NO") or x.get("NTST_DCM_DSCM_CNTN") or x.get("DOC_NO") or "")
             dt = clean(x.get("DCM_DT") or x.get("NTST_DCM_RGT_DT") or x.get("DATE") or "")
             print(f"  [{col}] {no} {dt} · {title[:70]} · DOC_ID={x.get('DOC_ID')}")
-            if best is None and key and key in re.sub(r"\s", "", f"{no}{title}"): best = (col, x)
+            nos = re.sub(r"[\s-]", "", clean(x.get("DOCU_NO_STR1") or "") + no + title)
+            if best is None and key and key in nos and (not want_dt or str(x.get("DATE") or "").startswith(want_dt)): best = (col, x)
         if best is None:
             print("  (검색어와 문서번호가 맞는 결과 없음 — 첫 결과의 칸 이름)", sorted(hits[0][1].keys())[:30]); best = hits[0]
         col, x = best; did = x.get("DOC_ID")
-        for aid in ("ASIQTB002PR01", "ASIPDB002PR01", "ASIPDA002PR01"):
+        if q.startswith(("조심", "심사", "국심", "대법")) or col == "precedent":
+            print(f"  (판례·심판 — 첫 결과 요지) {clean(x.get('GIST_CNTN'))[:1500]}")
+            print(f"  (본문 앞) {clean(x.get('CNTN'))[:6000]}")
+            continue
+        for aid in ("ASIQTB002PR01",):
             det = action(aid, {"dcmDVO": {"ntstDcmId": did}})
             if not det: continue
             out = []; strings(det, out)
             print(f"  -- 상세 {aid} (DOC_ID {did})")
+            seen = set()
             for p, t in out:
-                if re.search(r"Cntn|Ttl|Dt|Gist|Nm|Hmpg|Txt", p): print(f"    {p.split('.')[-1]}: {t[:2500]}")
+                k = p.split('.')[-1]
+                if k in seen and k == "ntstDcmDscmCntn": continue
+                seen.add(k)
+                print(f"    {p}: {t[:8000]}")
             break
 
 
@@ -92,11 +103,35 @@ def drf(path, **params):
     except ET.ParseError: print(f"  XML 아님: {r.text[:200]}"); return None
 
 
+def ordin_direct(seq, words):
+    for prm in ({"MST": seq}, {"ID": seq}):
+        body = drf("lawService.do", target="ordin", **prm)
+        if body is None: continue
+        txt = ET.tostring(body, encoding="unicode")
+        print(f"\n======== 자치법규 본문 {prm}: {len(txt)}자 · 앞 {txt[:300]}")
+        for t in ("자치법규명", "시행일자", "공포번호"):
+            print(f"  {t}: {body.findtext('.//' + t)}")
+        for el in body.iter():
+            if el.tag in ("별표제목", "별표내용") or (el.tag == "조문내용" and re.search("부가가치세|" + (words or "x^"), el.text or "")):
+                print(f"  [{el.tag}] {(el.text or '').strip()[:6000]}")
+        break
+    for url in (f"https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq={seq}", f"https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq={seq}"):
+        r = req("GET", url)
+        if r is None: continue
+        t = re.sub(r"<[^>]+>", " ", r.text); t = re.sub(r"\s+", " ", t)
+        print(f"\n======== {url} {r.status_code} {len(t)}자")
+        for m in re.finditer("부가가치세|별표", t):
+            print("   …", t[max(0, m.start() - 200): m.start() + 300])
+        print("  앞:", t[:500])
+
+
 def ordin(name, words):
+    if name.startswith("MST:"): return ordin_direct(name[4:], words)
     for nw in ("", "2", "3"):
         root = drf("lawSearch.do", target="ordin", query=name, display="50", **({"nw": nw} if nw else {}))
         if root is None: continue
         rows = root.findall(".//law")
+        if not rows: print("  응답 앞:", ET.tostring(root, encoding="unicode")[:600])
         print(f"\n======== 자치법규 검색 '{name}' nw={nw or '기본'}: {len(rows)}건")
         for it in rows:
             g = lambda t: (it.findtext(t) or "").strip()

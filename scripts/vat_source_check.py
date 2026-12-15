@@ -103,6 +103,31 @@ def drf(path, **params):
     except ET.ParseError: print(f"  XML 아님: {r.text[:200]}"); return None
 
 
+def fetch_file(url, words):
+    import subprocess, tempfile, zipfile, io, os
+    r = req("GET", url)
+    if r is None: return
+    b = r.content; kind = "pdf" if b[:4] == b"%PDF" else "hwp" if b[:4] == b"\xd0\xcf\x11\xe0" else "zip" if b[:2] == b"PK" else "?"
+    print(f"\n  ==== 첨부 {url} {r.status_code} {len(b)}바이트 {kind} {r.headers.get('content-disposition', '')[:120]}")
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "f")
+        open(f, "wb").write(b)
+        txt = ""
+        try:
+            if kind == "pdf": txt = subprocess.run(["pdftotext", "-layout", f, "-"], capture_output=True, text=True, timeout=120).stdout
+            elif kind == "hwp": txt = subprocess.run(["hwp5txt", f], capture_output=True, text=True, timeout=120).stdout
+            elif kind == "zip":
+                z = zipfile.ZipFile(io.BytesIO(b))
+                for n in sorted(z.namelist()):
+                    if re.match(r"Contents/section\d+\.xml", n):
+                        x = z.read(n).decode("utf-8", "replace")
+                        x = re.sub(r"</hp:p>", "\n", x); x = re.sub(r"</hp:tc>", " | ", x)
+                        txt += re.sub(r"<[^>]+>", "", x)
+        except Exception as e:
+            print("   읽기 실패", e)
+    print(txt[:20000])
+
+
 def ordin_direct(seq, words):
     for prm in ({"MST": seq}, {"ID": seq}):
         body = drf("lawService.do", target="ordin", **prm)
@@ -125,6 +150,13 @@ def ordin_direct(seq, words):
         print("  앞:", t[:300])
         for m in sorted(set(re.findall(r"(?:flSeq|bylSeq|BylInfo|bylInfo|fileDown|flDownload|ordinByl)[^\"'<>]{0,160}", r.text)))[:40]:
             print("   링크:", m)
+        for m in sorted(set(re.findall(r"[\w.]*(?:[Hh]st|Rvs|History|ordinId|lsId)\w*[^\"'<>]{0,140}", r.text)))[:40]:
+            print("   연혁?:", m)
+        for m in re.finditer(r"연혁", r.text):
+            print("   연혁 원문:", r.text[max(0, m.start() - 300): m.start() + 200].replace("\n", " "))
+        if "ordinInfoR" in url:
+            for fl in dict.fromkeys(re.findall(r"flDownload\.do\?gubun=&amp;flSeq=(\d+)", r.text)):
+                fetch_file(f"https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq={fl}", words)
         for m in re.finditer(r"별표\s*3", r.text):
             print("   원문:", r.text[max(0, m.start() - 400): m.start() + 200].replace("\n", " "))
 

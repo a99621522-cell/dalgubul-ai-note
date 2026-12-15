@@ -508,7 +508,8 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
   /* 예정신고분은 06 「경정 내용」 기한 칸이 서면법규과-385(확정신고기한부터 5년)에 기댄다 — 그 회신을 03·06 판례 시트에 붙임(일곱 번째 검토: 인용만 하고 붙이지 않았음) */
   if (/예정/.test(it.c.kind ?? '') && !rul.includes('nts-2013-385')) rul.push('nts-2013-385');
   /* 반대 결론 사례(rules.yml adverse: true)는 담당자용 — 세무서에 내는 06·07 에 붙이지 않는다(2026-12-13 분기 서류 세 번째 검토) */
-  const R = rul.map(id => (D.rulings ?? []).find(r => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r && !r.adverse);
+  /* 원문을 받지 못한 판례·회신(요지·2차 요약만 — rulings/<id>.txt 없음)도 세무서에 내는 06·07 에 붙이거나 인용하지 않는다: 세무서가 원문을 찾아 맞춰 볼 수 없는 근거는 확인되지 않은 근거(2026-12-15 운영자 '근거 자료도 다시 검토해' — 수영 강습 지방법원 판결 2건·심판례 1건이 요지만으로 03 폴더에 들어가 있었음) */
+  const R = rul.map(id => (D.rulings ?? []).find(r => r.id === id)).filter((r): r is NonNullable<typeof r> => !!r && !r.adverse && !!r.text);
   L.push('', '■ 근거 법령(02_법령_조문 — 국가법령정보센터 현행 원문)', ...arts.map(b => `  ${LAWFULL[b.law] ?? b.law} ${b.art}`),
     '', '■ 국세청 회신·판례(03_국세청회신·판례)', ...(R.length ? R.map(r => `  ${r.no} — ${r.title}`) : ['  없음']),
     '', '■ 증빙', `  이 묶음(04_시설_증빙): ${evid.size + bin_.size ? [...evid.keys(), ...bin_.keys()].join(' · ') : '없음'}`,

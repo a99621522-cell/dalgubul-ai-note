@@ -41,4 +41,4 @@ jobs:
           [ -n "$TL" ] && args+=(--taxlaw "$TL")
           [ -n "$OR" ] && args+=(--ordin "$OR")
           [ -n "$GR" ] && args+=(--grep "$GR")
-          python3 scripts/vat_source_check.py "${args[@]}"
+          python3 -u scripts/vat_source_check.py "${args[@]}"

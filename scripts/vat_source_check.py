@@ -17,12 +17,12 @@ TL = "https://taxlaw.nts.go.kr"
 S = requests.Session(); S.headers["User-Agent"] = UA
 
 
-def req(method, url, tries=4, **kw):
+def req(method, url, tries=3, **kw):
     for i in range(tries):
         try:
-            r = S.request(method, url, timeout=60, **kw); time.sleep(1); return r
+            r = S.request(method, url, timeout=(15, 60), **kw); time.sleep(1); return r
         except requests.RequestException as e:
-            print(f"  다시 시도({i + 1}): {str(e)[:120]}"); time.sleep(10)
+            print(f"  다시 시도({i + 1}): {str(e)[:120]}"); time.sleep(5)
     return None
 
 

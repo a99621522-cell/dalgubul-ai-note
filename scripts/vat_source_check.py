@@ -51,15 +51,16 @@ def strings(o, out, path=""):
         out.append((path, clean(o)))
 
 
-def taxlaw(queries):
+def taxlaw(queries, grep=""):
     req("GET", f"{TL}/is/USEISA001M.do")
     for q in queries:
         print(f"\n======== 검색: {q}")
         q, _, want_dt = q.partition("@")
+        by_date = q.endswith("!"); q = q.rstrip("!")
         if q.startswith("ID:"):
             detail(q[3:]); continue
         d = action("ASEISA001MR01", {"schVcb": q, "startCount": 1, "collection": "question,precedent", "wnKey": "", "searchType": "",
-                                      "sortField": "SCORE/DESC", "ntstTlawClCdList": [], "icldVcbCtl": [], "exclVcbCtl": [], "rltnStttCtl": []})
+                                      "sortField": "DATE/DESC" if by_date else "SCORE/DESC", "listCount": 20, "ntstTlawClCdList": [], "icldVcbCtl": [], "exclVcbCtl": [], "rltnStttCtl": []})
         if not d: continue
         hits = []
         for col in (d.get("searchResultVO") or {}).get("collectionList") or []:
@@ -74,6 +75,10 @@ def taxlaw(queries):
             no = clean(x.get("DOCU_NO_STR1") or x.get("DCM_NO") or x.get("NTST_DCM_DSCM_CNTN") or x.get("DOC_NO") or "")
             dt = clean(x.get("DCM_DT") or x.get("NTST_DCM_RGT_DT") or x.get("DATE") or "")
             print(f"  [{col}] {no} {dt} · {title[:70]} · DOC_ID={x.get('DOC_ID')}")
+            if grep:
+                body = clean(str(x.get("CNTN") or "")) + " " + clean(str(x.get("GIST_CNTN") or ""))
+                for m in list(re.finditer(grep, body))[:3]:
+                    print(f"      … {body[max(0, m.start() - 120):m.end() + 160]}")
             nos = re.sub(r"[^0-9A-Za-z가-힣]", "", clean(x.get("DOCU_NO_STR1") or "") + no + title)
             if best is None and key and key in nos and (not want_dt or want_dt in str(x.get("DATE") or "")): best = (col, x)
         if best is None:
@@ -264,7 +269,7 @@ def ordin(name, words):
 
 def main():
     a = sys.argv
-    if "--taxlaw" in a: taxlaw([q.strip() for q in a[a.index("--taxlaw") + 1].split("|") if q.strip()])
+    if "--taxlaw" in a: taxlaw([q.strip() for q in a[a.index("--taxlaw") + 1].split("|") if q.strip()], a[a.index("--grep") + 1] if "--grep" in a else "")
     if "--ordin" in a:
         words = a[a.index("--grep") + 1] if "--grep" in a else ""
         for n in a[a.index("--ordin") + 1].split("|"): ordin(n.strip(), words)

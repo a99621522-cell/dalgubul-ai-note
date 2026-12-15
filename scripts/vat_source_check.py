@@ -104,6 +104,34 @@ def drf(path, **params):
     except ET.ParseError: print(f"  XML 아님: {r.text[:200]}"); return None
 
 
+def hwp5_text(b):
+    """한글 5.0 본문 글자(문단마다 줄, 표 칸은 문단으로) — olefile + zlib"""
+    import olefile, io, zlib, struct
+    ole = olefile.OleFileIO(io.BytesIO(b))
+    comp = bool(struct.unpack("<I", ole.openstream("FileHeader").read()[36:40])[0] & 1)
+    out = []
+    secs = sorted([e for e in ole.listdir() if e[0] == "BodyText"], key=lambda e: int(re.sub(r"\D", "", e[1]) or 0))
+    for e in secs:
+        data = ole.openstream(e).read()
+        if comp: data = zlib.decompressobj(-15).decompress(data)
+        i = 0
+        while i + 4 <= len(data):
+            h = struct.unpack("<I", data[i:i + 4])[0]; tag = h & 0x3FF; size = h >> 20; i += 4
+            if size == 0xFFF: size = struct.unpack("<I", data[i:i + 4])[0]; i += 4
+            rec = data[i:i + size]; i += size
+            if tag == 67:
+                t = []; j = 0
+                while j + 2 <= len(rec):
+                    c = struct.unpack("<H", rec[j:j + 2])[0]
+                    if c in (1, 2, 3, 11, 12, 14, 15, 16, 17, 18, 21, 22, 23): j += 16; continue
+                    if c in (4, 5, 6, 7, 8, 9, 19, 20): j += 16; continue
+                    if c in (10, 13): t.append("\n"); j += 2; continue
+                    if c < 32: j += 2; continue
+                    t.append(chr(c)); j += 2
+                out.append("".join(t).strip())
+    return "\n".join(x for x in out if x)
+
+
 def fetch_file(url, words):
     import subprocess, tempfile, zipfile, io, os
     r = req("GET", url)
@@ -116,7 +144,7 @@ def fetch_file(url, words):
         txt = ""
         try:
             if kind == "pdf": txt = subprocess.run(["pdftotext", "-layout", f, "-"], capture_output=True, text=True, timeout=120).stdout
-            elif kind == "hwp": txt = subprocess.run(["hwp5txt", f], capture_output=True, text=True, timeout=120).stdout
+            elif kind == "hwp": txt = hwp5_text(b)
             elif kind == "zip":
                 z = zipfile.ZipFile(io.BytesIO(b))
                 for n in sorted(z.namelist()):
@@ -162,8 +190,31 @@ def ordin_direct(seq, words):
             print("   원문:", r.text[max(0, m.start() - 400): m.start() + 200].replace("\n", " "))
 
 
+def ordin_hist(seq, words, since="2019"):
+    r = req("GET", f"https://www.law.go.kr/LSW/ordinInfoP.do?ordinSeq={seq}")
+    if r is None: return
+    ids = re.findall(r"ordinId[\"']?\s*(?:=|:|value=)\s*[\"']?(\d{4,})", r.text)
+    print(f"\n======== 연혁 찾기 ordinSeq={seq}: ordinId 후보 {sorted(set(ids))[:5]}")
+    for m in re.finditer(r"ordinHstListR\.do", r.text):
+        print("   호출:", r.text[max(0, m.start() - 300): m.start() + 400].replace("\n", " "))
+        break
+    for oid in sorted(set(ids))[:2]:
+        for prm in (f"ordinId={oid}", f"ordinId={oid}&ordinSeq={seq}"):
+            h = req("POST", f"https://www.law.go.kr/LSW/ordinHstListR.do?{prm}")
+            if h is None: continue
+            t = re.sub(r"<[^>]+>", " ", h.text); t = re.sub(r"\s+", " ", t)
+            seqs = list(dict.fromkeys(re.findall(r"ordinSeq=(\d+)|fn\w*\('?(\d{6,})", h.text)))
+            print(f"  ordinHstListR {prm}: {h.status_code} {len(t)}자 앞 {t[:1500]}")
+            print("   seq 후보:", seqs[:60])
+            vers = re.findall(r"(\d{7})[^<]{0,400}?시행\s*(\d{4}\.\s*\d{1,2}\.\s*\d{1,2})", h.text)
+            print("   판:", vers[:60])
+            if seqs: return
+    return
+
+
 def ordin(name, words):
     if name.startswith("MST:"): return ordin_direct(name[4:], words)
+    if name.startswith("HIST:"): return ordin_hist(name[5:], words)
     for nw in ("", "2", "3"):
         root = drf("lawSearch.do", target="ordin", query=name, display="50", **({"nw": nw} if nw else {}))
         if root is None: continue

@@ -203,13 +203,31 @@ def ordin_hist(seq, words, since="2019"):
             h = req("POST", f"https://www.law.go.kr/LSW/ordinHstListR.do?{prm}")
             if h is None: continue
             t = re.sub(r"<[^>]+>", " ", h.text); t = re.sub(r"\s+", " ", t)
-            seqs = list(dict.fromkeys(re.findall(r"ordinSeq=(\d+)|fn\w*\('?(\d{6,})", h.text)))
+            print("   원문 HTML:", h.text[:3000].replace("\n", " "))
+            seqs = list(dict.fromkeys(re.findall(r"(?<![\d.])(\d{6,8})(?![\d.])", h.text)))
             print(f"  ordinHstListR {prm}: {h.status_code} {len(t)}자 앞 {t[:1500]}")
             print("   seq 후보:", seqs[:60])
             vers = re.findall(r"(\d{7})[^<]{0,400}?시행\s*(\d{4}\.\s*\d{1,2}\.\s*\d{1,2})", h.text)
             print("   판:", vers[:60])
-            if seqs: return
-    return
+            if seqs:
+                for sq in seqs[:12]:
+                    if sq != seq: byl3(sq)
+                return
+
+
+def byl3(seq):
+    r = req("GET", f"https://www.law.go.kr/LSW/ordinInfoR.do?ordinSeq={seq}")
+    if r is None: return
+    head = re.search(r"\[시행[^\]]*\]\s*\[[^\]]*\]", re.sub(r"<[^>]+>", " ", r.text))
+    print(f"\n======== 판 ordinSeq={seq} {head.group(0) if head else '(머리 없음)'}")
+    m = re.search(r"\[별표\s*3\][^<]*</a>\s*(?:<[^>]+>\s*)*?<a href=\"flDownload\.do\?gubun=&amp;flSeq=(\d+)", r.text)
+    if not m:
+        fls = re.findall(r"\[별표\s*(\d+)\]([^<]{0,60})[\s\S]{0,600}?flSeq=(\d+)", r.text)
+        print("   별표 후보:", fls[:6]); m2 = [f for f in fls if f[0] == "3"]
+        if not m2: return
+        fl = m2[0][2]
+    else: fl = m.group(1)
+    fetch_file(f"https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq={fl}", "")
 
 
 def ordin(name, words):

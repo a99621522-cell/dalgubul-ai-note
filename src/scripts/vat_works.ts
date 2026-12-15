@@ -160,9 +160,24 @@ export function worksCalc(lines: WLine[], area: number, wallOk = true): { eff: n
  *  confirmed.wall === 'free': 옹벽·석축이 무료 구역(족구장 등)만 받침 → free(불공제). confirmed.under: 조성공사 안 지하층 건물의 흙막이 가시설 → common(건물 공사, 면적 비율).
  *  2026-12-14 운영자 '니가 준공도면 관련 자료 요구해서 보낸 거야 반영해'·'토목 공사가 세액공제 되는지 여부야' */
 export const W_FREE = ' — 무료 구역만 받치는 옹벽(준공도면 확인)', W_UNDERB = ' — 지하층 건물 터파기의 흙막이(준공도면 확인)';
+/** confirmed.wpart: 옹벽 한 줄을 준공도면 전개도의 구간 길이로 나눔 — 유료 구장만 받치는 구간(tax m)은 과세 전용, 무료·면세 구역(주차장 등)만 받치는 구간(free m)은 불공제, 나머지 구간은 면적 비율(실지귀속, 시행령 제81조 제1항).
+ *  꼬리표 줄은 drawMap 이 먼저 한 줄로 합친 뒤 지금 설정대로 다시 나눔 — 설정이 바뀌거나 빠져도 같은 결과(2026-12-14 운영자 '진밭골이랑 두산 옹벽도 준공도면 확인해') */
+export const W_PART = /^(.*) — (유료 구장만 받치는 구간|무료·면세 구역만 받치는 구간|나머지 구간) [\d.]+m\/[\d.]+m\(준공도면 전개도 길이 비례\)$/;
+function wpartMap(f: Pick<OrgFacility, 'confirmed'>, lines: WLine[]): WLine[] {
+  const out: WLine[] = []; const at = new Map<string, number>();
+  for (const l of lines) { const m = W_PART.exec(l.label); if (!m) { out.push(l); continue; }
+    const k = `${m[1]}|${l.disc ?? ''}`; const i = at.get(k); if (i === undefined) { at.set(k, out.length); out.push({ ...l, label: m[1], cls: 'wall' }); } else out[i] = { ...out[i], amt: out[i].amt + l.amt }; }
+  for (const i of at.values()) out[i] = { ...out[i], amt: Math.round(out[i].amt) };
+  const P = f.confirmed?.wpart; if (!P?.length) return out;
+  return out.flatMap(l => { const p = l.cls === 'wall' ? P.find(q => new RegExp(q.match).test(l.label.replace(/\s+/g, ''))) : undefined; if (!p || !(p.len > 0)) return [l];
+    const tx = Math.max(0, p.tax ?? 0), fr = Math.max(0, p.free ?? 0), rest = p.len - tx - fr; if (rest < -1e-9) return [l];
+    const part = (cls: WCls, m: number, nm: string): WLine[] => m > 0 ? [{ ...l, cls, amt: l.amt * m / p.len, label: `${l.label} — ${nm} ${m}m/${p.len}m(준공도면 전개도 길이 비례)` }] : [];
+    return [...part('tax', tx, '유료 구장만 받치는 구간'), ...part('free', fr, '무료·면세 구역만 받치는 구간'), ...part('wall', Math.round(rest * 1000) / 1000, '나머지 구간')]; });
+}
 export function drawMap(f: Pick<OrgFacility, 'confirmed'>, lines: WLine[]): WLine[] {
   const fr = f.confirmed?.wall === 'free', un = !!f.confirmed?.under, nl = (x: string) => x.replace(/\s+/g, '');
-  return lines.map(l => {
+  return wpartMap(f, lines).map(l => {
+    if (W_PART.test(l.label)) return l;
     if (l.label.endsWith(W_FREE) && !fr) return { ...l, cls: 'wall' as WCls, label: l.label.slice(0, -W_FREE.length) };
     if (l.label.endsWith(W_UNDERB) && !un) return { ...l, cls: 'wall' as WCls, label: l.label.slice(0, -W_UNDERB.length) };
     if (l.cls !== 'wall') return l;
@@ -212,7 +227,7 @@ export function applyWorks(org: Org | null) {
   for (const f of org.facilities) { let w = m[f.name]; if (!w) continue;
     /* 옹벽 넣을지는 저장분이 아니라 예시 설정(confirmed.wall)을 따른다 — 설정이 바뀌면 공제 몫을 다시 계산해 저장(공종 분류표·증빙도 같은 값을 읽게) */
     const wo = f.confirmed?.wall !== false; const L = drawMap(f, w.lines); const ws = f.confirmed?.src?.wall;
-    if (w.wallOk !== wo || L.some((l, i) => l !== w!.lines[i]) || (w.wallSrc ?? '') !== (ws ?? '')) { const c = worksCalc(L, w.area, wo); const { wallSrc: _o, ...rest } = w; w = { ...rest, lines: L, wallOk: wo, eff: c.eff, sums: c.sums, ...(ws ? { wallSrc: ws } : {}) }; m[f.name] = w; dirty = true; }
+    if (w.wallOk !== wo || L.length !== w.lines.length || L.some((l, i) => l.label !== w!.lines[i].label || l.cls !== w!.lines[i].cls || l.amt !== w!.lines[i].amt) || (w.wallSrc ?? '') !== (ws ?? '')) { const c = worksCalc(L, w.area, wo); const { wallSrc: _o, ...rest } = w; w = { ...rest, lines: L, wallOk: wo, eff: c.eff, sums: c.sums, ...(ws ? { wallSrc: ws } : {}) }; m[f.name] = w; dirty = true; }
     f.share = w.eff; f.confirmed = { ...(f.confirmed ?? {}), land: true };
     (f.answers ??= {}).works = { label: `공사 내역서(${w.src}, ${w.at})로 공종을 나눠 공제 몫 ${Math.round(w.eff * 1000) / 10}%${worksStale(f, w) ? ' — 옛 규칙으로 나뉜 저장분이라 내역서를 다시 올리면 국세청 회신·집행기준 39-80-1 기준(지하 터파기·흙막이·구축물은 공제 몫, 부지 정지·철거는 토지 관련)으로 다시 나눔' : ''}`, at: w.at }; }
   if (dirty) worksSave(m);

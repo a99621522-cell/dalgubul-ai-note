@@ -73,7 +73,7 @@ def taxlaw(queries):
             dt = clean(x.get("DCM_DT") or x.get("NTST_DCM_RGT_DT") or x.get("DATE") or "")
             print(f"  [{col}] {no} {dt} · {title[:70]} · DOC_ID={x.get('DOC_ID')}")
             nos = re.sub(r"[\s-]", "", clean(x.get("DOCU_NO_STR1") or "") + no + title)
-            if best is None and key and key in nos and (not want_dt or str(x.get("DATE") or "").startswith(want_dt)): best = (col, x)
+            if best is None and key and key in nos and (not want_dt or want_dt in str(x.get("DATE") or "")): best = (col, x)
         if best is None:
             print("  (검색어와 문서번호가 맞는 결과 없음 — 첫 결과의 칸 이름)", sorted(hits[0][1].keys())[:30]); best = hits[0]
         col, x = best; did = x.get("DOC_ID")
@@ -122,7 +122,11 @@ def ordin_direct(seq, words):
         print(f"\n======== {url} {r.status_code} {len(t)}자")
         for m in re.finditer("부가가치세|별표", t):
             print("   …", t[max(0, m.start() - 200): m.start() + 300])
-        print("  앞:", t[:500])
+        print("  앞:", t[:300])
+        for m in sorted(set(re.findall(r"(?:flSeq|bylSeq|BylInfo|bylInfo|fileDown|flDownload|ordinByl)[^\"'<>]{0,160}", r.text)))[:40]:
+            print("   링크:", m)
+        for m in re.finditer(r"별표\s*3", r.text):
+            print("   원문:", r.text[max(0, m.start() - 400): m.start() + 200].replace("\n", " "))
 
 
 def ordin(name, words):

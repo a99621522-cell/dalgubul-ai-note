@@ -258,11 +258,15 @@ def law_text(name, words):
     seqs = sorted(set(re.findall(r"lsiSeq[=\"':\s]+(\d{5,7})", r.text)), key=int, reverse=True)
     print(f"\n======== 법령 '{name}' lsiSeq 후보 {seqs[:5]}")
     if not seqs: print(html_text(r.text)[:800]); return
-    r = req("GET", f"{LG}/LSW/lsInfoR.do", params={"lsiSeq": seqs[0], "chrClsCd": "010202", "efYd": ""})
-    if r is None: return
-    t = html_text(r.text)
-    print(f"  본문 {len(t)}자 · 앞 {t[:200]}")
-    show_articles(t, words)
+    ef = re.search(r"efYd[=\"':\s]+(\d{8})", r.text)
+    ef = ef.group(1) if ef else ""
+    base = {"lsiSeq": seqs[0], "chrClsCd": "010202", "efYd": ef, "urlMode": "lsInfoP", "ancYnChk": "0", "viewCls": "lsInfoP"}
+    for m, kw in (("POST", {"data": base}), ("GET", {"params": base}), ("GET", {"params": {"lsiSeq": seqs[0], "efYd": ef}})):
+        r2 = req(m, f"{LG}/LSW/lsInfoR.do", **kw)
+        if r2 is None: continue
+        t = html_text(r2.text)
+        print(f"  {m} lsInfoR efYd={ef}: 본문 {len(t)}자 · 앞 {t[:200]}")
+        if len(t) > 2000: show_articles(t, words); return
 
 
 def show_articles(t, words):

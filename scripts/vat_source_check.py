@@ -240,9 +240,68 @@ def byl3(seq):
     fetch_file(f"https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq={fl}", "")
 
 
+LG = "https://www.law.go.kr"
+
+
+def html_text(h):
+    h = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", h)
+    h = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>|</tr>", "\n", h)
+    t = re.sub(r"<[^>]+>", " ", h)
+    t = t.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").replace("&middot;", "·")
+    return "\n".join(re.sub(r"[ \t]+", " ", x).strip() for x in t.splitlines() if x.strip())
+
+
+def law_text(name, words):
+    """LAW:법령 이름 — lsInfoP 로 lsiSeq 를 얻고 lsInfoR 본문에서 낱말 든 조문을 찍는다."""
+    r = req("GET", f"{LG}/LSW/lsInfoP.do", params={"lsNm": name})
+    if r is None: return
+    seqs = sorted(set(re.findall(r"lsiSeq[=\"':\s]+(\d{5,7})", r.text)), key=int, reverse=True)
+    print(f"\n======== 법령 '{name}' lsiSeq 후보 {seqs[:5]}")
+    if not seqs: print(html_text(r.text)[:800]); return
+    r = req("GET", f"{LG}/LSW/lsInfoR.do", params={"lsiSeq": seqs[0], "chrClsCd": "010202", "efYd": ""})
+    if r is None: return
+    t = html_text(r.text)
+    print(f"  본문 {len(t)}자 · 앞 {t[:200]}")
+    show_articles(t, words)
+
+
+def show_articles(t, words):
+    arts = re.split(r"\n(?=제\d+조(?:의\d+)?\s*\()", "\n" + t)
+    for a in arts:
+        if words and re.search(words, a): print("  ----\n  " + a.strip()[:3000].replace("\n", "\n  "))
+
+
+def ordin_find(q, words):
+    """FIND:낱말 — 자치법규 이름 검색(서버 화면 여러 길) → ordinSeq 를 찾아 본문 전체를 찍는다."""
+    seen = {}
+    tries = [("GET", f"{LG}/LSW/ordinSc.do", {"params": {"menuId": "3", "query": q}}),
+             ("POST", f"{LG}/LSW/ordinScListR.do", {"data": {"q": q, "query": q, "section": "ordinNm", "outmax": "50", "pg": "1", "p1": "", "p2": "", "p3": ""}}),
+             ("POST", f"{LG}/LSW/ordinScListR.do", {"data": {"query": q, "q": q, "outmax": "50", "pg": "1"}}),
+             ("GET", f"{LG}/자치법규/{q.replace(' ', '')}", {})]
+    for m, u, kw in tries:
+        r = req(m, u, **kw)
+        if r is None: continue
+        found = re.findall(r"ordinSeq[=\"':\s,(]+'?(\d{6,8})", r.text) + re.findall(r"ordinView\w*\('?(\d{6,8})", r.text)
+        print(f"\n======== 자치법규 찾기 {m} {u[:70]} {r.status_code} {len(r.text)}자 · ordinSeq {sorted(set(found))[:20]}")
+        for sq in found:
+            i = r.text.find(sq)
+            seen.setdefault(sq, html_text(r.text[max(0, i - 400): i + 400])[:200].replace("\n", " "))
+        if not found: print("  앞:", html_text(r.text)[:500].replace("\n", " "))
+    for sq, ctx in list(seen.items())[:15]:
+        print(f"  {sq}: {ctx}")
+    want = [sq for sq, ctx in seen.items() if all(w in ctx.replace(" ", "") for w in q.split()[:1])] or list(seen)[:3]
+    for sq in want[:3]:
+        r = req("GET", f"{LG}/LSW/ordinInfoR.do", params={"ordinSeq": sq})
+        if r is None: continue
+        t = html_text(r.text)
+        print(f"\n======== 본문 ordinSeq {sq} ({len(t)}자)\n{t[:15000]}")
+
+
 def ordin(name, words):
     if name.startswith("MST:"): return ordin_direct(name[4:], words)
     if name.startswith("HIST:"): return ordin_hist(name[5:], words)
+    if name.startswith("LAW:"): return law_text(name[4:], words)
+    if name.startswith("FIND:"): return ordin_find(name[5:], words)
     for nw in ("", "2", "3"):
         root = drf("lawSearch.do", target="ordin", query=name, display="50", **({"nw": nw} if nw else {}))
         if root is None: continue

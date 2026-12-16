@@ -256,6 +256,9 @@ def law_text(name, words):
     r = req("GET", f"{LG}/LSW/lsInfoP.do", params={"lsNm": name})
     if r is None: return
     seqs = sorted(set(re.findall(r"lsiSeq[=\"':\s]+(\d{5,7})", r.text)), key=int, reverse=True)
+    if not seqs:
+        r = req("GET", f"{LG}/법령/{name.replace(' ', '')}") or r
+        seqs = sorted(set(re.findall(r"lsiSeq[=\"':\s]+(\d{5,7})", r.text)), key=int, reverse=True)
     print(f"\n======== 법령 '{name}' lsiSeq 후보 {seqs[:5]}")
     if not seqs: print(html_text(r.text)[:800]); return
     ef = re.search(r"efYd[=\"':\s]+(\d{8})", r.text)

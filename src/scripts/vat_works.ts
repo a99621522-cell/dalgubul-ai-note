@@ -30,12 +30,12 @@ export async function worksFilesAll(): Promise<Record<string, { name: string; da
 export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'civil' | 'ovh' | 'skip';
 /** disc — 공사 종류(건축·토목·기계·조경·전기·통신·소방): 시트 이름이나 위 묶음 줄('02. 토목공사')에서 */
 export type WLine = { label: string; cls: WCls; amt: number; disc?: string };
-/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조), 5 = 옹벽·석축(wall)을 구축물로 면적 비율에 넣음(2026-12-09). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
+/** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조), 5 = 옹벽·석축(wall)을 구축물로 면적 비율에 넣음(2026-12-09), 6 = 예시 설정 wsplit(실별 금액 비율로 과세 전용·면세 구역 전용 가름, 2026-12-17). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
 export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[]; wallSrc?: string /* 옹벽·흙막이를 어떻게 확인했나(예시 설정 confirmed.src.wall — 준공도면 사실) — 세무서에 내는 근거 문장에 */ };
-export const WORKS_V = 5;
+export const WORKS_V = 6;
 /** 건물 건립공사인데 옛 규칙(토목 줄 전부 제외 또는 소제목 없이 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(저장분에는 토공사 소제목이 없어 다시 못 가름) */
 export const worksStale = (_f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && (w.v ?? 1) < WORKS_V;   /* v 4 부터 조성공사(건물 아님)도 — 조경석쌓기·설비 이설 기준이 바뀜(2026-12-07) */
-export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료 구역·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '면적 비율(옹벽·석축 — 토지와 구분되는 구축물: 집행기준 39-80-1, 조심2014부3273·조심2013부1373, 심사부가2010-0206·심사부가2008-0092)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
+export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료·면세 구역 전용·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '면적 비율(옹벽·석축 — 토지와 구분되는 구축물: 집행기준 39-80-1, 조심2014부3273·조심2013부1373, 심사부가2010-0206·심사부가2008-0092)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
 const KEY = 'vat-works-v1';
 
 export const worksAll = (): Record<string, Works> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Works>; } catch { return {}; } };
@@ -205,6 +205,14 @@ export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f
     const soilLand = sum(civ.filter(l => l.cls === 'land' && /흙깎|흙깍|흙쌓|절토|성토/.test(nl(l.label)))), soilBld = sum(civ.filter(l => l.cls === 'common' && /터파기|토공/.test(nl(l.label)) && !/운반|사토|잔토/.test(nl(l.label))));
     if (soilLand > 0 && soilBld > 0) { const r = soilLand / (soilLand + soilBld), pc = `${Math.round(r * 1000) / 10}%`;
       lines = lines.flatMap(l => l.disc === '토목' && l.cls === 'common' && /흙운반|사토운반|사토처리|잔토처리|잔토운반|토사운반/.test(nl(l.label)) ? [{ ...l, amt: l.amt * (1 - r), label: `${l.label} — 터파기 흙 몫(토공 금액 비례)` }, { ...l, cls: 'land' as WCls, amt: l.amt * r, label: `${l.label} — 흙깎기·흙쌓기 흙 몫 ${pc}(토공 금액 비례, 서면3팀-1740 사실판단)` }] : [l]); } }
+  /* 예시 설정 wsplit — 준공내역서가 실 이름([헬스장]·[도서관] 등)을 단 공종 소제목 줄은 그 실별 금액 비율로 과세 전용·면세 구역 전용으로 가름(집행기준 40-81-6 제1호 실지귀속, 운영자 지시 2026-12-17 '도면 준공내역서 모두 자세하게 검토해') */
+  if (f.wsplit?.length) { const nl = (x: string) => x.replace(/\s+/g, ''); const rules = f.wsplit.map(w => ({ ...w, re: new RegExp(w.m) }));
+    lines = lines.flatMap(l => { const w = rules.find(r => r.re.test(nl(l.label))); if (!w || l.cls === 'skip' || l.cls === 'ovh') return [l];
+      const t = Math.max(0, Math.min(1, w.tax ?? 0)), fr = Math.max(0, Math.min(1 - t, w.free ?? 0)), rest = 1 - t - fr, out: WLine[] = [];
+      if (t > 0) out.push({ ...l, cls: 'tax', amt: l.amt * t, label: `${l.label} — 과세 전용 몫${t < 1 ? ` ${Math.round(t * 1000) / 10}%` : ''}(${w.why})` });
+      if (fr > 0) out.push({ ...l, cls: 'free', amt: l.amt * fr, label: `${l.label} — 면세·무료 구역 전용 몫${fr < 1 ? ` ${Math.round(fr * 1000) / 10}%` : ''}(${w.why})` });
+      if (rest > 1e-9) out.push({ ...l, amt: l.amt * rest, label: `${l.label} — 나머지 몫(같이 쓰는 실)` });
+      return out; }); }
   lines = drawMap(f, lines);
   const m = worksAll(); const area = m[f.name]?.area ?? (typeof f.share === 'number' ? f.share : 1); const { eff, sums } = worksCalc(lines, area, wallOk);
   const ws = f.confirmed?.src?.wall; const w: Works = { v: WORKS_V, src, at: new Date().toISOString().slice(0, 10), area, eff, wallOk, sums, lines, ...(ws ? { wallSrc: ws } : {}) }; m[f.name] = w; worksSave(m); return w;

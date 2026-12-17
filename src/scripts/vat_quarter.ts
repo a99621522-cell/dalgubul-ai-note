@@ -15,7 +15,7 @@ import type { FiledDoc } from './vat_unlock';
 
 export type QFile = { name: string; data: string | Uint8Array };
 /** 사용료 수입과 신고 과세표준의 과세기간별 대조(vat_review salesCmp — 운영자 2026-12-08 평가 6): exp 는 과세 시설 공급가액(실적 또는 세입예산 ÷ 2 ÷ 1.1 어림), filed 는 신고서 과세 매출 공급가액, base 는 과세표준 명세 업종 줄 */
-export type SalesCmp = { k: string; facs: { fac: string; exp: number; src: '실적' | '실적표' | '예산 어림' }[]; exp: number; est: boolean; filed: number | null; base: { code: string; label: string; amt: number }[]; diff: number | null; part?: boolean };   /* part — 그 과세기간에 확정신고서가 아직 없음(예정 신고분만, 2026-12-13 여덟 번째 검토): 반기 수입과 석 달 신고를 견주지 않는다 */
+export type SalesCmp = { k: string; facs: { fac: string; exp: number; src: '실적' | '실적표' | '유료 전' | '첫 유료' | '예산 어림' }[]; exp: number; est: boolean; filed: number | null; base: { code: string; label: string; amt: number }[]; diff: number | null; part?: boolean };   /* part — 그 과세기간에 확정신고서가 아직 없음(예정 신고분만, 2026-12-13 여덟 번째 검토): 반기 수입과 석 달 신고를 견주지 않는다 */
 export type QItem = { key: string; folder: string; label: string; c: CorrDoc; q?: QCase };
 
 const won = (v: number | null | undefined) => v == null ? '' : v < 0 ? `△${fmt(-v)}` : fmt(v);
@@ -25,6 +25,8 @@ const csv = (rows: (string | number)[][]) => '﻿' + rows.map(r => r.map(v => { 
 /** 법정신고기한(토·일이면 다음 월요일 — 공휴일은 반영하지 않음) */
 function legalDue(y: number, h: number, pre: boolean): string { const [yy, mm] = h === 1 ? (pre ? [y, 4] : [y, 7]) : (pre ? [y, 10] : [y + 1, 1]); const d = new Date(yy, mm - 1, 25); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 const claimDue = (y: number, h: number) => h === 1 ? `${y + 5}-07-25` : `${y + 6}-01-25`;   /* 예정신고분도 확정신고기한부터 5년(서면법규과-385) */
+/** 확정신고기한이 주말이라 뒤로 밀린 과세기간 — 경정청구 기한은 25일 기준(하루 이틀 이르게)으로 적었다는 말(2026-12-17 5차 검토) */
+const cdNote = (y: number, h: number) => { const ld = legalDue(y, h, false); return ld.slice(8) === '25' ? '' : ` — 확정신고기한(${koDate(ld)})이 주말이라 뒤로 밀렸지만 경정청구 기한은 25일 기준으로 하루 이틀 이르게 적음(안전한 쪽)`; };
 const days = (to: string, today: string) => Math.round((new Date(to).getTime() - new Date(today).getTime()) / 864e5);
 
 /** 분기 이름 — 신고서의 신고기간 달로(확정신고가 6개월을 덮으면 1~6월) */
@@ -293,7 +295,7 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
   F.push([], ['이 시트는 세무서에 내는 것이 아닙니다 — 세무서가 물으면 답하고, 전문가 의견을 받았으면 적어 보관합니다. 먼저 신청하고 증빙은 요구할 때 냅니다(2026-12-07).']);
   /* 7. 사용료 수입 대조(평가 6) — 이 분기 과세기간의 과세 시설 공급가액(실적 또는 세입예산 어림)과 신고서 과세 매출·과세표준 명세 업종 줄 */
   const SC = (ev.salesCmp ?? []).find(x => x.k === c.k); const G: Cell[][] = [['구분', '시설·업종', '공급가액(원)', '근거']]; const gst: Record<number, number> = {};
-  if (SC) { for (const f of SC.facs) G.push(['과세 시설 수입', f.fac, f.exp, f.src === '실적' ? '과세기간별 사용료 실적(넣은 값)' : f.src === '실적표' ? `사용료 수입 실적표 ${c.k.slice(0, 4)}년 실적 ÷ 2(부가세를 붙여 받은 줄은 ÷ 1.1)${f.exp ? '' : ' — 그 해 수입 없음(개관 전)'}` : '2026 세입예산 연 수입 ÷ 2 ÷ 1.1 — 어림, 그 기간 실적으로 바꿔 보기']);
+  if (SC) { for (const f of SC.facs) G.push(['과세 시설 수입', f.fac, f.exp, f.src === '실적' ? '과세기간별 사용료 실적(넣은 값)' : f.src === '실적표' ? `사용료 수입 실적표 ${c.k.slice(0, 4)}년 실적 ÷ 2(부가세를 붙여 받은 줄은 ÷ 1.1)${f.exp ? '' : ' — 그 해 수입 없음(개관 전)'}` : f.src === '유료 전' ? '유료 개관 전 과세기간(무료 시범운영) — 사용료 수입 없음' : f.src === '첫 유료' ? `사용료 수입 실적표 ${c.k.slice(0, 4)}년 실적 전부(부가세를 붙여 받은 줄은 ÷ 1.1) — 그해 제2기에 유료로 처음 받음` : '2026 세입예산 연 수입 ÷ 2 ÷ 1.1 — 어림, 그 기간 실적으로 바꿔 보기']);
     gst[G.length] = 1; G.push(['과세 시설 수입 합계', '', SC.exp, SC.est ? '어림 포함' : '실적']); G.push([]);
     for (const b of SC.base) G.push(['신고서 과세표준 명세', `${b.code ? `${b.code} ` : ''}${b.label}`, b.amt, '올린 신고서(예정+확정)']);
     gst[G.length] = 1; G.push(['신고한 과세 매출 공급가액', '', SC.filed ?? '', SC.filed === null ? '신고서를 읽지 못함' : '신고서 (1)~(4)']);
@@ -355,7 +357,7 @@ function qAttach(it: QItem, has: { nd: boolean; list: boolean; added: boolean; x
 /* ── 00 제출 안내 ── */
 function guide(it: QItem, org: string, reg: string, today: string, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean; card?: boolean }, pages: string[], att: Att, checked?: string, attach: string[] = []): string {
   const { c, q } = it; void q; const [y, h] = c.k.split('-').map(Number); const pre = /예정/.test(c.kind); const cd = claimDue(y, h); const left = days(cd, today);
-  return [`${it.label} 경정청구 서류 — ${org} (${today} 작성)`, '', `돌려받을 세액: ${fmt(c.delta)}원`, `법정신고기한: ${koDate(legalDue(y, h, pre))} · 경정청구 기한: ${koDate(cd)}${left >= 0 ? ` (D-${left})` : ' (지남)'}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385, 서울고법 2008누9142)' : ''}`,
+  return [`${it.label} 경정청구 서류 — ${org} (${today} 작성)`, '', `돌려받을 세액: ${fmt(c.delta)}원`, `법정신고기한: ${koDate(legalDue(y, h, pre))} · 경정청구 기한: ${koDate(cd)}${left >= 0 ? ` (D-${left})` : ' (지남)'}${cdNote(y, h)}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385, 서울고법 2008누9142)' : ''}`,
     /* 예정신고기한 + 5년이 이미 지난 예정 분기(2026-12 기준 2021년 제2기 예정)는 서면법규과-385 의 기산점 해석에만 의지한다 — 세무서가 기한을 문제 삼으면 같은 과세기간 확정신고 경정청구에 (13) 예정신고 누락분으로 다시 넣는 길(법 제49조 제1항) */
     ...(pre && (() => { const pd = legalDue(y, h, true); return `${Number(pd.slice(0, 4)) + 5}${pd.slice(4)}` < today; })() ? [`※ 예정신고기한 기준 5년(${koDate((() => { const pd = legalDue(y, h, true); return `${Number(pd.slice(0, 4)) + 5}${pd.slice(4)}`; })())})은 이미 지났습니다. 이 청구는 '예정신고분의 경정청구 기간은 확정신고기한이 지난 날부터'라는 국세청 해석(서면법규과-385, 2013. 4. 3.)에 따른 것이니 같은 과세기간 확정 경정청구와 같은 날 내고, 세무서가 기한을 문제 삼으면 그 매입세액을 확정신고 경정청구의 (13) 예정신고 누락분 칸에 넣어 다시 청구합니다(부가가치세법 제49조 제1항).`] : []),
     `사업자등록번호: ${bizno(c.reg || reg)} · 당초 신고서 파일: ${c.file}`, `같은 과세기간(${y}년 제${h}기, ${h === 1 ? '1~6월' : '7~12월'})의 예정·확정 경정청구서는 기한이 같으니 같은 날 함께 내세요 — 예정·확정 경계(3·4월, 9·10월)에서 어긋난 세금계산서도 세무서가 함께 보고 맞출 수 있습니다.`, '',
@@ -445,7 +447,7 @@ function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
   const arts: Basis[] = [{ law: 'basic', art: '제45조의2' }, { law: 'act', art: '제38조' }, { law: 'act', art: '제39조' }, { law: 'decree', art: '제46조' }];
   const rul: string[] = []; const evid = new Map<string, string>(); const bin_ = new Map<string, Uint8Array>(); let shared = false, works = false; const facs: FacRow[] = []; const wsrc: string[] = [];
   const addArt = (b: Basis) => { const a = (b.art.match(/^제\d+조(의\d+)?/) ?? [b.art])[0]; if (artUsed({ law: b.law, art: a }) && !arts.some(x => x.law === b.law && x.art === a)) arts.push({ law: b.law, art: a }); };
-  const L: string[] = [`${it.label} — 경정청구 근거 요약 (${org})`, '', `돌려받을 세액: ${fmt(amt)}원 · 경정청구 기한: ${koDate(cd)}`];
+  const L: string[] = [`${it.label} — 경정청구 근거 요약 (${org})`, '', `돌려받을 세액: ${fmt(amt)}원 · 경정청구 기한: ${koDate(cd)}${cdNote(y, h)}`];
   for (const f of it.q?.facs ?? []) {
     const of = ev.org?.facilities.find(x => x.name === f.fac); const pf = pre?.facilities.find(x => x.name === f.fac); const parent = pre?.facilities.find(x => (x.split ?? []).some(s => s.to === f.fac));
     const ft = D.facilities.find(x => x.key === (f.type ?? of?.type ?? pf?.type)); const sh = f.share ?? of?.share ?? pf?.share;

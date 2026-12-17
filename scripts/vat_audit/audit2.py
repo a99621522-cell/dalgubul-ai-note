@@ -6,7 +6,14 @@ def num(s):
     return int(s) if s not in ('', '-') else None
 issues = []
 def issue(q, m): issues.append((q, m)); print(f'[{q[:16]}] {m}')
-TODAY = datetime.date(2026, 12, 7)
+def _pkg_day():
+    # 꾸러미를 만든 날(00_분기별_목록.txt 첫 줄의 (YYYY-MM-DD)) — D-day 는 그날 기준으로 찍힌다
+    try:
+        m = re.search(r'\((\d{4})-(\d{2})-(\d{2})\)', open(os.path.join(ROOT, '00_분기별_목록.txt'), encoding='utf-8').readline())
+        if m: return datetime.date(*map(int, m.groups()))
+    except OSError: pass
+    return datetime.date.today()
+TODAY = _pkg_day()
 def kdate(s):
     m = re.match(r'(\d{4})\. (\d{1,2})\. (\d{1,2})\.', s.strip()); return datetime.date(*map(int, m.groups())) if m else None
 def biz_day(d):
@@ -69,22 +76,25 @@ for q in sorted(os.listdir(ROOT)):
         if fs is not None and mm and abs(rate - fs) > 0.0051 and '공급가액 비율' not in lab: issue(q, f'줄 과세 몫 {rate} ≠ 시설 과세 몫 {fs}: {r["시설"][:20]} {lab[:30]}')
     # 9. 공종분류표 집계
     for f in glob.glob(os.path.join(d, '첨부_준공내역서', '*공종분류*.csv')):
-        rows = list(csv.reader(open(f, encoding='utf-8-sig'))); area = eff = None; sums = {}; lines = {}; mode = 0
+        rows = list(csv.reader(open(f, encoding='utf-8-sig'))); area = eff = None; sums = {}; lines = {}; mode = 0; wall_in = False
         for r in rows:
             if not r: continue
             if r[0] == '과세 면적 비율': area = float(r[1].rstrip('%')) / 100
             elif r[0] == '공종을 나눈 뒤 공제 몫': eff = float(r[1].rstrip('%')) / 100
             elif r[0] == '분류': mode = 1; continue
             elif r[0] == '공종': mode = 2; continue
-            elif mode == 1 and len(r) >= 2 and r[1].lstrip('-').isdigit(): sums[r[0]] = int(r[1])
+            elif mode == 1 and len(r) >= 2 and r[1].lstrip('-').isdigit():
+                sums[r[0]] = int(r[1])
+                # 옹벽·석축: 준공도면으로 확인돼 공제 몫에 넣은 판(뜻에 '공제' — '공제 안 함'·'넣지 않음' 아님)
+                if r[0] == 'wall' and len(r) > 2 and '공제' in r[2] and '공제 안' not in r[2] and '넣지 않' not in r[2]: wall_in = True
             elif mode == 2 and len(r) >= 3 and r[2].lstrip('-').isdigit(): lines[r[1]] = lines.get(r[1], 0) + int(r[2])
         label_of = {'과세 시설 전용 — 전액 공제': 'tax', '같이 쓰는 공종 — 과세 면적 비율': 'common', '무료 구역 전용 — 공제 안 함': 'free', '간접비 — 직접공사비 비율대로': 'ovh'}
         for lab, v in lines.items():
             k = label_of.get(lab) or ('land' if lab.startswith('토지') else 'wall' if lab.startswith('옹벽') else 'civil' if lab.startswith('건물 건립') else 'skip' if lab.startswith('관급') else lab)
             if abs(sums.get(k, 0) - v) > 2: issue(q, f'공종분류 {os.path.basename(f)[12:30]} {k} 요약 {sums.get(k)} ≠ 줄 합 {v}')
-        direct = sum(v for k, v in sums.items() if k not in ('ovh', 'skip')); ded = sums.get('tax', 0) + sums.get('common', 0) * area
+        direct = sum(v for k, v in sums.items() if k not in ('ovh', 'skip')); ded = sums.get('tax', 0) + (sums.get('common', 0) + (sums.get('wall', 0) if wall_in else 0)) * area
         if direct: 
             calc = ded / direct   # 간접비는 직접공사비 비율대로 → 비율 불변
-            if abs(calc - eff) > 0.0006: issue(q, f'공종분류 {os.path.basename(f)[12:30]} 공제 몫 {eff} ≠ 계산 {calc:.4f} (tax+common×area)/직접비')
+            if abs(calc - eff) > 0.0006: issue(q, f'공종분류 {os.path.basename(f)[12:30]} 공제 몫 {eff} ≠ 계산 {calc:.4f} (tax+(common[+wall])×area)/직접비')
     print(f'{q[:28]} 근거 {n}줄 음수 {neg} 시설몫 {len(fshare)}')
 print('ISSUES2', len(issues))

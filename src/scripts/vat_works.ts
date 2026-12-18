@@ -32,7 +32,7 @@ export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'civil' | 'ovh'
 export type WLine = { label: string; cls: WCls; amt: number; disc?: string };
 /** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조), 5 = 옹벽·석축(wall)을 구축물로 면적 비율에 넣음(2026-12-09), 6 = 예시 설정 wsplit(실별 금액 비율로 과세 전용·면세 구역 전용 가름, 2026-12-17), 7 = 수목·교목 제거(반출)는 임목 제거로 토지 조성(2026-12-17). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
 export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[]; wallSrc?: string /* 옹벽·흙막이를 어떻게 확인했나(예시 설정 confirmed.src.wall — 준공도면 사실) — 세무서에 내는 근거 문장에 */ };
-export const WORKS_V = 7;
+export const WORKS_V = 8;   /* 8 — 머리의 비고 열 뒤에 둘째 재료비·노무비·합계 묶음(요청액)이 있으면 그 묶음을 읽지 않음(2026-12-18 진밭골) */
 /** 건물 건립공사인데 옛 규칙(토목 줄 전부 제외 또는 소제목 없이 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(저장분에는 토공사 소제목이 없어 다시 못 가름) */
 export const worksStale = (_f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && (w.v ?? 1) < WORKS_V;   /* v 4 부터 조성공사(건물 아님)도 — 조경석쌓기·설비 이설 기준이 바뀜(2026-12-07) */
 export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료·면세 구역 전용·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '면적 비율(옹벽·석축 — 토지와 구분되는 구축물: 집행기준 39-80-1, 조심2014부3273·조심2013부1373, 심사부가2010-0206·심사부가2008-0092)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
@@ -97,7 +97,9 @@ export function readWorks(rows: string[][], min = 3): WLine[] | null {
   /* 표 머리(품명·규격 … 합계·비고)가 닿는 열까지만 숫자를 본다 — 표 오른쪽 바깥에 남겨 둔 계산 메모 칸(행복드림센터 조경내역서 66~68열: 다른 줄의 누계·검산 값)이 그 줄의 금액으로 잡히던 것(2026-12-07) */
   const hi0 = rows.findIndex(r => r.some(c => /품\s*명|공\s*종\s*명|명\s*칭/.test(String(c ?? ''))) && r.some(c => /금\s*액|합\s*계/.test(String(c ?? ''))));
   const lastCol = (r: string[]) => { let k = -1; r.forEach((c, i) => { if (String(c ?? '').trim() !== '') k = i; }); return k; };
-  const maxCol = hi0 >= 0 ? lastCol(rows[hi0]) : Infinity;   /* 머리 첫 줄(품명 … 비고)의 끝 열까지 — 아래 묶음 줄(단가·금액)은 오른쪽 메모 칸까지 이어지는 일이 있어 보지 않음 */
+  /* 머리 첫 줄에 '비고'가 합계·금액 칸 뒤에 있고 그 오른쪽에 재료비·노무비·합계 머리가 또 있으면 비고 열까지 — 진밭골 준공내역서 건축 시트는 비고 오른쪽(41~54열)에 요청액·증감액과 또 한 벌의 재료비·노무비·경비·합계(설계 변경 전 값)가 이어져, 줄마다 준공 금액과 요청 금액 가운데 큰 값이 잡히던 것(2026-12-18) */
+  const bigoAt = (r: string[]) => { const h = r.map(c => String(c ?? '').replace(/\s+/g, '')); const a = h.findIndex(c => /금액|합계/.test(c)); const b = h.findIndex((c, i) => i > a && /^비고$/.test(c)); return a >= 0 && b > a && h.slice(b + 1).some(c => /^(재료비|노무비|합계)$/.test(c)) ? b : -1; };   /* 비고 뒤에 재료비·노무비·합계 머리가 또 있을 때만(둘째 금액 묶음) — 행복드림센터처럼 비고 뒤가 계약·기성 차수(총차·2차·누계 기성) 칸인 내역서는 그대로 */
+  const maxCol = hi0 >= 0 ? (bigoAt(rows[hi0]) >= 0 ? bigoAt(rows[hi0]) : lastCol(rows[hi0])) : Infinity;   /* 머리 첫 줄(품명 … 비고)의 끝 열까지 — 아래 묶음 줄(단가·금액)은 오른쪽 메모 칸까지 이어지는 일이 있어 보지 않음 */
   for (const r0 of rows) { const r = maxCol === Infinity ? r0 : r0.slice(0, maxCol + 1); const cells = r.map(c => String(c ?? '').trim()); let lvl = -1, label = '';
     const i0 = cells.findIndex(c => c !== ''); if (i0 < 0) continue; const c0 = cells[i0];
     const code = /^(\d{2}(?:\d{2}){0,3})\.?\s+(.+)$/.exec(c0); const one = /^(\d{1,2})\.\s+(\S.*)$/.exec(c0); const sub = /^\.?\s*\(?(\d{1,2})\)\s*(\S.*)$/.exec(c0);

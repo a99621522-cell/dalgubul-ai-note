@@ -5,6 +5,8 @@
  *  성명·주민등록번호·주소·전화·계좌·최초신고일·서명은 비워 둔다(기관이 적음 — 이 앱은 사람 이름·전화를 다루지 않음). 판정은 참고이며 기관의 판단이 아니다. */
 import { esc, fmt } from './vat_rules';
 import { corrReason, type CorrDoc } from './vat_diag';
+/** 경정 후 과세표준 — 함께 고치는 매출(CorrDoc.sale)이 있으면 그 공급가액을 더함 */
+const tbAfter = (c: CorrDoc): number | null => c.tb == null ? null : c.tb + (c.sale?.amt ?? 0);
 
 const won = (v: number | null | undefined) => v == null ? '' : v < 0 ? `△${fmt(-v)}` : fmt(v);
 /** '2023-01-19' → '2023. 1. 19.' (서식 날짜 꼴) */
@@ -54,7 +56,7 @@ function one(c: CorrDoc, orgName: string, orgReg: string): string {
   <table><colgroup><col style="width:46mm"><col><col></colgroup>
     <tr><th class="c">구 분</th><th class="c">최 초 신 고</th><th class="c">결 정(경 정) 청 구</th></tr>
     ${row('⑩', '세 목', '부가가치세', '부가가치세')}
-    ${row('⑪', '과세표준금액', won(c.tb), won(c.tb), c.tb == null ? '신고서 (9) 합계 금액' : '')}
+    ${row('⑪', '과세표준금액', won(c.tb), won(tbAfter(c)), c.tb == null ? '신고서 (9) 합계 금액' : '')}
     ${row('⑫', '산출세액', won(c.payBefore), won(c.payAfter), '부가가치세: 납부(환급)세액 = 매출세액 − 공제받는 매입세액')}
     ${row('⑬', '가산세액', won(c.pen), won(c.pen), c.pen == null ? '신고서 가산세액 계(당초와 같음)' : '당초와 같음')}
     ${row('⑭', '공제 및 감면세액', won(credit), won(credit), credit == null ? '신고서 경감·공제세액·예정신고 미환급·예정고지 등(당초와 같음)' : '⑫ + ⑬ − ⑮ (당초와 같음)')}
@@ -155,7 +157,7 @@ export async function claimFormPdf(M: Map<string, CorrDoc[]>, orgName: string, o
     row([th('구 분', 46, 'c'), th('최 초 신 고', 70, 'c'), th('결 정(경 정) 청 구', 70, 'c')], 7 * MM, 1.4);
     const num = (n: string, label: string, a: string, b: string, hn = '') => row([th(`${n} ${label}`, 46), { w: 70, segs: a ? v(a) : [{ t: '' }], align: 'r' }, { w: 70, segs: [...(b ? v(b) : []), ...(hn ? hint(hn) : [])].length ? [...(b ? v(b) : []), ...(hn ? hint(hn) : [])] : [{ t: '' }], align: 'r' }], 8 * MM);
     num('⑩', '세 목', '부가가치세', '부가가치세');
-    num('⑪', '과세표준금액', won(c.tb), won(c.tb), c.tb == null ? '신고서 (9) 합계 금액' : '');
+    num('⑪', '과세표준금액', won(c.tb), won(tbAfter(c)), c.tb == null ? '신고서 (9) 합계 금액' : '');
     num('⑫', '산출세액', won(c.payBefore), won(c.payAfter), '납부(환급)세액 = 매출세액 − 공제 매입세액');
     num('⑬', '가산세액', won(c.pen), won(c.pen), c.pen == null ? '신고서 가산세액 계(당초와 같음)' : '당초와 같음');
     num('⑭', '공제 및 감면세액', won(credit), won(credit), credit == null ? '신고서 경감·공제세액 등(당초와 같음)' : '⑫ + ⑬ − ⑮ (당초와 같음)');
@@ -263,7 +265,7 @@ export async function claimFormDocx(M: Map<string, CorrDoc[]>, orgName: string, 
       p('note', ['[「국세기본법」 제45조의2 또는 「소득세법」 제118조의15에 따른 결정(경정) 청구]      처리기간 2개월', 'note']),
       table([['청구인', '', '', ''], ['① 성 명', name || '', '② 주민등록번호', '(기관은 적지 않음)'], ['④ 주소(거소) 또는 영업소', c.addr ?? '', '③ 사업자등록번호', reg], ['⑥ 상 호', orgName, '⑤ 전화번호', c.tel ?? '']], { head: true, widths: [22, 32, 20, 26] }),
       table([['신 고 내 용', '', '', ''], ['⑦ 법정신고일', dueDate(y, h, c.kind), '⑧ 최초신고일', c.filedOn ? koDate(c.filedOn) : ''], ['⑨ 결정(경정) 청구이유', corrReason(c), '', '']], { head: true, widths: [22, 40, 18, 20] }),
-      table([['구 분', '최 초 신 고', '결 정(경 정) 청 구'], ['⑩ 세 목', '부가가치세', '부가가치세'], ['⑪ 과세표준금액', won(c.tb), won(c.tb)], ['⑫ 산출세액', won(c.payBefore), won(c.payAfter)], ['⑬ 가산세액', won(c.pen), won(c.pen)], ['⑭ 공제 및 감면세액', won(credit), won(credit)], ['⑮ 납부할 세액', won(c.due), c.due == null ? '' : won(c.due - c.delta)], ['⑯ 국세환급금 계좌신고', '거래은행        은행        지점', '계좌번호'], ['⑰ 환급받을 세액', '', `${fmt(c.delta)} 원`]], { head: true, widths: [30, 35, 35] }),
+      table([['구 분', '최 초 신 고', '결 정(경 정) 청 구'], ['⑩ 세 목', '부가가치세', '부가가치세'], ['⑪ 과세표준금액', won(c.tb), won(tbAfter(c))], ['⑫ 산출세액', won(c.payBefore), won(c.payAfter)], ['⑬ 가산세액', won(c.pen), won(c.pen)], ['⑭ 공제 및 감면세액', won(credit), won(credit)], ['⑮ 납부할 세액', won(c.due), c.due == null ? '' : won(c.due - c.delta)], ['⑯ 국세환급금 계좌신고', '거래은행        은행        지점', '계좌번호'], ['⑰ 환급받을 세액', '', `${fmt(c.delta)} 원`]], { head: true, widths: [30, 35, 35] }),
       p('body', ['「국세기본법」 제45조의2, 같은 법 시행령 제25조의3, 「소득세법」 제118조의15 및 같은 법 시행령 제178조의11에 따라 위와 같이 청구합니다.', 'body']),
       p('body', [`${todayKo()}          청구인  ${name || orgName}          (서명 또는 인)`, 'body']),
       p('body', [`${c.office ?? '        '} 세무서장 귀하`, 'body']),

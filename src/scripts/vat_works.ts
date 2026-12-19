@@ -32,7 +32,7 @@ export type WCls = 'tax' | 'common' | 'land' | 'free' | 'wall' | 'civil' | 'ovh'
 export type WLine = { label: string; cls: WCls; amt: number; disc?: string; sec?: string /* 내역서 큰 묶음(단계 1 — A. 체육시설·B. 진입도로) 이름 — 같은 이름의 공종(우수관·원형맨홀)이 묶음마다 따로 있을 때 wsplit.sec 로 가름 */ };
 /** v — 나누는 규칙 판: 2 = 건물 건립공사의 토목공사 전부 제외(2026-12-07 아침, 되돌림), 3 = 토목 시트를 공종별로(wclsCivil)·토공사 소제목 읽기(2026-12-07), 4 = 설비 설치·철거(이설)는 건물 설비, 조경석쌓기는 석축(wall), 건축·기계·조경 시트의 공사 부산물 처리는 건물 공사(2026-12-07 실물 대조), 5 = 옹벽·석축(wall)을 구축물로 면적 비율에 넣음(2026-12-09), 6 = 예시 설정 wsplit(실별 금액 비율로 과세 전용·면세 구역 전용 가름, 2026-12-17), 7 = 수목·교목 제거(반출)는 임목 제거로 토지 조성(2026-12-17). 없거나 3보다 작으면 옛 규칙으로 나눈 것(worksStale) */
 export type Works = { v?: number; src: string; at: string; area: number; eff: number; wallOk: boolean; sums: Record<WCls, number>; lines: WLine[]; wallSrc?: string /* 옹벽·흙막이를 어떻게 확인했나(예시 설정 confirmed.src.wall — 준공도면 사실) — 세무서에 내는 근거 문장에 */ };
-export const WORKS_V = 9;   /* 9 — '가설비'를 기계(설비) 공종으로 잘못 읽어 토목 시트에서 빠지던 것, 번호 칸(8.6)을 금액으로 읽던 것·고재대(음수) 줄, 큰 묶음(sec) 읽기(2026-12-19 두산) */   /* 8 — 머리의 비고 열 뒤에 둘째 재료비·노무비·합계 묶음(요청액)이 있으면 그 묶음을 읽지 않음(2026-12-18 진밭골) */
+export const WORKS_V = 10;   /* 10 — 계약·기성 차수 칸(총차 계약·2차 계약·전회·금회·누계 기성)이 이어진 내역서는 '총차 계약' 묶음의 합계 금액 칸 하나만 읽음 — 줄의 가장 큰 숫자가 앞 묶음(설계 변경 전 값)·오른쪽 메모 칸에서 잡히던 것(2026-12-19 행복드림센터) */   /* 9 — '가설비'를 기계(설비) 공종으로 잘못 읽어 토목 시트에서 빠지던 것, 번호 칸(8.6)을 금액으로 읽던 것·고재대(음수) 줄, 큰 묶음(sec) 읽기(2026-12-19 두산) */   /* 8 — 머리의 비고 열 뒤에 둘째 재료비·노무비·합계 묶음(요청액)이 있으면 그 묶음을 읽지 않음(2026-12-18 진밭골) */
 /** 건물 건립공사인데 옛 규칙(토목 줄 전부 제외 또는 소제목 없이 가름)으로 나눈 저장분 — 내역서를 다시 올려야 새 규칙으로 바뀜(저장분에는 토공사 소제목이 없어 다시 못 가름) */
 export const worksStale = (_f: Pick<OrgFacility, 'name' | 'works'>, w: Works | undefined) => !!w && (w.v ?? 1) < WORKS_V;   /* v 4 부터 조성공사(건물 아님)도 — 조경석쌓기·설비 이설 기준이 바뀜(2026-12-07) */
 export const WCLS_LABEL: Record<WCls, string> = { tax: '공제(유료 구장·시설 전용)', common: '면적 비율(같이 쓰는 공사)', land: '불공제(토지 조성·기존 건축물 철거 — 시행령 제80조)', free: '불공제(무료·면세 구역 전용·주차장·도로)', civil: '불공제(옛 규칙 2026-12-07 아침 판 — 토목공사 전부; 내역서를 다시 올리면 공종별로 다시 나눔)', wall: '면적 비율(옹벽·석축 — 토지와 구분되는 구축물: 집행기준 39-80-1, 조심2014부3273·조심2013부1373, 심사부가2010-0206·심사부가2008-0092)', ovh: '간접비(비율대로)', skip: '셈 안 함(부가세·합계)' };
@@ -98,7 +98,12 @@ export function readWorks(rows: string[][], min = 3): WLine[] | null {
   const hi0 = rows.findIndex(r => r.some(c => /품\s*명|공\s*종\s*명|명\s*칭/.test(String(c ?? ''))) && r.some(c => /금\s*액|합\s*계/.test(String(c ?? ''))));
   const lastCol = (r: string[]) => { let k = -1; r.forEach((c, i) => { if (String(c ?? '').trim() !== '') k = i; }); return k; };
   /* 머리 첫 줄에 '비고'가 합계·금액 칸 뒤에 있고 그 오른쪽에 재료비·노무비·합계 머리가 또 있으면 비고 열까지 — 진밭골 준공내역서 건축 시트는 비고 오른쪽(41~54열)에 요청액·증감액과 또 한 벌의 재료비·노무비·경비·합계(설계 변경 전 값)가 이어져, 줄마다 준공 금액과 요청 금액 가운데 큰 값이 잡히던 것(2026-12-18) */
-  const bigoAt = (r: string[]) => { const h = r.map(c => String(c ?? '').replace(/\s+/g, '')); const a = h.findIndex(c => /금액|합계/.test(c)); const b = h.findIndex((c, i) => i > a && /^비고$/.test(c)); return a >= 0 && b > a && h.slice(b + 1).some(c => /^(재료비|노무비|합계)$/.test(c)) ? b : -1; };   /* 비고 뒤에 재료비·노무비·합계 머리가 또 있을 때만(둘째 금액 묶음) — 행복드림센터처럼 비고 뒤가 계약·기성 차수(총차·2차·누계 기성) 칸인 내역서는 그대로 */
+  const bigoAt = (r: string[]) => { const h = r.map(c => String(c ?? '').replace(/\s+/g, '')); const a = h.findIndex(c => /금액|합계/.test(c)); const b = h.findIndex((c, i) => i > a && /^비고$/.test(c)); return a >= 0 && b > a && h.slice(b + 1).some(c => /^(재료비|노무비|합계)$/.test(c)) ? b : -1; };   /* 비고 뒤에 재료비·노무비·합계 머리가 또 있을 때만(둘째 금액 묶음) — 행복드림센터처럼 비고 뒤가 계약·기성 차수(총차·2차·누계 기성) 칸인 내역서는 아래 grpCol 로 */
+  /* 머리 첫 줄에 '…계약'·'…기성' 묶음 머리가 둘 이상(행복드림센터: 총차 계약·2차 계약·전회·금회·누계 기성) — '총차(최종·변경·준공) 계약' 묶음 안의 마지막 '금액' 칸만 읽는다. 앞 묶음(품명 바로 옆 재료비~합계)은 설계 변경 전 값이 남아 있어 줄의 가장 큰 숫자를 쓰면 공종별 집계표 총차와 어긋나던 것(2026-12-19 운영자 '할때 마다 금액이 달라지네') */
+  const grpCol = (() => { if (hi0 < 0) return -1; const h = rows[hi0].map(c => String(c ?? '').replace(/\s+/g, '')); const gs = h.map((c, i) => /계약|기성/.test(c) ? i : -1).filter(i => i >= 0); if (gs.length < 2) return -1;
+    const g = gs.find(i => /총차|최종|변경|준공/.test(h[i])) ?? gs[0]; const e = gs.find(i => i > g) ?? h.length; let col = -1;
+    for (const r of rows.slice(hi0 + 1, hi0 + 4)) r.forEach((c, i) => { if (i >= g && i < e && /^금액$/.test(String(c ?? '').replace(/\s+/g, ''))) col = Math.max(col, i); });
+    return col; })();
   const maxCol = hi0 >= 0 ? (bigoAt(rows[hi0]) >= 0 ? bigoAt(rows[hi0]) : lastCol(rows[hi0])) : Infinity;   /* 머리 첫 줄(품명 … 비고)의 끝 열까지 — 아래 묶음 줄(단가·금액)은 오른쪽 메모 칸까지 이어지는 일이 있어 보지 않음 */
   for (const r0 of rows) { const r = maxCol === Infinity ? r0 : r0.slice(0, maxCol + 1); const cells = r.map(c => String(c ?? '').trim()); let lvl = -1, label = '', cut = -1;
     const i0 = cells.findIndex(c => c !== ''); if (i0 < 0) continue; const c0 = cells[i0];
@@ -107,10 +112,12 @@ export function readWorks(rows: string[][], min = 3): WLine[] | null {
     else if (sub && anc.slice(0, 5).some(Boolean)) { lvl = 5; label = sub[2]; }   /* '.2) 건물지하층 토공'·'(1) 흙깎기' 같은 소제목(공종 번호 줄 아래에 있을 때만 — 기성·공제금 표의 '(1)' 줄은 아님) — 토공사 한 줄에 터파기와 부지 정지가 섞여 있어 소제목까지 읽어 가른다(서면3팀-1740 사실판단, 2026-12-07) */
     else { const L = LVL(c0); if (L >= 0 && cells[i0 + 1]) { lvl = L; label = cells[i0 + 1]; cut = i0; } }
     /* 번호 칸(8.6 등)은 금액이 아님. 양수 금액이 없고 음수만 있는 줄(고재대 — 철거 고철 값을 공사비에서 뺌)은 그 음수 */
-    if (lvl < 0 || !label) continue; const all = cells.map((c, i) => i === cut ? NaN : num(c)).filter(x => Number.isFinite(x) && x !== 0); const nums = all.filter(x => x > 0); const amt = nums.length ? Math.max(...nums) : all.length && /고재|고철|발생재|스크랩/.test(label.replace(/\s+/g, '')) ? Math.min(...all) : 0;
+    if (lvl < 0 || !label) continue; const all = grpCol >= 0 ? [num(cells[grpCol] ?? '')].filter(x => Number.isFinite(x) && x !== 0) : cells.map((c, i) => i === cut ? NaN : num(c)).filter(x => Number.isFinite(x) && x !== 0); const nums = all.filter(x => x > 0); const amt = nums.length ? Math.max(...nums) : all.length && (grpCol >= 0 || /고재|고철|발생재|스크랩/.test(label.replace(/\s+/g, ''))) ? Math.min(...all) : 0;
     anc.length = lvl; anc[lvl] = label; let disc = discOf(label); for (let k = lvl - 1; !disc && k >= 0; k--) disc = discOf(anc[k] ?? '');
     /* '운반'·'도급자재대'·'하차비'처럼 이름만으로는 무엇의 것인지 모르는 줄은 바로 위 묶음 이름을 앞에 붙인다('토공 — 운반' → 토지 조성 흙의 사토 운반, '흙막이공사 — 도급자재대' → 건물 공사) — 두산 토목 내역서의 '1.7 운반'(사토운반)이 공통으로 잡히던 것(2026-12-07) */
     let par = ''; for (let k = lvl - 1; !par && k >= 0; k--) par = anc[k] ?? ''; if (par && GENERIC.test(label.replace(/\s+/g, ''))) label = `${par.trim()} — ${label.trim()}`;
+    /* 품질시험비 묶음 아래 줄(보조기층·석재(경계석)·레미콘 시험)은 시험 이름이 공종 낱말이라 공통·무료로 잡히던 것 — 묶음 이름을 앞에 붙여 다른 시설의 품질시험비처럼 간접비(2026-12-19 진밭골) */
+    const qa = anc.slice(0, lvl).find(a => /품질(시험|관리)/.test((a ?? '').replace(/\s+/g, ''))); if (qa && !/품질(시험|관리)/.test(label.replace(/\s+/g, ''))) label = `${qa.trim()} — ${label.trim()}`;
     cand.push({ lvl, label, amt, disc: disc || undefined, sec: lvl > 1 ? anc[1] : undefined }); }
   const isLeaf = (i: number) => { const nx = cand[i + 1]; return !nx || nx.lvl <= cand[i].lvl; }; const key = (c: C) => `${c.lvl}|${c.label.replace(/\s+/g, '')}`;
   const parents = new Set(cand.filter((c, i) => !isLeaf(i)).map(key));   /* 맨 앞 요약(01. 건축공사·02. 토목공사…)과 뒤 세부가 겹치는 집계표 — 아래에 세부가 있는 이름은 요약 줄을 빼고 세부만 */
@@ -202,7 +209,10 @@ export function worksPut(f: OrgFacility, src: string, lines: WLine[], wallOk = f
   if (f.works) lines = lines.map(l => l.cls === 'land' && /토공|터파기|흙막이|되메우기/.test(l.label.replace(/\s+/g, '')) && !/부지정지|형질|벌목|벌개|임목/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'common' as WCls } : l);
   if (f.type === 'sports') lines = lines.map(l => l.cls === 'common' && /수영장|유아풀|체온유지탕|헬스장/.test(l.label.replace(/\s+/g, '')) ? { ...l, cls: 'tax' as WCls } : l);
   /* 건물 건립공사의 토목 시트 줄은 국세청 회신·집행기준 39-80-1 기준으로 공종별(wclsCivil — 머리 주석 ①~⑤). 운영자 지시 2026-12-07 '토목공정 전체를 제외하지 말고 … 공정별로 구분'. 건축 공종 안 토공사(기초 터파기)는 그대로 */
-  if (isBuilding(f)) { lines = lines.map(l => l.disc === '토목' && l.cls !== 'skip' ? { ...l, cls: wclsCivil(l.label) } : l);
+  /* 철거 묶음(예: '지하구조물 철거') 아래 줄은 이름이 '토 및 지정공사'처럼 일반 공종이어도 옛 구조물을 걷어 내는 공사(그 기초 터파기·되메우기)라 철거와 같이 토지 관련(시행령 제80조, 재소비-208) — 공통으로 잡히던 것(2026-12-19 행복드림센터, 적게 잡는 쪽) */
+  const demoSec = (l: WLine) => !!l.sec && /철거$/.test(l.sec.replace(/\s+/g, '')) && !EQUIP_MOVE.test(l.sec.replace(/\s+/g, ''));
+  lines = lines.map(l => l.cls === 'common' && demoSec(l) ? { ...l, cls: 'land' as WCls } : l);
+  if (isBuilding(f)) { lines = lines.map(l => { if (l.disc !== '토목' || l.cls === 'skip') return l; const c0 = wclsCivil(l.label); return { ...l, cls: c0 === 'common' && demoSec(l) ? 'land' as WCls : c0 }; });
     /* 흙운반·사토 처리는 터파기 흙인지 토지 조성 흙인지 사실판단(서면3팀-1740) — 같은 토목 시트의 토공 줄 금액 비례로 둘로 가름(흙깎기·흙쌓기·절토·성토 몫 → 토지 관련, 터파기·지하층 토공 몫 → 건물) */
     const nl = (x: string) => x.replace(/\s+/g, ''); const civ = lines.filter(l => l.disc === '토목'); const sum = (L: WLine[]) => L.reduce((n, l) => n + l.amt, 0);
     const soilLand = sum(civ.filter(l => l.cls === 'land' && /흙깎|흙깍|흙쌓|절토|성토/.test(nl(l.label)))), soilBld = sum(civ.filter(l => l.cls === 'common' && /터파기|토공/.test(nl(l.label)) && !/운반|사토|잔토/.test(nl(l.label))));

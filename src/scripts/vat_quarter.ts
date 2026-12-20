@@ -313,8 +313,12 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
      과세유형은 홈택스 사업자 상태 조회로만 알 수 있어 번호 목록과 적을 칸을 둔다 — 개인사업자(번호 가운데 두 자리 01~79)를 먼저 */
   const CS: Cell[][] = [['가맹점 사업자등록번호', '가맹점명', '구분(번호 가운데 두 자리)', '건수', '세액', '공제로 옮기는 세액', '먼저 볼 것', '홈택스 과세유형(적기 — 일반/간이/간이(영수증)/면세/폐업)', '공제 여부(적기)']]; const cst2: Record<number, number> = {};
   { const S = bySup(it.q, true); const mid = (b: string) => Number(b.replace(/\D/g, '').slice(3, 5)); const ind = (b: string) => { const m = mid(b); return m >= 1 && m <= 79; };
-    for (const x of [...S].sort((p, q) => Number(ind(q.sreg)) - Number(ind(p.sreg)) || q.claim - p.claim)) CS.push([bizno(x.sreg), x.sup, ind(x.sreg) ? '개인' : mid(x.sreg) >= 81 && mid(x.sreg) <= 88 ? '법인' : '기타', x.n, x.tax, x.claim, ind(x.sreg) ? '개인사업자 — 간이과세자인지 확인' : '', '', '']);
-    if (CS.length > 1) { CS.push([], ['홈택스 → 조회/발급 → 사업자상태 → 사업자등록상태조회(사업자등록번호로 조회, 여러 개는 일괄조회)에서 과세유형을 봅니다. 간이과세자 가운데 영수증 발급 대상(직전 연도 공급대가 4,800만 원 미만·신규)과 2021년 6월까지의 간이과세자에게 받은 카드 전표는 공제되지 않습니다(부가가치세법 제46조 제3항). 그런 가맹점이 있으면 번호를 운영자에게 알려 주세요 — 그 전표를 청구에서 빼고 서류를 다시 만듭니다.']); cst2[CS.length - 1] = 4; } }
+    /* 국세청 상태조회 결과(govs card_status: 번호 → 과세유형 메모, card_simple: 공제에서 뺀 번호 → 까닭)가 있으면 적기 칸을 채움(2026-12-20 운영자 「API로 조회해」) */
+    const gp = ev ? (ev.D.govs ?? []).find(x => x.name === org) : undefined; const dg = (b: string) => b.replace(/\D/g, ''); const pick = (m: Record<string, string> | undefined, b: string) => Object.entries(m ?? {}).find(([k]) => dg(k) === dg(b))?.[1];
+    for (const x of [...S].sort((p, q) => Number(ind(q.sreg)) - Number(ind(p.sreg)) || q.claim - p.claim)) { const st = pick(gp?.card_status, x.sreg), no = pick(gp?.card_simple, x.sreg);
+      CS.push([bizno(x.sreg), x.sup, ind(x.sreg) ? '개인' : mid(x.sreg) >= 81 && mid(x.sreg) <= 88 ? '법인' : '기타', x.n, x.tax, x.claim, st || no ? '국세청 상태조회로 확인함' : ind(x.sreg) ? '개인사업자 — 간이과세자인지 확인' : '', st ?? '', no ? `공제 안 함 — ${no}` : st ? '공제' : '']); }
+    if (CS.length > 1 && gp?.card_status) CS.push([], ['과세유형 칸은 국세청 사업자등록 상태조회(공공데이터포털) 결과입니다. 간이과세자 가운데 영수증 발급 대상, 거래 뒤에 과세유형이 바뀌어 거래 때 유형을 알 수 없는 곳, 고유번호 단체처럼 일반과세자가 아닌 가맹점의 카드 전표는 공제되지 않거나 공제 여부가 분명하지 않아 청구에서 이미 뺐습니다(부가가치세법 제46조 제3항 — 적게 잡는 쪽).']);
+    else if (CS.length > 1) { CS.push([], ['홈택스 → 조회/발급 → 사업자상태 → 사업자등록상태조회(사업자등록번호로 조회, 여러 개는 일괄조회)에서 과세유형을 봅니다. 간이과세자 가운데 영수증 발급 대상(직전 연도 공급대가 4,800만 원 미만·신규)과 2021년 6월까지의 간이과세자에게 받은 카드 전표는 공제되지 않습니다(부가가치세법 제46조 제3항). 그런 가맹점이 있으면 번호를 운영자에게 알려 주세요 — 그 전표를 청구에서 빼고 서류를 다시 만듭니다.']); cst2[CS.length - 1] = 4; } }
   /* 세무서가 요구하면 06 을 그대로 낼 수 있게, 기관 안의 점검 시트(질문 대비·사용료 수입 대조)는 08 기관 보관용으로 따로(2026-12-13 분기 서류 세 번째 검토) */
   return { xl: xlsxBlob([
     { name: '경정 내용', rows: A, widths: [30, 12, 18, 22, 10, 40, 30, 30, 40, 60], style: st, freeze: false },

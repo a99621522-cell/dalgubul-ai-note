@@ -75,6 +75,9 @@ function vatGovsRaw(): GovProfile[] {
     const rv = `data/vat/revenue/${g.key}_2026.csv`; if (fs.existsSync(rv)) out.revenue = fs.readFileSync(rv, 'utf-8').split('\n').filter(Boolean).length - 1;
     const ct = `data/vat/contracts/${g.key}.json`; if (fs.existsSync(ct)) { try { const j = JSON.parse(fs.readFileSync(ct, 'utf-8')) as { from?: string; to?: string; rows?: unknown[] }; out.contracts = { from: j.from ?? '', to: j.to ?? '', n: j.rows?.length ?? 0 }; } catch { /* */ } }
     const au = vatAuditChecks(g.key).filter(c => !(g.audit_off ?? {})[c.id]); if (au.length) out.audit = au;   /* govs.yml audit_off: { 점검 id: 지운 까닭 } — 기관이 확인해 준 점검은 그 지자체 화면에서 뺀다(2026-12-07 수성구 산림조합) */
+    /* 저장소 밖 기관 자료 덧씌우기(VAT_LOCAL_GOVS = { 지자체 키: { card_simple: {...}, ... } } JSON 경로) — 카드 가맹점 번호처럼 공개 저장소에 올리지 않을 값(2026-12-20 운영자 「API로 조회해」) */
+    const lp = process.env.VAT_LOCAL_GOVS; if (lp && fs.existsSync(lp)) { const lo = (JSON.parse(fs.readFileSync(lp, 'utf-8')) as Record<string, Record<string, unknown>>)[g.key] ?? {}; const o = out as Record<string, unknown>;
+      for (const [k, v] of Object.entries(lo)) o[k] = v && typeof v === 'object' && !Array.isArray(v) && o[k] && typeof o[k] === 'object' ? { ...(o[k] as object), ...(v as object) } : v; }
     return out; });
 }
 /** 다른 지자체 감사 지적과 같은 종류의 사업(data/vat/audit_checks.yml — 운영자 2026-12-06 '조세와 관련해 감사지적 받은 사업이 타 지자체에도 있으면 반영될 수 있도록 해').

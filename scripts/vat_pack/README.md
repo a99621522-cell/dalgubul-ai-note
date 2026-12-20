@@ -33,6 +33,7 @@ VAT_LOCAL_GOVS=~/local/local_govs.json GONGSA_LOCAL=~/local/gongsa_local.json \
 | `rows.pkl`, `rowdiff.txt` | 06 세금계산서 줄 모음, 이전 판과 바뀐 줄 |
 | `check.txt` | 점검 결과(아래). 마지막 줄 `틀린 것 0` 이 정상 |
 | `zq/` | 분기별 zip(`01_<분기>.zip` …)과 00 안내 파일 — 원본과 바이트 대조 끝난 것 |
+| `바뀐_분기.txt`, `zq_changed/` | 이전 결과 폴더를 주었을 때만 — 분기마다 내용(txt·csv 글자, PDF 글자, 엑셀 칸 값, zip 안 CRC, 만든 날은 빼고)을 견줘 바뀐 분기와 바뀐 파일, 그 분기 zip 만(00 목록 함께). 보낸 뒤 자료가 바뀌면 이것만 다시 보낸다 |
 | `공사별_공제근거.xlsx` | `data/vat/gongsa/<지자체>.yml` 이 있을 때만 — 세무서 제출용 공사별 근거 |
 
 ## 따로 돌리기
@@ -42,6 +43,7 @@ python3 -I scripts/vat_pack/rows.py <푼 폴더> <rows.pkl>
 python3 -I scripts/vat_pack/rowdiff.py <이전 rows.pkl> <새 rows.pkl>
 python3 -I scripts/vat_pack/check.py <푼 폴더> --filed <신고서 PDF 폴더> --hometax <홈택스 xls 폴더>
 python3 -I scripts/vat_pack/pack.py <푼 폴더> <zip 폴더>
+python3 -I scripts/vat_pack/qdiff.py <이전 z> <이번 z> <이번 zq> <결과 폴더>
 python3 -I scripts/vat_pack/gongsa_xlsx.py <푼 폴더> data/vat/gongsa/<지자체>.yml <출력.xlsx> [--local <json>]
 ```
 

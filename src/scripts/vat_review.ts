@@ -10,6 +10,7 @@ import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, inSpans, bizStatusOf, ctrMoney, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, caseQuarters, nextFinCases, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
+import { sentOfOrg, sentPutOrg, dropOfOrg, dropPutOrg, dateAdd, daysLeft, parseDay, rowSent, refused, RES_LABEL, type QSent, type QTrack, type QRes } from './vat_qtrack';
 import { quarterItems, quarterFiles, quarterIndex, compareXlsx, addChecks, attachWorksOn, filingRows, ND, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
@@ -23,7 +24,7 @@ import type { SalesCmp } from './vat_quarter';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes, corrReason } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
 import { applyWorks, wallHeld, worksAll, worksFilesAll, worksFileSave, worksRefresh, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
-import { unzip, $, esc, num, fmt, pct, loadData, getOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, isDemo, LANDSURV_RX, cwSel, toast, vatConfirm, readJsonFile, scrollTo, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
+import { unzip, $, esc, num, fmt, pct, loadData, getOrg, setOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, isDemo, LANDSURV_RX, cwSel, toast, vatConfirm, readJsonFile, scrollTo, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
 
 type Src = 'inv' | 'card';
 type UseK = 'this' | 'multi' | 'admin';
@@ -688,7 +689,10 @@ function init(D: Data) {
   let bizSt: Record<string, string> = {}; void bizStatusOf(org).then(m => { bizSt = m; }).catch(() => { /* 계약 자료 없으면 없음 */ });   /* 국세청 사업자 상태(계약 업체) — 「확인할 것」의 폐업 뒤 작성·면세사업자 줄 */
   /* 하위 시설 → 상위 시설(예시 설정 split 의 to 가 한 시설에서만 오는 것) */
   const subOf = (): Record<string, string> => { const m = new Map<string, Set<string>>(); for (const f of org?.facilities ?? []) for (const s of f.split ?? []) { const x = m.get(s.to) ?? new Set<string>(); x.add(f.name); m.set(s.to, x); } return Object.fromEntries([...m].filter(([sb, ps]) => ps.size === 1 && (org?.facilities ?? []).some(f => f.name === sb && f.sub)).map(([sb, ps]) => [sb, [...ps][0]])); };
-  const cbIn = () => { diagAll(); return { bizSt, fee: Object.fromEntries((org?.facilities ?? []).filter(f => f.feeYears && Object.keys(f.feeYears).length).map(f => [f.name, f.feeYears!])), org: org?.org ?? '', reg: st.reg || org?.reg_no || '', today, docs: st.fdocs ?? [], rows: cbRows, revText: Object.fromEntries((org?.facilities ?? []).filter(f => /세입/.test(f.note ?? '')).map(f => [f.name, f.note ?? ''])), cand: cbRows.length ? [] : cbCand(), corr: allCorr, revByFac: Object.fromEntries((org?.facilities ?? []).map(f => [f.name, [...(f.note ?? '').matchAll(/\[세입예산서[^\]]*\][^.]*?([\d,]+)천원/g)].reduce((n, m) => n + Number(m[1].replace(/,/g, '')) * 1000, 0)]).filter(([, v]) => (v as number) > 0)), areaFac: (org?.facilities ?? []).filter(f => (f as { answers?: Record<string, unknown> }).answers?.area || f.confirmed?.area || f.confirmed?.lessons === 'split').map(f => f.name), needLand: (org?.facilities ?? []).filter(f => f.confirmed?.land === false).map(f => f.name), wallHeld: (() => { const W = worksAll(); return Object.fromEntries((org?.facilities ?? []).filter(f => f.confirmed?.wall === false).map(f => [f.name, wallHeld(W[f.name])]).filter(([, v]) => (v as number) > 0)); })(), pmFac: (org?.facilities ?? []).filter(f => f.pmode).map(f => f.name), entrust: Object.fromEntries((org?.facilities ?? []).filter(f => f.entrust_plan).map(f => [f.name, f.entrust_plan!])), needArea: (org?.facilities ?? []).filter(f => f.confirmed?.area === false).map(f => f.name), subOf: subOf(), conf: (() => { const c = confGet(); const mine = c.fac ?? {}; const fac = { ...mine }; const rest = (f?: OrgFacility) => { if (!f?.confirmed) return {}; const { area: _a, src: _s, ...r } = f.confirmed as Record<string, unknown>; void _a; void _s; return r; };
+  /* 세무서가 인정하지 않은 시설을 아직 내지 않은 분기에서 빼고 다시 계산(운영자 2026-12-20 「그렇게 해」 — 업그레이드 3) — 이미 낸 분기 줄은 그대로 */
+  const dropRows = (): CbRow[] => { const dr = dropOf(); if (!dr.length) return cbRows; const S = sentOf(); const keys = new Set(qLast.map(x => x.key)); const so = subOf();
+    return cbRows.map(r => r.claim && (dr.includes(r.fac) || dr.includes(so[r.fac] ?? '')) && !rowSent(r.d, S, keys) ? { ...r, claim: 0, why: [...r.why, '세무서가 다른 분기에서 이 시설을 인정하지 않아 이번 청구에서 뺌'] } : r); };
+  const cbIn = () => { diagAll(); return { bizSt, fee: Object.fromEntries((org?.facilities ?? []).filter(f => f.feeYears && Object.keys(f.feeYears).length).map(f => [f.name, f.feeYears!])), salesIn: Object.fromEntries((org?.facilities ?? []).filter(f => f.salesIn && Object.keys(f.salesIn).length).map(f => [f.name, f.salesIn!])), org: org?.org ?? '', reg: st.reg || org?.reg_no || '', today, docs: st.fdocs ?? [], rows: dropRows(), revText: Object.fromEntries((org?.facilities ?? []).filter(f => /세입/.test(f.note ?? '')).map(f => [f.name, f.note ?? ''])), cand: cbRows.length ? [] : cbCand(), corr: allCorr, revByFac: Object.fromEntries((org?.facilities ?? []).map(f => [f.name, [...(f.note ?? '').matchAll(/\[세입예산서[^\]]*\][^.]*?([\d,]+)천원/g)].reduce((n, m) => n + Number(m[1].replace(/,/g, '')) * 1000, 0)]).filter(([, v]) => (v as number) > 0)), areaFac: (org?.facilities ?? []).filter(f => (f as { answers?: Record<string, unknown> }).answers?.area || f.confirmed?.area || f.confirmed?.lessons === 'split').map(f => f.name), needLand: (org?.facilities ?? []).filter(f => f.confirmed?.land === false).map(f => f.name), wallHeld: (() => { const W = worksAll(); return Object.fromEntries((org?.facilities ?? []).filter(f => f.confirmed?.wall === false).map(f => [f.name, wallHeld(W[f.name])]).filter(([, v]) => (v as number) > 0)); })(), pmFac: (org?.facilities ?? []).filter(f => f.pmode).map(f => f.name), entrust: Object.fromEntries((org?.facilities ?? []).filter(f => f.entrust_plan).map(f => [f.name, f.entrust_plan!])), needArea: (org?.facilities ?? []).filter(f => f.confirmed?.area === false).map(f => f.name), subOf: subOf(), conf: (() => { const c = confGet(); const mine = c.fac ?? {}; const fac = { ...mine }; const rest = (f?: OrgFacility) => { if (!f?.confirmed) return {}; const { area: _a, src: _s, ...r } = f.confirmed as Record<string, unknown>; void _a; void _s; return r; };
       for (const f of org?.facilities ?? []) { const r = rest(f); if (Object.keys(r).length) fac[f.name] = { ...r, ...(fac[f.name] ?? {}) }; }
       for (const [sb, par] of Object.entries(subOf())) fac[sb] = { ...rest(org?.facilities.find(x => x.name === par)), ...rest(org?.facilities.find(x => x.name === sb)), ...(mine[par] ?? {}), ...(mine[sb] ?? {}) };   /* 하위 시설은 상위 시설 확인 답을 이어받는다(상위 시설 답 > 하위 시설 설정값) */
       return { ...c, fac }; })(),   /* 기관 확인값(예시 설정 confirmed)은 화면에서 누른 확인보다 뒤 — 사람이 누른 것이 먼저 */ deptByFac: Object.fromEntries((org?.facilities ?? []).map(f => [f.name, /\[세입예산서[^\]]*\]\s*([^·\]\n]+?)\s*·/.exec(f.note ?? '')?.[1]?.trim() ?? ''   /* vat_org addRevenueFacilities 메모 '[세입예산서 2026] 부서 · 목 · 항목 금액천원' */]).filter(([, d]) => d)) }; };
@@ -776,10 +780,11 @@ function init(D: Data) {
   let qGen = 0, qAt = -1;
   const qDue = (k: string) => { const [y, h] = k.split('-').map(Number); return h === 1 ? `${y + 5}-07-25` : `${y + 6}-01-25`; };
   /* 분기 카드(운영자 2026-12-04 '진행해' — docs/prompts/vat_suseong_result_submit.md): 금액·기한·한 줄 이유·고친 칸·근거·받기, 받음·제출함 표시(이 브라우저에만) */
-  const SENT_KEY = 'vat-qtr-sent-v1'; type Sent = Record<string, { got?: string; sent?: string }>;
-  const sentAll = (): Record<string, Sent> => { try { return JSON.parse(localStorage.getItem(SENT_KEY) ?? '{}') ?? {}; } catch { return {}; } };
-  const sentOf = (): Sent => sentAll()[org?.org ?? ''] ?? {};
-  const sentPut = (key: string, v: { got?: string; sent?: string }) => { try { const A = sentAll(); const S = A[org?.org ?? ''] ??= {}; S[key] = { ...S[key], ...v }; if (!S[key].sent) delete S[key].sent; localStorage.setItem(SENT_KEY, JSON.stringify(A)); } catch { /* */ } };
+  /* 제출·결과 기록(운영자 2026-12-20 「그렇게 해」 — vat_qtrack): 접수번호·통지 결과·환급, 국세기본법 기한, 거부된 시설 알림 */
+  const sentOf = (): QSent => sentOfOrg(org?.org ?? '');
+  const sentPut = (key: string, v: Partial<QTrack>) => sentPutOrg(org?.org ?? '', key, v);
+  const dropOf = () => dropOfOrg(org?.org ?? '');
+  const qTrackOpen = new Set<string>(); let saleOpen = false;
   let qSort: 'due' | 'amt' = 'due';
   const sn = (f: string) => f.replace(/\s*\(.*$/, '');
   const qPlain = (it: QItem) => { const F = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((x, y) => y.claim - x.claim); const add = it.q?.split?.add ?? 0;
@@ -792,39 +797,101 @@ function init(D: Data) {
     return L.map(x => lawLink(D, x)).join(' · '); };
   const cellLine = (it: QItem) => { const g = (n: number) => it.c.cells.find(x => x.n === n); const s = (n: number, t: string) => { const x = g(n); return x && x.before != null && x.after != null && x.before !== x.after ? `<span class="rf-qc-cell">${t} (${n}) ${fmt(x.before)} → <b>${fmt(x.after)}</b></span>` : ''; };
     return [s(17, '공제받지 못할 매입세액'), s(18, '공제받는 매입세액')].filter(Boolean).join(' '); };
+  /* 함께 고치는 매출 — 기간별 수납액 넣기(운영자 2026-12-20 「그렇게 해」 — 업그레이드 2): 연간 실적 날짜 비례 어림 대신 그 기간 세외수입 수납액(부가세 포함) ÷ 1.1 */
+  const salePanel = () => { const L = qLast.flatMap(it => (it.c.sale?.facs ?? []).map(f => ({ it, f }))); if (!L.length) return '';
+    const nEst = L.filter(x => x.f.gross == null).length;
+    return `<details class="vat-more rf-qtr-sale" id="rf-qtr-sale"${saleOpen ? ' open' : ''}><summary>함께 고치는 매출 — 기간별 수납액 넣기 (${nEst ? `어림 ${nEst}곳` : '모두 수납액으로 계산'})</summary>
+      <p class="note">신고서에 넣지 않았던 사용료 매출을 경정청구서에 함께 고쳐 넣는 분기입니다. 지금은 연간 사용료 수입 실적을 날짜로 나눈 어림입니다. 그 기간의 세외수입 수납액(부가세 포함 — e호조 세입 징수부·수납 내역)을 넣으면 그 값 ÷ 1.1 로 다시 계산합니다. 비우면 어림으로 돌아갑니다.</p>
+      <div class="scroll-x"><table class="data-table rf-sale-t"><thead><tr><th>분기</th><th>시설</th><th>기간</th><th>지금 쓰는 공급가액</th><th>수납액(부가세 포함)</th></tr></thead><tbody>
+      ${L.map(({ it, f }) => `<tr><td>${esc(it.label.split(' — ')[0])}</td><td>${esc(sn(f.fac))}</td><td>${esc(f.from)} ~ ${esc(f.to)}</td><td>${fmt(f.amt)}원 <span class="note">${f.gross != null ? '수납액으로' : `어림(${f.year}년 실적의 ${f.days}/${f.total}일)`}</span></td>
+        <td><input type="text" inputmode="numeric" data-sfac="${esc(f.src ?? f.fac)}" data-spk="${esc(f.pk)}" value="${f.gross != null ? fmt(f.gross) : ''}" size="14" placeholder="어림 ${fmt(Math.round(f.amt * 1.1))}" aria-label="${esc(sn(f.fac))} ${esc(f.from)}~${esc(f.to)} 수납액" /></td></tr>`).join('')}
+      </tbody></table></div>
+      <p><button type="button" class="btn" id="rf-sale-save">넣은 수납액으로 다시 계산</button> <span class="note">기관 설정에 저장되어 다시 열어도 남습니다(이 브라우저).</span></p></details>`; };
+  /* 금액이 바뀌는 입력(수납액·뺀 시설) 뒤에는 결과 화면 전체를 다시 계산 — 첫 금액(이번 청구)과 분기 카드·서류가 같게(화면 금액 = 파일 금액) */
+  const reAll = () => { const m = $('rf-all-msg'); const was = m?.innerHTML ?? ''; if (m) { m.classList.add('rf-busy'); m.textContent = '바뀐 값으로 다시 계산하는 중…'; } setTimeout(() => { if (m) { m.classList.remove('rf-busy'); m.innerHTML = was; } build(); }, 30); };   /* 바쁨 표시를 거둔 뒤 계산 — 계산 끝 알림(vat-rv-built)이 분기 카드를 바로 그리게 */
+  const wireSale = (el: HTMLElement) => { const d = el.querySelector<HTMLDetailsElement>('#rf-qtr-sale'); d?.addEventListener('toggle', () => { saleOpen = d.open; });
+    $('rf-sale-save')?.addEventListener('click', () => { if (!org) return; const prev = JSON.stringify(org.facilities.map(f => f.salesIn ?? null)); let n = 0, miss = 0;
+      el.querySelectorAll<HTMLInputElement>('input[data-sfac]').forEach(inp => { const f = org.facilities.find(x => x.name === inp.dataset.sfac); if (!f) { miss++; return; } const pk = inp.dataset.spk!; const v = inp.value.trim() ? num(inp.value) : 0;
+        const m = { ...(f.salesIn ?? {}) }; if (v > 0) { if (m[pk] !== v) n++; m[pk] = v; } else if (pk in m) { n++; delete m[pk]; } if (Object.keys(m).length) f.salesIn = m; else delete f.salesIn; });
+      if (!n) { toast(miss ? '기관 설정에 없는 시설이라 저장하지 못했습니다' : '바뀐 수납액이 없습니다'); return; }
+      setOrg(org); saleOpen = true; reAll();
+      toast(`수납액 ${n}칸을 반영해 다시 계산했습니다 — 바뀐 분기 서류를 다시 받으세요`, { label: '되돌리기', fn: () => { const P = JSON.parse(prev) as (Record<string, number> | null)[]; org.facilities.forEach((f, i) => { if (P[i]) f.salesIn = P[i]!; else delete f.salesIn; }); setOrg(org); reAll(); } }); }); };
   function qtrList() { const el = $('rf-qtr-body'); if (!el) return;
     if (!(st.fdocs ?? []).length) { el.innerHTML = '<p class="note">지난 신고서를 올리면 신고서(분기)마다 서류를 만듭니다.</p>'; return; }
     if (qAt !== qGen && $('rf-all-msg')?.classList.contains('rf-busy')) { el.innerHTML = '<p class="note rf-busy">지출 정리가 끝나면 분기별 금액을 만듭니다…</p>'; return; }
     qEnsure();   /* 계산은 한 번의 다시 계산(emit)마다 한 번만 — 결과 화면이 같은 계산 뒤 여러 번 다시 그려져 5년치 2만 건에서 '페이지 응답 없음'이 났다(2026-12-04 운영자 화면) */
     if (!qLast.length) { el.innerHTML = '<p class="note">이번에 청구할 신고서가 없습니다 — 「세무서에 내기 전 확인」을 먼저 보세요.</p>'; return; }
     const tot = qLast.reduce((n, x) => n + x.c.delta, 0); const S = sentOf();
-    const ix = qLast.map((it, i) => { const cd = it.q?.cdue || qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5); return { it, i, cd, left, sent: S[it.key]?.sent ?? '', got: S[it.key]?.got ?? '' }; });
+    const ix = qLast.map((it, i) => { const cd = it.q?.cdue || qDue(it.c.k); const left = Math.round((new Date(cd).getTime() - new Date(today).getTime()) / 864e5); return { it, i, cd, left, sent: S[it.key]?.sent ?? '', got: S[it.key]?.got ?? '', tr: S[it.key] ?? {} }; });
+    const RF = refused(S); const drop = dropOf();
+    const hitOf = (it: QItem) => (it.q?.facs ?? []).filter(f => f.claim > 0 && RF.has(f.fac)).map(f => f.fac);
     const order = [...ix].sort((x, y) => (x.sent ? 1 : 0) - (y.sent ? 1 : 0) || (qSort === 'amt' ? y.it.c.delta - x.it.c.delta : x.cd.localeCompare(y.cd)));
     const open = ix.filter(x => !x.sent);
     const nSent = ix.length - open.length;
+    const trackHtml = (x: typeof ix[number]) => { const { it, tr } = x; const k = esc(it.key); const nd = dateAdd(x.sent, 2); const nl = daysLeft(nd, today);
+      const ad = tr.resD ? dateAdd(tr.resD, 0, 90) : ''; const al = ad ? daysLeft(ad, today) : 0;
+      const facs = (it.q?.facs ?? []).filter(f => f.claim > 0);
+      const st = tr.refD ? `환급 들어옴 ${esc(tr.refD)}` : tr.res ? `${RES_LABEL[tr.res]} ${esc(tr.resD ?? '')}` : nl >= 0 ? `통지 기다림 (D-${nl})` : '통지 기한 지남';
+      const day = (f: 'sent' | 'resD' | 'refD', v: string) => `<input type="text" class="rf-qt-day" data-qtf="${f}" value="${esc(v)}" size="11" aria-label="날짜 고치기(2026-12-20 꼴)" />`;
+      return `<details class="rf-qc-track" data-qtrack="${k}"${qTrackOpen.has(it.key) ? ' open' : ''}><summary>제출 뒤 기록 — ${st}</summary>
+        <div class="rf-qt" data-qkey="${k}">
+          <p><span class="rf-k">낸 날</span> ${day('sent', x.sent)} <span class="rf-k">접수번호</span> <input type="text" data-qtf="rcpt" value="${esc(tr.rcpt ?? '')}" size="18" placeholder="홈택스 접수증 번호" /></p>
+          <p class="note"><span class="rf-k">통지 기한</span> <b>${nd}</b> — 세무서는 청구를 받은 날부터 2개월 안에 결과를 알려야 합니다(국세기본법 제45조의2 제3항).${!tr.res && nl < 0 ? ' <span class="vbadge warn">기한 지남 — 세무서에 처리 상황을 물어보세요. 통지가 없으면 그 2개월이 지난 날부터 이의신청·심사·심판청구를 할 수 있습니다(같은 조 제3항 단서).</span>' : ''}</p>
+          <p><span class="rf-k">세무서 결과</span> ${(['ok', 'part', 'deny'] as QRes[]).map(r => `<button type="button" class="btn secondary" data-qres="${r}" aria-pressed="${tr.res === r}">${RES_LABEL[r]}</button>`).join(' ')}${tr.res ? ` <button type="button" class="btn secondary" data-qres="">결과 지우기</button> <span class="rf-k">통지 받은 날</span> ${day('resD', tr.resD ?? '')}` : ''}</p>
+          ${tr.res === 'part' ? `<p><span class="rf-k">인정된 금액</span> <input type="text" inputmode="numeric" data-qtf="resAmt" value="${tr.resAmt != null ? fmt(tr.resAmt) : ''}" size="14" placeholder="통지서의 환급 결정 세액" />원 <span class="note">(청구 ${fmt(it.c.delta)}원)</span></p>` : ''}
+          ${tr.res === 'part' || tr.res === 'deny' ? `<p><span class="rf-k">판단이 달라진 시설</span> ${facs.length ? facs.map(f => `<label><input type="checkbox" data-qtfac="${esc(f.fac)}"${(tr.facs ?? []).includes(f.fac) ? ' checked' : ''} /> ${esc(sn(f.fac))}</label>`).join(' ') : '<span class="note">시설 내역 없음</span>'}</p>
+          <p class="note"><span class="rf-k">불복 기한</span> <b>${ad}</b>${al >= 0 ? ` (D-${al})` : ' (지남)'} — 이의신청·심사청구·심판청구는 통지 받은 날부터 90일 안(국세기본법 제61조·제66조·제68조).</p>` : ''}
+          ${tr.res && tr.res !== 'deny' ? `<p><span class="rf-k">환급</span> ${tr.refD ? `${day('refD', tr.refD)} <input type="text" inputmode="numeric" data-qtf="refAmt" value="${tr.refAmt != null ? fmt(tr.refAmt) : ''}" size="14" placeholder="들어온 금액(가산금 포함)" />원 <button type="button" class="btn secondary" data-qref="">환급 기록 지우기</button>` : '<button type="button" class="btn secondary" data-qref="1">환급 들어옴(오늘)</button>'} <span class="note">들어온 환급금은 세외수입으로 처리합니다.</span></p>` : ''}
+          <p><span class="rf-k">메모</span> <input type="text" data-qtf="memo" value="${esc(tr.memo ?? '')}" size="40" placeholder="보완 요구·담당 조사관 의견 등(사람 이름은 적지 않기)" /></p>
+        </div></details>`; };
+    const nRes = ix.filter(x => x.sent && x.tr.res).length, refSum = ix.reduce((n, x) => n + (x.sent && x.tr.refD ? (x.tr.refAmt ?? (x.tr.res === 'part' ? x.tr.resAmt ?? 0 : x.tr.res === 'deny' ? 0 : x.it.c.delta)) : 0), 0);
+    const hitQ = open.filter(x => hitOf(x.it).length);
+    const banner = RF.size || drop.length ? `<div class="callout warn rf-qtr-ref"><p><b>세무서가 인정하지 않은 시설</b> — ${[...RF].map(([f, ks]) => `${esc(sn(f))}(${ks.map(k => esc(qLast.find(q => q.key === k)?.label.split(' — ')[0] ?? k)).join(', ')})`).join(' · ') || '없음'}</p>
+        ${hitQ.length ? `<p>아직 내지 않은 분기 <b>${hitQ.length}개</b>에 이 시설이 들어 있습니다: ${hitQ.map(x => esc(x.it.label.split(' — ')[0])).join(', ')}. 같은 판단을 받을 수 있으니 빼고 내거나, 세무서 판단에 이의가 있으면 그 결과를 본 뒤 내세요.</p>` : ''}
+        <p>${RF.size && [...RF.keys()].some(f => !drop.includes(f)) ? `<button type="button" class="btn secondary" id="rf-qdrop">아직 안 낸 분기에서 이 시설 빼고 다시 계산</button> ` : ''}${drop.length ? `<span class="note">지금 뺀 시설: ${drop.map(f => esc(sn(f))).join(', ')}</span> <button type="button" class="btn secondary" id="rf-qundrop">뺀 시설 되돌리기</button>` : ''}</p>
+        <p class="note">이미 낸 분기는 바뀌지 않습니다. 세무서 통지는 경정청구 결과일 뿐 다른 분기를 묶지 않으므로, 근거가 있으면 그대로 내고 불복(이의신청·심사·심판청구 — 통지 받은 날부터 90일)할 수 있습니다.</p></div>` : '';
     const card = (x: typeof ix[number]) => { const { it, i, cd, left } = x; const hot = !x.sent && left >= 0 && left <= 183;
       const facs = (it.q?.facs ?? []).filter(f => f.claim > 0).sort((a, b) => b.claim - a.claim);
       return `<li class="rf-qc${hot ? ' rf-qc-hot' : ''}${x.sent ? ' rf-qc-sent' : ''}" data-qkey="${esc(it.key)}">
         <div class="rf-qc-h"><h4>${esc(it.label)}</h4><span class="rf-qc-amt">${fmt(it.c.delta)}원</span></div>
-        <p class="rf-qc-due">돌려받는 신청 기한 <b>${cd}</b>${left >= 0 ? ` (D-${left})` : ' (지남)'}${hot ? ' <span class="vbadge warn">기한 임박</span>' : ''}${x.sent ? ` <span class="vbadge">제출함 ${esc(x.sent)}</span>` : x.got ? ` <span class="vbadge muted">받음 ✓ ${esc(x.got.slice(5))}</span>` : ''}</p>
+        <p class="rf-qc-due">돌려받는 신청 기한 <b>${cd}</b>${left >= 0 ? ` (D-${left})` : ' (지남)'}${hot ? ' <span class="vbadge warn">기한 임박</span>' : ''}${x.sent ? ` <span class="vbadge">제출함 ${esc(x.sent)}</span>${x.tr.res ? ` <span class="vbadge${x.tr.res === 'ok' ? '' : ' warn'}">${RES_LABEL[x.tr.res]}</span>` : ''}${x.tr.refD ? ' <span class="vbadge">환급 ✓</span>' : ''}` : x.got ? ` <span class="vbadge muted">받음 ✓ ${esc(x.got.slice(5))}</span>` : ''}${!x.sent && hitOf(it).length ? ` <span class="vbadge warn" title="다른 분기에서 세무서가 인정하지 않은 시설">인정 안 된 시설 포함: ${esc(hitOf(it).map(sn).join(', '))}</span>` : ''}</p>
         <p class="rf-qc-why">${qPlain(it)}</p>
         <p class="note rf-qc-law"><span class="rf-k">근거</span> ${qLaws(it)}</p>
         <div class="rf-qc-act"><button type="button" class="btn secondary" id="rf-dl-q-${i}" data-q="${i}">이 분기 서류 받기</button>
           ${x.got || x.sent ? `<button type="button" class="btn secondary rf-qc-sentin" data-qsent="${esc(it.key)}" aria-pressed="${x.sent ? 'true' : 'false'}">${x.sent ? '제출 표시 지우기' : '세무서에 냈음'}</button>` : ''}</div>
+        ${x.sent ? trackHtml(x) : ''}
         <details class="rf-qc-more"><summary>자세히 — 시설별 금액 · 고친 칸 · 청구 이유 전문</summary>
           ${facs.length ? `<ul class="meta-list">${facs.slice(0, 12).map(f => `<li>${esc(f.fac)} — ${fmt(f.claim)}원${f.n ? ` · 세금계산서 ${fmt(f.n)}건` : ''}${f.label ? ` <span class="note">${esc(f.label)}</span>` : ''}</li>`).join('')}${facs.length > 12 ? `<li class="note">나머지 ${facs.length - 12}곳은 받은 묶음의 06 엑셀에 있습니다.</li>` : ''}</ul>` : ''}
           ${cellLine(it) ? `<p class="rf-qc-cells note">고친 칸: ${cellLine(it)}</p>` : ''}
           <p class="note"><span class="rf-k">청구 이유(경정청구서 ⑨ 칸 그대로)</span> ${esc(corrReason(it.c))}</p></details></li>`; };
-    el.innerHTML = `<div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}</p>
+    el.innerHTML = `<div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}${nRes ? ` · 결과 받음 ${nRes}개` : ''}${refSum ? ` · 환급 들어옴 <b>${fmt(refSum)}원</b>` : ''}</p>
         <div class="rf-qtr-sort" role="radiogroup" aria-label="분기 순서"><label><input type="radio" name="rf-qsort" value="due"${qSort === 'due' ? ' checked' : ''} /> 기한 급한 순</label> <label><input type="radio" name="rf-qsort" value="amt"${qSort === 'amt' ? ' checked' : ''} /> 금액 큰 순</label></div>
         <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button> <button type="button" class="btn secondary" id="rf-dl-q-cmp" title="신고한 신고서와 경정 후를 분기별로 견준 표 — 연도별 합계·분기 금액·칸 비교·시설 내역·이유와 근거">신고서 대비 비교 엑셀</button></div>
       <p class="note rf-qtr-half">같은 과세기간(1~6월·7~12월)의 예정·확정 경정청구서(돌려받기 신청)는 기한이 같으니 같은 날 함께 내세요(예정신고분도 확정신고기한부터 5년, 국세청 서면법규과-385) — 「기한 급한 순」이면 두 분기가 나란히 나옵니다.</p>
+      ${banner}${salePanel()}
       <ol class="rf-qc-l">${order.map(card).join('')}</ol>
       <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>00b 신고서 대비 경정 비교(엑셀, 모든 분기 묶음에만)</b> — 연도별 합계·분기 금액·신고서 칸 당초→경정·시설 내역·바뀐 이유와 근거</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV</li><li><b>06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일)</b> — 고친 칸·이유·시설별 내역 · 조문 원문 · 판례·회신 요지와 원문 · 세금계산서별 근거 · 증빙 목록 — 세무서가 요구하면 그대로 냄</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li><li><b>08 기관 보관용 엑셀</b> — 세무서에 내지 않음: 세무서가 물을 수 있는 것과 답 초안·사용료 수입과 신고 매출 대조</li></ol></details>
       <details class="vat-more rf-qtr-how"><summary>세무서에 내는 법</summary><ul class="meta-list"><li><b>홈택스</b> — 신고/납부 → 세금신고 → 부가가치세 → 경정청구(메뉴 이름은 화면에서 확인). 01 PDF 첫 쪽 경정청구서의 칸 값을 옮겨 적고, 01 PDF 와 「첨부_준공내역서」 폴더의 준공(공사)내역서(있는 분기만)를 '증빙서류'로 붙입니다(용량이 넘치면 사유서 쪽부터). 06 엑셀·07 증빙은 세무서가 요구하면 그때.</li><li><b>서면</b> — 01 PDF 를 인쇄해 경정청구서에 기관장 직인 → 관할 세무서 민원실에 01 과 준공내역서(공종별 집계표 출력 또는 저장매체)를 함께 냅니다. 06·07 은 요구하면.</li><li>낸 뒤 카드의 「낸 날」을 적으면 그 분기는 '제출함'으로 아래로 내려갑니다(이 브라우저에만 저장). 돌려받은 돈은 세입으로 처리합니다(정부합동감사에서 납부잔액·환급금을 보관한 것이 지적된 사례가 있음).</li></ul></details>
       <p class="note muted">서식은 지금 판입니다. 한 분기 묶음은 약 3MB 입니다(한글 글꼴을 넣은 PDF). 판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 확인하세요.</p>`;
     el.querySelectorAll<HTMLInputElement>('input[name=rf-qsort]').forEach(r => r.addEventListener('change', () => { qSort = r.value as 'due' | 'amt'; qtrList(); }));
-    el.querySelectorAll<HTMLButtonElement>('button[data-qsent]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.qsent!; const on = b.getAttribute('aria-pressed') !== 'true'; sentPut(k, { sent: on ? today : '' }); qtrList(); if (on) toast('제출함으로 표시했습니다(이 브라우저에만 저장)', { label: '되돌리기', fn: () => { sentPut(k, { sent: '' }); qtrList(); } }); }));   /* 달력 대신 단추 하나 — 낸 날은 오늘로(운영자 2026-12-04 '달력은 필요 없잖아') */
+    const reQ = reAll;
+    el.querySelectorAll<HTMLDetailsElement>('details[data-qtrack]').forEach(d => d.addEventListener('toggle', () => { if (d.open) qTrackOpen.add(d.dataset.qtrack!); else qTrackOpen.delete(d.dataset.qtrack!); }));
+    el.querySelectorAll<HTMLElement>('.rf-qt').forEach(box => { const k = box.dataset.qkey!;
+      box.querySelectorAll<HTMLInputElement>('input[data-qtf]').forEach(inp => inp.addEventListener('change', () => { const f = inp.dataset.qtf as keyof QTrack; const v = inp.value.trim();
+        if (f === 'sent' || f === 'resD' || f === 'refD') { const d = parseDay(v); if (!d && v) { toast('날짜를 2026-12-20 꼴로 적어 주세요'); inp.value = (sentOf()[k]?.[f] as string) ?? ''; return; } if (f === 'sent' && !d) { inp.value = (sentOf()[k]?.sent) ?? ''; return; } sentPut(k, { [f]: d }); }
+        else if (f === 'resAmt' || f === 'refAmt') sentPut(k, { [f]: v ? num(v) : undefined });
+        else sentPut(k, { [f]: v });
+        qtrList(); }));
+      box.querySelectorAll<HTMLButtonElement>('button[data-qres]').forEach(b => b.addEventListener('click', () => { const r = b.dataset.qres as QRes | ''; const cur = sentOf()[k] ?? {};
+        sentPut(k, r ? { res: r, resD: cur.resD || today, ...(r === 'ok' ? { facs: [], resAmt: undefined } : {}), ...(r === 'deny' ? { resAmt: undefined, refD: '', refAmt: undefined } : {}) } : { res: undefined, resD: '', resAmt: undefined, facs: [], refD: '', refAmt: undefined });
+        if (dropOf().length) reQ(); else qtrList(); }));
+      box.querySelectorAll<HTMLInputElement>('input[data-qtfac]').forEach(c => c.addEventListener('change', () => { const cur = new Set(sentOf()[k]?.facs ?? []); if (c.checked) cur.add(c.dataset.qtfac!); else cur.delete(c.dataset.qtfac!); sentPut(k, { facs: [...cur] }); qtrList(); }));
+      box.querySelectorAll<HTMLButtonElement>('button[data-qref]').forEach(b => b.addEventListener('click', () => { sentPut(k, b.dataset.qref ? { refD: today } : { refD: '', refAmt: undefined }); qtrList(); })); });
+    $('rf-qdrop')?.addEventListener('click', () => { const prev = dropOf(); dropPutOrg(org?.org ?? '', [...prev, ...refused(sentOf()).keys()]); reQ(); toast('아직 안 낸 분기에서 그 시설을 빼고 다시 계산했습니다', { label: '되돌리기', fn: () => { dropPutOrg(org?.org ?? '', prev); reQ(); } }); });
+    $('rf-qundrop')?.addEventListener('click', () => { const prev = dropOf(); dropPutOrg(org?.org ?? '', []); reQ(); toast('뺀 시설을 다시 넣어 계산했습니다', { label: '되돌리기', fn: () => { dropPutOrg(org?.org ?? '', prev); reQ(); } }); });
+    wireSale(el);
+    el.querySelectorAll<HTMLButtonElement>('button[data-qsent]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.qsent!; const on = b.getAttribute('aria-pressed') !== 'true'; const prev = { ...(sentOf()[k] ?? {}) }; sentPut(k, { sent: on ? today : '' }); if (on) qTrackOpen.add(k); if (dropOf().length) reQ(); else qtrList();
+      toast(on ? '제출함으로 표시했습니다(이 브라우저에만 저장) — 카드의 「제출 뒤 기록」에 접수번호·결과를 적을 수 있습니다' : '제출 표시와 제출 뒤 기록을 지웠습니다', { label: '되돌리기', fn: () => { sentPut(k, { sent: '' }); if (prev.sent) sentPut(k, prev); if (dropOf().length) reQ(); else qtrList(); } }); }));   /* 달력 대신 단추 하나 — 낸 날은 오늘로(운영자 2026-12-04 '달력은 필요 없잖아') */
   }
   document.addEventListener('toggle', e => { const d = e.target as HTMLDetailsElement; if (d.id === 'rf-qtr' && d.open && built) qtrList(); }, true);
   document.addEventListener('vat-rv-built', () => { if (($('rf-qtr') as HTMLDetailsElement | null)?.open) qtrList(); });
@@ -1042,7 +1109,7 @@ function init(D: Data) {
   }
   function save() { saveBig(KEY, JSON.stringify({ ...st, saved: new Date().toISOString() })); }
   /* 저장된 결과 화면이 지금 자료·결정·기관 설정과 같은지 — 무엇이든 바뀌면 다시 계산 */
-  const snapSig = () => { let conf = ''; try { conf = localStorage.getItem('vat-confirm-v1') ?? ''; } catch { /* */ } const o = getOrg(); return [JSON.stringify(worksAll()).length, st.rows.length, (st.fdocs ?? []).length, JSON.stringify(st.sup).length, JSON.stringify(st.biz ?? {}).length, JSON.stringify(st.filed).length, JSON.stringify(st.sales ?? {}).length, JSON.stringify(st.have ?? {}).length, st.reg, o?.preset_sig ?? '', o?.facilities.length ?? 0, JSON.stringify(o?.facilities ?? []).length, JSON.stringify(o?.map ?? []).length, conf.length].join('|'); };
+  const snapSig = () => { let conf = ''; try { conf = localStorage.getItem('vat-confirm-v1') ?? ''; } catch { /* */ } const o = getOrg(); return [JSON.stringify(worksAll()).length, st.rows.length, (st.fdocs ?? []).length, JSON.stringify(st.sup).length, JSON.stringify(st.biz ?? {}).length, JSON.stringify(st.filed).length, JSON.stringify(st.sales ?? {}).length, JSON.stringify(st.have ?? {}).length, st.reg, o?.preset_sig ?? '', o?.facilities.length ?? 0, JSON.stringify(o?.facilities ?? []).length, JSON.stringify(o?.map ?? []).length, conf.length, JSON.stringify((o?.facilities ?? []).map(f => f.salesIn ?? 0)), dropOf().length ? JSON.stringify([dropOf(), Object.keys(sentOf()).filter(k => sentOf()[k].sent)]) : ''].join('|'); };   /* 수납액·뺀 시설은 값 그대로(길이만 보면 같은 자릿수로 고친 값을 놓침) */
   function snapSave(sg: string) { if (st.rows.length < BIG) { try { localStorage.removeItem(SNAP); } catch { /* */ } return; } const el = $('rf-sum'); if (!el) return;
     const tx = (id: string) => $(id)?.innerHTML ?? '';
     saveBig(SNAP, JSON.stringify({ sig: sg, html: el.innerHTML, go2: tx('rf-go2-st'), go3: tx('rf-go3-st'), stat: $('rv-stat')?.textContent ?? '', at: new Date().toISOString() })); }

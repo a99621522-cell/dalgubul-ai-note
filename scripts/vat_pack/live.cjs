@@ -3,6 +3,7 @@
 // 사용: node scripts/vat_pack/live.cjs <화면 주소> <출력 폴더> <올릴 묶음>...
 //   올릴 묶음 = 폴더[+폴더…][:정규식][@한 번에 올릴 개수]   예) in/works:xlsx?$  in/filed+in/ehojo:(pdf|txt)$  in/up5:xls$@6
 //   묶음은 적은 순서대로 올리고, 하나 올릴 때마다 화면이 계산을 마칠 때까지 기다린다.
+// 환경 LIVE_AFTER=<js> 면 내려받은 뒤 그 모듈(async (pg, { say, dl, text, waitIdle, OUT }) => …)을 부른다 — 실제 자료로 화면 시험.
 // 결과: <출력 폴더>/분기_묶음.zip, 신고서대비_비교.xlsx, live.log 에 화면 요약(합계·분기 카드·할 일)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -38,6 +39,7 @@ const text = (pg, sel, n = 8000) => pg.evaluate(([s, n]) => (document.querySelec
   const dl = async (sel, file) => { const w = pg.waitForEvent('download', { timeout: 600000 }); await pg.click(sel); const d = await w; const p = path.join(OUT, file); await d.saveAs(p); say('내려받음', file, fs.statSync(p).size); };
   await dl('#rf-dl-q-all', '분기_묶음.zip');
   if (await pg.locator('#rf-dl-q-cmp').count()) await dl('#rf-dl-q-cmp', '신고서대비_비교.xlsx');
+  if (process.env.LIVE_AFTER) await require(path.resolve(process.env.LIVE_AFTER))(pg, { say, dl, text, waitIdle, OUT });   // 화면 시험(저장소 밖 스크립트) — 자료를 다 올린 화면에서
   fs.writeFileSync(path.join(OUT, 'live.log'), log.join('\n') + '\n');
   await b.close();
   if (errs.length) { console.error('화면 오류', errs.length, '건 — live.log'); process.exit(3); }

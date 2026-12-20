@@ -313,11 +313,11 @@ function basisXlsx(it: QItem, org: string, reg: string, today: string, ev: EvidC
      과세유형은 홈택스 사업자 상태 조회로만 알 수 있어 번호 목록과 적을 칸을 둔다 — 개인사업자(번호 가운데 두 자리 01~79)를 먼저 */
   const CS: Cell[][] = [['가맹점 사업자등록번호', '가맹점명', '구분(번호 가운데 두 자리)', '건수', '세액', '공제로 옮기는 세액', '먼저 볼 것', '홈택스 과세유형(적기 — 일반/간이/간이(영수증)/면세/폐업)', '공제 여부(적기)']]; const cst2: Record<number, number> = {};
   { const S = bySup(it.q, true); const mid = (b: string) => Number(b.replace(/\D/g, '').slice(3, 5)); const ind = (b: string) => { const m = mid(b); return m >= 1 && m <= 79; };
-    /* 국세청 상태조회 결과(govs card_status: 번호 → 과세유형 메모, card_simple: 공제에서 뺀 번호 → 까닭)가 있으면 적기 칸을 채움(2026-12-20 운영자 「API로 조회해」) */
+    /* 사업자 상태조회 결과(govs card_status: 번호 → 과세유형 메모, card_simple: 공제에서 뺀 번호 → 까닭)가 있으면 적기 칸을 채움(2026-12-20 운영자 「API로 조회해」) */
     const gp = ev ? (ev.D.govs ?? []).find(x => x.name === org) : undefined; const dg = (b: string) => b.replace(/\D/g, ''); const pick = (m: Record<string, string> | undefined, b: string) => Object.entries(m ?? {}).find(([k]) => dg(k) === dg(b))?.[1];
     for (const x of [...S].sort((p, q) => Number(ind(q.sreg)) - Number(ind(p.sreg)) || q.claim - p.claim)) { const st = pick(gp?.card_status, x.sreg), no = pick(gp?.card_simple, x.sreg);
-      CS.push([bizno(x.sreg), x.sup, ind(x.sreg) ? '개인' : mid(x.sreg) >= 81 && mid(x.sreg) <= 88 ? '법인' : '기타', x.n, x.tax, x.claim, st || no ? '국세청 상태조회로 확인함' : ind(x.sreg) ? '개인사업자 — 간이과세자인지 확인' : '', st ?? '', no ? `공제 안 함 — ${no}` : st ? '공제' : '']); }
-    if (CS.length > 1 && gp?.card_status) CS.push([], ['과세유형 칸은 국세청 사업자등록 상태조회(공공데이터포털) 결과입니다. 간이과세자 가운데 영수증 발급 대상, 거래 뒤에 과세유형이 바뀌어 거래 때 유형을 알 수 없는 곳, 고유번호 단체처럼 일반과세자가 아닌 가맹점의 카드 전표는 공제되지 않거나 공제 여부가 분명하지 않아 청구에서 이미 뺐습니다(부가가치세법 제46조 제3항 — 적게 잡는 쪽).']);
+      CS.push([bizno(x.sreg), x.sup, ind(x.sreg) ? '개인' : mid(x.sreg) >= 81 && mid(x.sreg) <= 88 ? '법인' : '기타', x.n, x.tax, x.claim, st || no ? '확인함' : ind(x.sreg) ? '개인사업자 — 간이과세자인지 확인' : '', st ?? '', no ? `공제 안 함 — ${no}` : st ? '공제' : '']); }
+    if (CS.length > 1 && gp?.card_status) CS.push([], ['공제되지 않거나 공제 여부가 분명하지 않은 가맹점(영수증 발급 대상 간이과세자, 거래 뒤 과세유형이 바뀐 곳, 고유번호 단체)의 카드 전표는 청구에서 뺐습니다(부가가치세법 제46조 제3항).']);
     else if (CS.length > 1) { CS.push([], ['홈택스 → 조회/발급 → 사업자상태 → 사업자등록상태조회(사업자등록번호로 조회, 여러 개는 일괄조회)에서 과세유형을 봅니다. 간이과세자 가운데 영수증 발급 대상(직전 연도 공급대가 4,800만 원 미만·신규)과 2021년 6월까지의 간이과세자에게 받은 카드 전표는 공제되지 않습니다(부가가치세법 제46조 제3항). 그런 가맹점이 있으면 번호를 운영자에게 알려 주세요 — 그 전표를 청구에서 빼고 서류를 다시 만듭니다.']); cst2[CS.length - 1] = 4; } }
   /* 세무서가 요구하면 06 을 그대로 낼 수 있게, 기관 안의 점검 시트(질문 대비·사용료 수입 대조)는 08 기관 보관용으로 따로(2026-12-13 분기 서류 세 번째 검토) */
   return { xl: xlsxBlob([
@@ -362,7 +362,7 @@ function qAttach(it: QItem, has: { nd: boolean; list: boolean; added: boolean; x
 }
 
 /* ── 00 제출 안내 ── */
-function guide(it: QItem, org: string, reg: string, today: string, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean; card?: boolean }, pages: string[], att: Att, checked?: string, attach: string[] = []): string {
+function guide(it: QItem, org: string, reg: string, today: string, has: { nd: boolean; list: boolean; added: boolean; xlsx: boolean; card?: boolean; cardOk?: boolean }, pages: string[], att: Att, checked?: string, attach: string[] = []): string {
   const { c, q } = it; void q; const [y, h] = c.k.split('-').map(Number); const pre = /예정/.test(c.kind); const cd = claimDue(y, h); const left = days(cd, today);
   return [`${it.label} 경정청구 서류 — ${org} (${today} 작성)`, '', `돌려받을 세액: ${fmt(c.delta)}원`, `법정신고기한: ${koDate(legalDue(y, h, pre))} · 경정청구 기한: ${koDate(cd)}${left >= 0 ? ` (D-${left})` : ' (지남)'}${cdNote(y, h)}${pre ? ' — 예정신고분도 확정신고기한부터 5년(국세청 서면법규과-385, 서울고법 2008누9142)' : ''}`,
     /* 예정신고기한 + 5년이 이미 지난 예정 분기(2026-12 기준 2021년 제2기 예정)는 서면법규과-385 의 기산점 해석에만 의지한다 — 세무서가 기한을 문제 삼으면 같은 과세기간 확정신고 경정청구에 (13) 예정신고 누락분으로 다시 넣는 길(법 제49조 제1항) */
@@ -386,7 +386,8 @@ function guide(it: QItem, org: string, reg: string, today: string, has: { nd: bo
     '■ 서면(세무서 방문·우편)으로 낼 때', `  01_경정청구서와_첨부서류(01~05).pdf 를 인쇄해 1쪽 경정청구서에 서명(직인)하고, 당초 신고서 사본(홈택스 → 신고/납부 → 세금신고 → 신고내역 조회 출력 — 사유서 붙임 1)을 붙여 관할 세무서${c.office ? `(${c.office})` : ''} 부가가치세과에 냅니다${attach.length ? ` — ${ATT_DIR} 폴더의 준공내역서는 공종별 집계표를 출력하거나 저장매체로 함께` : ''}(06·07 은 요구하면). 처리기간은 2개월입니다(국세기본법 제45조의2 제3항).`, '',
     ...(has.added && it.q?.split.byInv ? ['■ 당초 신고에 없던 세금계산서 — 확인함', `  [v] 04 의 구분 칸 「추가」는 함께 올린 당초 신고서의 매입처별 세금계산서합계표로 가렸습니다 — 그 합계표에 전자세금계산서가 한 장도 없고(전자분 소계 0매) 종이 등 그 밖의 세금계산서 ${it.q.d.inv?.paper.length ?? 0}곳만 있어, 승인번호가 있는 세금계산서와 그 명세에 없는 업체의 세금계산서는 모두 당초 신고에 없던 것입니다`, ''] : []),
     ...(has.added && !it.q?.split.byInv ? ['■ 당초 신고에 없던 세금계산서 — 내기 전에 확인', '  [ ] 04 의 구분 칸 「추가」 세금계산서가 당초 신고의 매입처별 세금계산서합계표(홈택스 신고 부속서류)에 정말 없었는지 공급자 번호·작성일자로 대조합니다 — 이미 있던 건이면 (10)에 더할 것이 아니라 (17)에서 (18)로 옮기는 몫이라 02·03·04 를 다시 만들어야 합니다(돌려받을 세액은 같음)', ''] : []),
-    ...(has.card ? ['■ 카드 전표 — 내기 전에 확인', '  [ ] 카드 가맹점이 간이과세자(영수증 발급 대상)가 아닌지 — 08 기관 보관용 「카드 가맹점 과세유형 확인」 시트의 번호를 홈택스 사업자등록상태조회로 봅니다. 영수증 발급 대상 간이과세자(2021년 6월까지는 간이과세자 모두)에게 받은 전표는 공제되지 않으므로(부가가치세법 제46조 제3항) 그런 가맹점이 있으면 운영자에게 알려 그 전표를 빼고 다시 받습니다', ''] : []),
+    ...(has.card && has.cardOk ? ['■ 카드 전표 — 가맹점 과세유형 확인함', '  [v] 공제되지 않거나 공제 여부가 분명하지 않은 가맹점의 전표는 뺐습니다(부가가치세법 제46조 제3항, 08 「카드 가맹점 과세유형 확인」). 04b 대로 수령명세서를 내고, 카드 사용 내역(카드사 이용대금명세서 등)은 5년 보관합니다', ''] : []),
+    ...(has.card && !has.cardOk ? ['■ 카드 전표 — 내기 전에 확인', '  [ ] 카드 가맹점이 간이과세자(영수증 발급 대상)가 아닌지 — 08 기관 보관용 「카드 가맹점 과세유형 확인」 시트의 번호를 홈택스 사업자등록상태조회로 봅니다. 영수증 발급 대상 간이과세자(2021년 6월까지는 간이과세자 모두)에게 받은 전표는 공제되지 않으므로(부가가치세법 제46조 제3항) 그런 가맹점이 있으면 운영자에게 알려 그 전표를 빼고 다시 받습니다', ''] : []),
     '■ 붙일 서류 점검(서식 첨부서류 칸: 결정(경정)청구 사유 증명자료)', ...att.list.map(x => `  [ ] ${x}${has.added && /세금계산서합계표/.test(x) ? ' — 경정청구서와 함께 내 세무서(경정기관)가 경정하면 공제되고 합계표 가산세는 없음(부가가치세법 시행령 제74조 제2호, 같은 법 제60조 제7항 제2호 단서·시행령 제108조 제6항)' : ''}`), ...(has.added && checked ? [`  [v] 받는 쪽 번호 확인함 — ${checked}`] : has.added ? [`  [ ] (꼭 확인) 홈택스 → 조회/발급 → 전자세금계산서 → 목록조회(매입, 이 신고기간)에서 04 의 업체 세금계산서가 나오는지 — 우리 사업자등록번호(${reg})로 받은 것만 목록에 나옵니다. 안 나오는 업체(고유번호 등 다른 번호로 받은 것)는 그 몫을 빼야 합니다(수정세금계산서 기한이 지났으면 고칠 수 없음 — 부가가치세법 시행령 제70조 제1항 제6호)`] : ['  ( ) 세금계산서는 당초 신고 (10)에 이미 들어 있어 공급받는자 번호를 따로 확인하지 않아도 됩니다 — 불공제(17)를 공제(18)로 옮기는 것뿐']).flat(), '',
     '■ 세무서가 증빙을 요구하면 그때 내는 것(지금은 붙이지 않음)', ...(att.later ?? []).map(x => `  ( ) ${x}`), '',
     '■ 이유(사유서 1번과 같음)', `  ${corrReason(c)}`, '', `계산 버전 ${VAT_BUILD} — 화면 결과 아래 「지난 계산과 달라진 것」에서 이 금액이 어느 계산인지 확인할 수 있습니다.`, '판정은 참고이며 기관의 판단이 아닙니다 — 제출 전 금액·사실을 기관이 확인합니다. 돌려받은 세액은 세외수입으로 세입 처리합니다.'].join('\r\n');
@@ -408,7 +409,7 @@ export async function quarterFiles(it: QItem, org: string, reg: string, today: s
   mark('05 경정청구 사유서(붙임)'); await reasonDocPdf(one, org, reg, true, K, att);
   const xl = await bin(xlB);
   const checked = ev ? (ev.D.govs ?? []).find(x => x.name === org)?.sreg_checked?.[it.c.k] : undefined;
-  out.push({ name: P('00_먼저_읽기(제출_순서·기한).txt'), data: guide(it, org, reg, today, { nd, list: !!ls, added, xlsx: !!xl, card: !!cs }, pages, att, checked, waN) });
+  out.push({ name: P('00_먼저_읽기(제출_순서·기한).txt'), data: guide(it, org, reg, today, { nd, list: !!ls, added, xlsx: !!xl, card: !!cs, cardOk: !!(ev && (ev.D.govs ?? []).find(x => x.name === org)?.card_status) }, pages, att, checked, waN) });
   { const b = await bin(await K.save()); if (b) out.push({ name: P('01_경정청구서와_첨부서류(01~05).pdf'), data: b }); }
   for (const f of wa) out.push({ name: P(`${ATT_DIR}/${f.name}`), data: typeof f.data === 'string' ? CRLF(f.data) : f.data });
   if (ls) out.push({ name: P('04_매입처별_세금계산서합계표_밑자료.csv'), data: ls });

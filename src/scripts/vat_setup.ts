@@ -1,6 +1,6 @@
 /** /vat/setup/ 기관 설정 마법사(신고 담당). 5문항 → org.json + 시설 카드. localStorage 저장, 서버 없음, 개인정보 없음. */
 import { loadGovs, addRevenueFacilities, presetFacilities, facRows, normN, type RevGov } from './vat_org';
-import { FEE_NAME, type Fee, $, esc, setupGaps, srcBtn, helpWire, parseTable, matchFacilityName, loadData, getOrg, setOrg, downloadText, readJsonFile, facilityRule, facilityStatus, RUN_NAME, runName, STATUS_LABEL_SHORT, uid, ymd, reduceMotion, toast, vatConfirm, gridKeys, helpWire, type Data, type Org, type OrgFacility, type Run, type OrgKind , findOrgNo, orgNoNote , rulingsHtml } from './vat_rules';
+import { FEE_NAME, type Fee, $, esc, setupGaps, srcBtn, helpWire, parseTable, matchFacilityName, loadData, getOrg, setOrg, downloadText, readJsonFile, facilityRule, facilityStatus, RUN_NAME, runName, STATUS_LABEL_SHORT, uid, ymd, reduceMotion, toast, vatConfirm, gridKeys, type Data, type Org, type OrgFacility, type Run, type OrgKind , findOrgNo, orgNoNote , rulingsHtml } from './vat_rules';
 const D = loadData();
 if (D) init(D);
 function init(D: Data) {

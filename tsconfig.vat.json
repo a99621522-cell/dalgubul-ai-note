@@ -1,0 +1,10 @@
+{
+  // 부가세 화면 스크립트(브라우저에서 돌아가는 src/scripts/vat_*.ts)만 형식 검사 — 없는 변수·잘못된 속성을 빌드 전에 잡는다.
+  // 실행: npm run check:vat (CI: deploy_vat_gov.yml). 빌드는 astro(esbuild)가 하므로 여기서는 검사만(noEmit).
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"], "noEmit": true, "skipLibCheck": true,
+    "strict": false, "resolveJsonModule": true, "esModuleInterop": true, "types": ["astro/client"]
+  },
+  "include": ["src/env.d.ts", "src/scripts/vat_*.ts", "src/scripts/xlsx_write.ts", "src/scripts/pdf.ts"]
+}

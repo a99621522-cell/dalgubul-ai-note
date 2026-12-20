@@ -55,7 +55,7 @@ async function readHwp5(b: Uint8Array): Promise<{ text: string; tables: string[]
   return { text: lines.join('\n'), tables };
 }
 /* 한글 본문 스트림은 deflate 끝 뒤에 채움 바이트가 붙는 일이 있어 브라우저 DecompressionStream 이 끝에서 오류를 낸다 — 그때까지 푼 것을 쓴다 */
-async function inflateRaw(b: Uint8Array): Promise<Uint8Array> { const ds = new DecompressionStream('deflate-raw'); const w = ds.writable.getWriter(); void w.write(b).catch(() => { /* */ }); void w.close().catch(() => { /* */ }); const rd = ds.readable.getReader(); const parts: Uint8Array[] = []; let n = 0;
+async function inflateRaw(b: Uint8Array): Promise<Uint8Array> { const ds = new DecompressionStream('deflate-raw'); const w = ds.writable.getWriter(); void w.write(b as Uint8Array<ArrayBuffer>).catch(() => { /* */ }); void w.close().catch(() => { /* */ }); const rd = ds.readable.getReader(); const parts: Uint8Array[] = []; let n = 0;
   try { for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; } } catch (e) { if (!n) throw e; }
   const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; }
 /** 표 → 줄 글자(엑셀·한글로 저장한 신고서를 신고서 판독기에 넣을 때 — 행마다 칸을 띄어 한 줄) */

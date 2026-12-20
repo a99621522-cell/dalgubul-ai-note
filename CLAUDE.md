@@ -182,7 +182,10 @@ python3 scripts/collect.py --dry-run  # 어떤 항목이 잡히는지만 (Gemini
 python3 scripts/collect_dart.py --dry-run  # DART 대구 확장신호 후보만 (DART_KEY 필요)
 python3 scripts/collect.py            # 실제 초안 생성 (BIZINFO_KEY, GEMINI_KEY 필요)
 python3 scripts/approve.py            # 초안 승인
+npm run check:vat                     # 부가세 화면 스크립트 형식 검사(tsconfig.vat.json) — vat_*.ts 고친 뒤 빌드 전에
+scripts/vat_pack/run.sh <지자체> <자료 폴더> <결과 폴더> [이전 결과]  # 기관 자료로 분기 묶음 만들기·줄 대조·점검·분기 zip·공사별 엑셀(scripts/vat_pack/README.md)
 ```
+- 기관 자료(신고서·지출·내역서·홈택스 목록·실적표)와 결과 폴더는 저장소 밖에만 둔다. 가맹점 사업자번호 등은 `VAT_LOCAL_GOVS`, 공사별 엑셀의 금액 설명은 `GONGSA_LOCAL` 로컬 json 으로.
 
 ## 기업 사전 원칙
 - 전수 원칙: 팩토리온 목록의 모든 기업을 같은 형식으로. 특정 기업만 부각하는 코드·문구 금지

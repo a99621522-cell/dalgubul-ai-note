@@ -197,7 +197,7 @@ function init(D: Data) {
       assets.filter(a => a.group === k && a.common).forEach(a => { a.ratio0 = ratio; });
     }
     /* 본청·행정 공통(세무회계법인 2차 1번): 공급가액 비율 대신 입력한 기준으로, 기준이 없으면 (54)에 넣지 않고 처리할 것에 */
-    for (const [k] of gs) { const at = adminC[k] ?? 0; if (!at) continue; const a = adminIn[k]; const g = groups.find(x => x.key === k) ?? (() => { const ng = { key: k, name: groupName(k), taxable: taxableOf(gs.get(k)!), exempt: exemptIn[k] ?? 0, ratio: 0, common_tax: 0, nondeduct: 0 }; groups.push(ng); return ng; })();
+    for (const [k] of gs) { const at = adminC[k] ?? 0; if (!at) continue; const a = adminIn[k]; const g = groups.find(x => x.key === k) ?? (() => { const ng: Filing['groups'][number] = { key: k, name: groupName(k), taxable: taxableOf(gs.get(k)!), exempt: exemptIn[k] ?? 0, ratio: 0, common_tax: 0, nondeduct: 0 }; groups.push(ng); return ng; })();
       g.admin_tax = at; if (a && a.basis && a.tot > 0) { g.admin_basis = a.basis; g.admin_ex = a.ex; g.admin_tot = a.tot; g.admin_ratio = Math.min(1, a.ex / a.tot); g.admin_nondeduct = Math.floor(at * g.admin_ratio); add('54', 0, g.admin_nondeduct); }
       else adminNote.push(`${groupName(k)}: 본청·행정 공통 ${fmt(at)}원 — 3절에서 안분 기준(매입가액·예정공급가액·예정사용면적)을 넣기 전에는 (54)에 넣지 않았습니다(전액 공제로 보이지만 그대로 신고하면 과대공제). 기준은 유권해석으로 확인`); }
     /* 보조사업 지출(세무회계법인 2차 3번): 공제받은 부가세는 보조금 정산과 연결 */

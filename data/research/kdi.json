@@ -3,10 +3,28 @@
  "name": "한국개발연구원(KDI)",
  "group": "국내 연구",
  "home": "https://www.kdi.re.kr",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "첫 화면",
  "items": [
+  {
+   "title": "KDI 정책연구 KDI Journal of Economic Policy, November 2026 이번 호에서는 부동산 프로젝트 파이낸싱, 서울 아파트 전세가율, 에너지 운송 불확실성과 국제유가의 국내 소비자물가 전가 효과 등 다양한 경제 현안을 심층적으로 분석한 논문들을 확인하실 수 ",
+   "url": "https://www.kdi.re.kr/research/jep?pub_no=19385",
+   "date": "2026-12-18",
+   "summary": ""
+  },
+  {
+   "title": "#산업연구: 제조업",
+   "url": "https://www.kdi.re.kr/research/topicList?cd=G&sub=G01",
+   "date": "2026-12-15",
+   "summary": ""
+  },
+  {
+   "title": "공지사항 왓츠업 뉴스레터 89호가 도착했습니다! 일의 흐름에 맞춰 근로시간을 조금 더 유연하게 활용할 수 있다면 어떨까요? 주 52시간, 늘리기보다 '유연하게' 쓰는 게 먼저!! 지금 왓츠업 뉴스레터에서 확인해 보세요!! 2026.12.10",
+   "url": "https://www.kdi.re.kr/share/newsletter?vno=90",
+   "date": "2026-12-10",
+   "summary": ""
+  },
   {
    "title": "언론기고 대학생 선발 자율성 더 확대해야 완벽한 해답에 대한 믿음 경계, 작은 실험이라도 시작하고 신속히 보완하여 국가시험의 평가와 선발 방식 바꿔야 함. 2026.12.09",
    "url": "https://www.kdi.re.kr/share/pressContriView?bd_no=53810",
@@ -20,27 +38,21 @@
    "summary": ""
   },
   {
-   "title": "공지사항 왓츠업 뉴스레터 86호가 도착했습니다! 반도체는 호황인데 소비는 왜 더딜까? 유가는 빨리, 반도체는 천천히... 소비 회복이 더딘 이유!! 지금 왓츠업 뉴스레터에서 확인해 보세요! 2026.11.12",
-   "url": "https://www.kdi.re.kr/share/newsletter?vno=87",
-   "date": "2026-11-12",
+   "title": "KDI FOCUS 근로시간 상한규제, 어떻게 개선할까? 주 52시간제의 평균 영향은 미미하나 일부 제조업의 고용·성과를 제약할 수 있어, 노사 합의를 통한 탄력·선택적 근로시간제 활성화가 필요함 2026.12.07",
+   "url": "https://www.kdi.re.kr/research/focusView?pub_no=19347",
+   "date": "2026-12-07",
    "summary": ""
   },
   {
-   "title": "연구원 동정 KDI GKEDC-IDB Invest LAC 제조업 디지털전환 연수 성료 지난 10월 13일(화)부터 3일간, KDI-미주투자공사(IDB Invest) 공동으로 ‘KDI GKEDC-IDB Invest LAC 제조업 디지털전환 연수’를 개최함. 2026.11.11",
-   "url": "https://www.kdi.re.kr/share/centerView?bd_no=53615",
-   "date": "2026-11-11",
+   "title": "KDI 경제전망 KDI 경제전망, 2026 하반기 우리 경제는 반도체 호황에 따른 수출과 설비투자 호조가 지속되며 2026년(3.8%)에 이어 2027년에도 3.9%의 높은 성장률을 기록할 전망 2026.11.18",
+   "url": "https://www.kdi.re.kr/research/economy?pub_no=19321",
+   "date": "2026-11-18",
    "summary": ""
   },
   {
    "title": "연구원 동정 「2026 G20 글로벌 금융안정 콘퍼런스」 개최 지난 10월 27일(화), 재정경제부-KDI 주최로 '세계경제의 구조적 변화가 금융안정에 미치는 영향'을 진단하고자 콘퍼런스가 개최됨 2026.11.04",
    "url": "https://www.kdi.re.kr/share/centerView?bd_no=53613",
    "date": "2026-11-04",
-   "summary": ""
-  },
-  {
-   "title": "KDI FOCUS 노인요양시설의 숙련 간호인력 확충 효과와 정책 방향 노인요양시설의 숙련 간호인력 확충은 입소자의 의료 이용과 건강보험 진료비 지출을 줄이므로, 간호 인력의 배치 기준 개선과 장기요양보험 수가 보완이 필요함 2026.11.03",
-   "url": "https://www.kdi.re.kr/research/focusView?pub_no=19320",
-   "date": "2026-11-03",
    "summary": ""
   },
   {

@@ -3,10 +3,34 @@
  "name": "Semiconductor Industry Association (SIA)",
  "group": "해외 협회",
  "home": "https://www.semiconductors.org",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "SIA Statement on Updates to the Entity List",
+   "url": "https://www.semiconductors.org/sia-statement-on-updates-to-the-entity-list/",
+   "date": "2026-12-18",
+   "summary": ""
+  },
+  {
+   "title": "SIA Applauds Micron’s $25 Billion Advanced Semiconductor Packaging Investment in New York",
+   "url": "https://www.semiconductors.org/sia-applauds-microns-25-billion-advanced-semiconductor-packaging-investment-in-new-york/",
+   "date": "2026-12-17",
+   "summary": ""
+  },
+  {
+   "title": "Kim Schaich to Join SIA Team as Chief of Staff",
+   "url": "https://www.semiconductors.org/kim-schaich-to-join-sia-team-as-chief-of-staff/",
+   "date": "2026-12-17",
+   "summary": ""
+  },
+  {
+   "title": "SIA Applauds Major Semiconductor Manufacturing Investments by Samsung and TSMC in Texas",
+   "url": "https://www.semiconductors.org/sia-applauds-major-semiconductor-manufacturing-investments-by-samsung-and-tsmc-in-texas/",
+   "date": "2026-12-16",
+   "summary": ""
+  },
   {
    "title": "Global Semiconductor Sales Increase 5.9% Month-to-Month in October",
    "url": "https://www.semiconductors.org/global-semiconductor-sales-increase-5-9-month-to-month-in-october/",
@@ -53,24 +77,6 @@
    "title": "SIA Urges Senate to Pass Bipartisan Permitting Reform Legislation to Boost U.S. Competitiveness",
    "url": "https://www.semiconductors.org/sia-urges-senate-to-pass-bipartisan-permitting-reform-legislation-to-boost-u-s-competitiveness/",
    "date": "2026-11-04",
-   "summary": ""
-  },
-  {
-   "title": "Global Semiconductor Sales Increase 24.1% from Q2 2026 to Q3 2026",
-   "url": "https://www.semiconductors.org/global-semiconductor-sales-increase-24-1-from-q2-2026-to-q3-2026/",
-   "date": "2026-11-03",
-   "summary": ""
-  },
-  {
-   "title": "Professors from Columbia University and MIT to be Honored for Excellence in Semiconductor Research",
-   "url": "https://www.semiconductors.org/professors-from-columbia-university-and-mit-to-be-honored-for-excellence-in-semiconductor-research/",
-   "date": "2026-10-28",
-   "summary": ""
-  },
-  {
-   "title": "SIA Applauds GlobalFoundries Expansion Under U.S.-Japan Initiative",
-   "url": "https://www.semiconductors.org/sia-applauds-globalfoundries-expansion-under-u-s-japan-initiative/",
-   "date": "2026-10-14",
    "summary": ""
   }
  ],

@@ -3,94 +3,94 @@
  "name": "국가뿌리산업진흥센터(KPIC)",
  "group": "분야 기관",
  "home": "https://www.kpic.re.kr",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "첫 화면",
  "items": [
   {
    "title": "뿌리기업 확인서 신청",
    "url": "https://www.kpic.re.kr/cert/guide",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "전문기업 지정 신청",
    "url": "https://www.kpic.re.kr/spec/guide",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "기술 통계 산업 정보",
    "url": "https://www.kpic.re.kr/industry/survey/overview",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "자주 묻는 질문 (FAQ)",
    "url": "https://www.kpic.re.kr/news/faq",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "도움 요청 문의",
    "url": "https://www.kpic.re.kr/news/helpdesk",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "〃 심사 소요 기간 안내 #뿌리기업확인서",
    "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000011133",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "〃 뿌리기업 확인서 정보 변경 절차와 방법 안내 #뿌리기업확인서",
    "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000011132",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "〃 확인서 발급 신청 시 신청 구분(신규, 연장) #뿌리기업확인서",
    "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000011131",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": "",
    "excerpt": ""
   },
   {
    "title": "〃 확인서 출력 방법 #뿌리기업확인서",
    "url": "https://www.kpic.re.kr/news/faq?tab=confirmation&id=POST_00000000000005",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
+   "summary": ""
+  },
+  {
+   "title": "2027년 외국인 숙련기능인력 비자(E-7-4) 전환 관련 뿌리산업 분야 외국인유학생 상반기 기량검증 계획 공고 2026-12-17",
+   "url": "https://www.kpic.re.kr/business/notice/POST_00000000030279",
+   "date": "2026-12-17",
    "summary": ""
   },
   {
    "title": "2027년도 자동화공정 구축 지원사업 공고 2026-12-11",
    "url": "https://www.kpic.re.kr/business/notice/POST_00000000030135",
-   "date": "2026-12-11",
-   "summary": ""
-  },
-  {
-   "title": "뿌리산업 외국인 기술인력 양성대학 선정 계획 공고 2026-11-23",
-   "url": "https://www.kpic.re.kr/business/notice/POST_00000000029549",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": ""
   },
   {
    "title": "국가뿌리산업진흥센터 지원사업 안내 국가산업 발전에 기여하는 뿌리산업 기업 지원 사업 분야",
    "url": "https://www.kpic.re.kr/business/notice",
-   "date": "2026-12-11",
+   "date": "2026-12-17",
    "summary": ""
   },
   {
-   "title": "사업공고 2026년 뿌리산업 특화단지 지원사업 추가 공고 2026-08-25",
-   "url": "https://www.kpic.re.kr/business/notice/POST_00000000026777",
-   "date": "2026-12-11",
+   "title": "사업공고 뿌리산업 외국인 기술인력 양성대학 선정 계획 공고 2026-11-23",
+   "url": "https://www.kpic.re.kr/business/notice/POST_00000000029549",
+   "date": "2026-12-17",
    "summary": ""
   }
  ],

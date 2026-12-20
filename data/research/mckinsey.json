@@ -3,21 +3,153 @@
  "name": "McKinsey Insights",
  "group": "해외 컨설팅",
  "home": "https://www.mckinsey.com",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "rss(/insights/rss)",
  "items": [
   {
-   "title": "AI’s next power play: Perspectives on the future of AI infrastructure",
-   "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/ais-next-power-play-perspectives-on-the-future-of-ai-infrastructure",
-   "date": "2026-12-11",
-   "summary": "Data centers in space, advanced cooling, nuclear energy: New technologies and innovations could dramatically transform AI infrastructure over the next two decades."
+   "title": "China’s Rising Fashion Stars: From Domestic Champions to Global Challengers",
+   "url": "https://www.mckinsey.com/cn/our-insights/our-insights/chinese-fashion-brands-rise-from-domestic-champions-to-global-challengers",
+   "date": "2026-12-18",
+   "summary": "For decades, international fashion companies have viewed China primarily as a major consumer market and a critical link in their global supply chains. Increasingly, however, they need to look at China through another lens: as a source of formidable new competitors."
+  },
+  {
+   "title": "Economic conditions outlook, 2026",
+   "url": "https://www.mckinsey.com/mgi/our-research/economic-conditions-outlook",
+   "date": "2026-12-18",
+   "summary": "Our latest survey on economic sentiment finds that technological change is increasingly top of mind for respondents—for both its potential risks and its opportunities for growth."
+  },
+  {
+   "title": "Leading change at a legacy institution: Lessons from the World Bank",
+   "url": "https://www.mckinsey.com/capabilities/people-and-organization/our-insights/leading-change-at-a-legacy-institution-lessons-from-the-world-bank",
+   "date": "2026-12-18",
+   "summary": "The World Bank’s goals have profound real-world impact, from wider access to electricity to better healthcare. Achieving them means transforming how people work, think, and make decisions every day."
+  },
+  {
+   "title": "Pricing to win in corporate and commercial banking",
+   "url": "https://www.mckinsey.com/industries/financial-services/our-insights/pricing-to-win-in-corporate-and-commercial-banking",
+   "date": "2026-12-17",
+   "summary": "When pricing is done well, it can deepen relationships, improve profitability, and help support a bank’s growth strategy."
+  },
+  {
+   "title": "Beyond the balance sheet: Technology is reshaping commercial deposits",
+   "url": "https://www.mckinsey.com/industries/financial-services/our-insights/beyond-the-balance-sheet-technology-is-reshaping-commercial-deposits",
+   "date": "2026-12-17",
+   "summary": "As technology transforms corporate liquidity, banks will need to move beyond deposit-centric strategies and compete for a deeper role in client workflows."
+  },
+  {
+   "title": "How agentic modernization can break the tech-debt spiral to enable AI at scale",
+   "url": "https://www.mckinsey.com/capabilities/tech-and-ai/our-insights/how-agentic-modernization-can-break-the-tech-debt-spiral-to-enable-ai-at-scale",
+   "date": "2026-12-17",
+   "summary": "AI won’t automatically make legacy modernization easy. But it can help companies understand their technology estates to simplify scope before they modernize and then accelerate delivery."
+  },
+  {
+   "title": "Out-invent, don’t out-execute: Noubar Afeyan on turning ideas into companies",
+   "url": "https://www.mckinsey.com/industries/life-sciences/our-insights/out-invent-dont-out-execute-noubar-afeyan-on-turning-ideas-into-companies",
+   "date": "2026-12-17",
+   "summary": "The founder and CEO of Flagship Pioneering and cofounder and chairman of Moderna explains how future-back thinking and tackling uncertainty have led to the formation of 130-plus new companies."
+  },
+  {
+   "title": "Beyond backup: The new economics of battery storage at AI data centers",
+   "url": "https://www.mckinsey.com/industries/industrials/our-insights/beyond-backup-the-new-economics-of-battery-storage-at-ai-data-centers",
+   "date": "2026-12-17",
+   "summary": "The race to build AI data centers is becoming a race for electricity. Here’s how battery storage is helping operators get on line faster, stay ahead, and improve their economics."
+  },
+  {
+   "title": "From muscle to momentum: The velocity premium in synergy realization",
+   "url": "https://www.mckinsey.com/capabilities/m-and-a/our-insights/from-muscle-to-momentum-the-velocity-premium-in-synergy-realization",
+   "date": "2026-12-17",
+   "summary": "Ambition sets the ceiling on synergy value, but speed determines how much of it is reached. Our latest research shows what the fastest acquirers do differently, and where AI can help."
+  },
+  {
+   "title": "Agents need master data management, and it needs them",
+   "url": "https://www.mckinsey.com/capabilities/tech-and-ai/our-insights/agents-need-master-data-management-and-it-needs-them",
+   "date": "2026-12-16",
+   "summary": "AI agents are both dependents and orchestrators of master data. They need organized data to operate but can also do the work of keeping it organized, accessible, and trustworthy."
+  },
+  {
+   "title": "Competing in an escalation era: Six strategies for tech, media, and telecom",
+   "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/competing-in-an-escalation-era-six-strategies-for-tech-media-and-telecom",
+   "date": "2026-12-16",
+   "summary": "Tech, media, and telecom companies have helped build today’s AI-driven economy. Yet to compete in this dynamic era, many may have to choose a new strategy built around a unique advantage they can escalate."
+  },
+  {
+   "title": "The future of US consumer credit cards: Competing beyond the rewards race",
+   "url": "https://www.mckinsey.com/industries/financial-services/our-insights/the-future-of-us-consumer-cards-competing-beyond-the-rewards-race",
+   "date": "2026-12-16",
+   "summary": "As the rewards-based model reaches saturation, issuers need to evolve the ways in which they compete. Three new models could change the game."
+  },
+  {
+   "title": "AI in the Australian for-purpose sector: How to pilot safely",
+   "url": "https://www.mckinsey.com/au/our-insights/ai-in-the-australian-for-purpose-sector-how-to-pilot-safely",
+   "date": "2026-12-15",
+   "summary": "Choose a meaningful workflow—not another AI tool—to test value, manage risk, and build confidence across your organisation."
+  },
+  {
+   "title": "McKinsey Global Institute: 2026 in charts",
+   "url": "https://www.mckinsey.com/mgi/our-research/mckinsey-global-institute-2026-in-charts",
+   "date": "2026-12-15",
+   "summary": "Here are some of the McKinsey Global Institute’s favorite data visualizations from 2026."
+  },
+  {
+   "title": "Europe on the move: A conversation with EQT’s Christian Sinding",
+   "url": "https://www.mckinsey.com/featured-insights/insights-on-europe/podcasts-and-videos/europe-on-the-move-a-conversation-with-eqts-christian-sinding",
+   "date": "2026-12-15",
+   "summary": "The Scaleup Europe Fund, a blend of public and private capital, and managed by EQT Group, is providing the funding to keep Europe’s top deep-tech scale-ups at home and growing."
+  },
+  {
+   "title": "The trust imperative: Getting AI-era financial metrics right",
+   "url": "https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/the-trust-imperative-getting-ai-era-financial-metrics-right",
+   "date": "2026-12-15",
+   "summary": "Our study revealed flaws in how popular LLMs retrieve figures and calculate metrics. Here’s what investors, analysts, and CFOs need to know."
+  },
+  {
+   "title": "Rethinking work for the AI era: A conversation with UKG’s Prakash Kota",
+   "url": "https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights/rethinking-work-for-the-ai-era-a-conversation-with-ukgs-prakash-kota",
+   "date": "2026-12-15",
+   "summary": "UKG’s chief transformation officer explains why companies should redesign work around AI and why the people side of change matters most for progress."
+  },
+  {
+   "title": "State of Customer Care 2027: Leaders pull ahead in race to agentic value",
+   "url": "https://www.mckinsey.com/capabilities/operations/our-insights/state-of-customer-care-2027-leaders-pull-ahead-in-race-to-agentic-value",
+   "date": "2026-12-14",
+   "summary": "McKinsey’s sixth State of Customer Care survey finds frontrunner companies are turning customer care AI into stronger economics, new ways of working, and better outcomes for customers."
+  },
+  {
+   "title": "A new way to forecast and shape the future",
+   "url": "https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/a-new-way-to-forecast-and-shape-the-future",
+   "date": "2026-12-14",
+   "summary": "Grounding forecasts in business decisions and using AI to reveal underlying assumptions can improve outcomes."
+  },
+  {
+   "title": "High five: Scrolling through 2026",
+   "url": "https://www.mckinsey.com/quarterly/the-five-fifty/five-fifty-high-five-scrolling-through-2026",
+   "date": "2026-12-14",
+   "summary": "What captured our readers’ attention this year? From rising AI costs to the power of brain capital to quantum computing’s potential, revisit our five most popular editions of 2026."
+  },
+  {
+   "title": "How Visma is building a software business for the AI era",
+   "url": "https://www.mckinsey.com/capabilities/m-and-a/our-insights/how-visma-is-building-a-software-business-for-the-ai-era",
+   "date": "2026-12-14",
+   "summary": "What does it take to scale a software business in the AI age? Visma’s CEO Merete Hverven shares lessons on acquisitions, innovation, and building an organization ready for change."
+  },
+  {
+   "title": "Brian G. Donley, MD, on inspiring purpose and embracing innovation",
+   "url": "https://www.mckinsey.com/industries/healthcare/our-insights/brian-g-donley-md-on-inspiring-purpose-and-embracing-innovation",
+   "date": "2026-12-14",
+   "summary": "Brian G. Donley, MD, president and CEO of NewYork-Presbyterian, discusses how building a culture of continuous learning and unabashed creativity leads to better ideas and patient outcomes."
   },
   {
    "title": "The more AI can do, the more purpose matters",
    "url": "https://www.mckinsey.com/capabilities/people-and-organization/our-insights/the-more-ai-can-do-the-more-purpose-matters",
    "date": "2026-12-11",
    "summary": "AI expands possibilities, but people determine which ones are worth pursuing. As human work becomes more about judgment, purpose helps employees make choices aligned with the organization’s goals."
+  },
+  {
+   "title": "AI’s next power play: Perspectives on the future of AI infrastructure",
+   "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/ais-next-power-play-perspectives-on-the-future-of-ai-infrastructure",
+   "date": "2026-12-11",
+   "summary": "Data centers in space, advanced cooling, nuclear energy: New technologies and innovations could dramatically transform AI infrastructure over the next two decades."
   },
   {
    "title": "Scaling agentic AI across the healthcare revenue cycle",
@@ -38,16 +170,16 @@
    "summary": "Kaylin Voss, chief revenue officer of Salesforce’s AI Labs, explains how the business, which operates like a venture firm inside Salesforce, uses AI to help sales teams spend more time with customers."
   },
   {
-   "title": "The future of marketing: Unlocking enterprise growth with AI",
-   "url": "https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights/the-future-of-marketing-unlocking-enterprise-growth-with-ai",
-   "date": "2026-12-10",
-   "summary": "CEOs expect measurable growth from marketing. CMOs can reinvent marketing using agentic AI as a true engine of growth, but success requires redesigning the organization, not just adopting the tools."
-  },
-  {
    "title": "Business value and disruption from AI",
    "url": "https://www.mckinsey.com/mgi/our-research/business-value-and-disruption-from-ai",
    "date": "2026-12-10",
    "summary": "AI will expand value while disrupting who holds it. With up to $12 trillion at stake by 2035, businesses should look to the competitive advantages that AI strengthens and move early."
+  },
+  {
+   "title": "The future of marketing: Unlocking enterprise growth with AI",
+   "url": "https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights/the-future-of-marketing-unlocking-enterprise-growth-with-ai",
+   "date": "2026-12-10",
+   "summary": "CEOs expect measurable growth from marketing. CMOs can reinvent marketing using agentic AI as a true engine of growth, but success requires redesigning the organization, not just adopting the tools."
   },
   {
    "title": "Why OpenAI’s chief economist is bullish on humans",
@@ -98,154 +230,22 @@
    "summary": "McKinsey helped found Data Insights for Social and Humanitarian Action (DISHA), a UN Global Pulse-led initiative that brings together humanitarian organizations, technology companies, data providers, and funders. The coalition is turning advances in AI and data into tools that can help disaster resp"
   },
   {
-   "title": "Where physical and digital AI meet: A talk with Trimble CEO Rob Painter",
-   "url": "https://www.mckinsey.com/industries/engineering-construction-and-building-materials/our-insights/where-physical-and-digital-ai-meet-a-talk-with-trimble-ceo-rob-painter",
-   "date": "2026-12-08",
-   "summary": "The leader reflects on his company’s evolution from GPS pioneer to construction technology leader and on how AI could transform the way the built world is designed and constructed."
-  },
-  {
    "title": "Retail banking: Is remote advisory the key to keeping your customers?",
    "url": "https://www.mckinsey.com/industries/financial-services/our-insights/retail-banking-is-remote-advisory-the-key-to-keeping-your-customers",
    "date": "2026-12-08",
    "summary": "Neobanks and AI agents are reshaping customer expectations. Remote advisory offers retail banks a way to compete by deepening customer relationships."
   },
   {
+   "title": "Where physical and digital AI meet: A talk with Trimble CEO Rob Painter",
+   "url": "https://www.mckinsey.com/industries/engineering-construction-and-building-materials/our-insights/where-physical-and-digital-ai-meet-a-talk-with-trimble-ceo-rob-painter",
+   "date": "2026-12-08",
+   "summary": "The leader reflects on his company’s evolution from GPS pioneer to construction technology leader and on how AI could transform the way the built world is designed and constructed."
+  },
+  {
    "title": "More than machines: Building community on the gym floor",
    "url": "https://www.mckinsey.com/industries/consumer-packaged-goods/our-insights/more-than-machines-building-community-on-the-gym-floor",
    "date": "2026-12-08",
    "summary": "Informed customers aren’t always loyal ones. Life Fitness / Hammer Strength CEO Jim Pisani explains why his executives spend time in the field and what that’s taught him about keeping people engaged."
-  },
-  {
-   "title": "Granularity of growth in a turbulent era",
-   "url": "https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/granularity-of-growth-in-a-turbulent-era",
-   "date": "2026-12-08",
-   "summary": "The growth engines of the past decade are faltering, but others are accelerating. New technologies can help leaders find pockets of profitable growth amid disruptive trends."
-  },
-  {
-   "title": "Mastering the high-stakes art of pharma production ramp-ups",
-   "url": "https://www.mckinsey.com/capabilities/operations/our-insights/mastering-the-high-stakes-art-of-pharma-production-ramp-ups",
-   "date": "2026-12-07",
-   "summary": "As a historic wave of investment brings new manufacturing facilities online, pharma companies can maximize the value of their capital expenditure through ramp-up excellence."
-  },
-  {
-   "title": "‘Guardrails before scale’ key to speed in agentic software development",
-   "url": "https://www.mckinsey.com/capabilities/tech-and-ai/our-insights/guardrails-before-scale-key-to-speed-in-agentic-software-development",
-   "date": "2026-12-07",
-   "summary": "Sonatype CEO Bhagwat Swaroop makes a case for redesigning software development around continuous verification, developer-native governance, and machine-speed guardrails."
-  },
-  {
-   "title": "How to succeed in a shifting cementitious, concrete, and aggregates market",
-   "url": "https://www.mckinsey.com/industries/engineering-construction-and-building-materials/our-insights/how-to-succeed-in-a-shifting-cementitious-concrete-and-aggregates-market",
-   "date": "2026-12-07",
-   "summary": "After years of growth, the cement, concrete, and aggregates industry faces a shift away from clinker that could change where value is created, how portfolios are built, and how operations are run."
-  },
-  {
-   "title": "2026: The year in charts",
-   "url": "https://www.mckinsey.com/featured-insights/year-in-review/year-in-charts",
-   "date": "2026-12-07",
-   "summary": "Here’s a look back at some of our favorite data visualizations from the year."
-  },
-  {
-   "title": "The new CPG growth equation: Global scale, local relevance",
-   "url": "https://www.mckinsey.com/industries/consumer-packaged-goods/our-insights/the-new-cpg-growth-equation-global-scale-local-relevance",
-   "date": "2026-12-07",
-   "summary": "As discovery moves from the shelf to social feeds and AI platforms, local brands are outcompeting global CPG companies on relevance. Learning from three types of local winners, and from one global CEO’s perspective, can help incumbents fight back."
-  },
-  {
-   "title": "2026: Overall top ten insights",
-   "url": "https://www.mckinsey.com/featured-insights/year-in-review/year-in-insights",
-   "date": "2026-12-07",
-   "summary": "McKinsey’s most-read insights of 2026 reveal where AI creates real value—and how leadership adapted to make it happen."
-  },
-  {
-   "title": "Fit for the race: The anatomy of an AI-native organization",
-   "url": "https://www.mckinsey.com/capabilities/people-and-organization/our-insights/fit-for-the-race-the-anatomy-of-an-ai-native-organization",
-   "date": "2026-12-07",
-   "summary": "The structure of AI-native companies provides established organizations with valuable insights as they rethink their operating models for an agentic future."
-  },
-  {
-   "title": "Where trailblazer meets tradition: Figen Ulgen at Daiichi Life Group",
-   "url": "https://www.mckinsey.com/industries/financial-services/our-insights/where-trailblazer-meets-tradition-figen-ulgen-at-daiichi-life-group",
-   "date": "2026-12-07",
-   "summary": "Daiichi’s group chief data and AI officer talks about trading speed for stewardship, protecting lifetime employment in the age of AI, and why success by 2030 means no one will notice the AI at all."
-  },
-  {
-   "title": "Reflections from COP31: For companies, ‘a practical shift to action’",
-   "url": "https://www.mckinsey.com/capabilities/sustainability/our-insights/reflections-from-cop31-for-companies-a-practical-shift-to-action",
-   "date": "2026-12-04",
-   "summary": "The official negotiations did not result in an agreement, but the United Nations Conference of the Parties in Antalya highlighted the business case for climate action—whether the threefold returns on adaptation spending or increasingly cost-competitive clean technologies."
-  },
-  {
-   "title": "Heeding the call to serve: An interview with Doug Beck",
-   "url": "https://www.mckinsey.com/industries/public-sector/our-insights/heeding-the-call-to-serve-an-interview-with-doug-beck",
-   "date": "2026-12-04",
-   "summary": "The former Apple executive, combat veteran, and Defense Innovation Unit director discusses service-oriented leadership, AI’s fundamental questions, and how collaboration can shape America’s future."
-  },
-  {
-   "title": "Author Talks: Why broken hierarchies are so hard to fix",
-   "url": "https://www.mckinsey.com/featured-insights/mckinsey-on-books/author-talks-why-broken-hierarchies-are-so-hard-to-fix",
-   "date": "2026-12-04",
-   "summary": "Hierarchies can help organizations thrive—or leave employees competing for power and recognition. Stanford professor Nir Halevy explores what separates healthy hierarchies from harmful ones."
-  },
-  {
-   "title": "Bridging the AI value gap",
-   "url": "https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/bridging-the-ai-value-gap",
-   "date": "2026-12-04",
-   "summary": "Capturing value from AI isn’t a technology problem—it’s an organizational one. Business leaders need to move away from scattered experiments to a full redesign of their operating model."
-  },
-  {
-   "title": "Not too big or too small: The Goldilocks level for rewiring government",
-   "url": "https://www.mckinsey.com/industries/public-sector/our-insights/not-too-big-or-too-small-the-goldilocks-level-for-rewiring-government",
-   "date": "2026-12-03",
-   "summary": "The key to scaling government digital transformations may lie in choosing the right unit of change: end-to-end domains rather than individual use cases or entire agencies."
-  },
-  {
-   "title": "AI is changing the way consumers shop. Are CMOs ready?",
-   "url": "https://www.mckinsey.com/capabilities/growth-marketing-and-sales/our-insights/ai-is-changing-the-way-consumers-shop-are-cmos-ready",
-   "date": "2026-12-03",
-   "summary": "The era of campaign-centric marketing is fast becoming obsolete—yet fewer than 10 percent of marketing functions have rebuilt their work to keep pace. Five capabilities can help CMOs close the gap."
-  },
-  {
-   "title": "Geopolitics and the geometry of global trade: December 2026 update",
-   "url": "https://www.mckinsey.com/mgi/our-research/global-trade-regional-updates",
-   "date": "2026-12-03",
-   "summary": ""
-  },
-  {
-   "title": "Insurance’s moonshot: Automated, end-to-end claims processing",
-   "url": "https://www.mckinsey.com/industries/financial-services/our-insights/insurances-moonshot-automated-end-to-end-claims-processing",
-   "date": "2026-12-03",
-   "summary": "Assured CEO and Cofounder Justin Lewis-Weber weighs in on how AI could move the efficient frontier in claims and achieve a goal long thought to be impossible."
-  },
-  {
-   "title": "How federal leaders can help unlock US defense manufacturing",
-   "url": "https://www.mckinsey.com/industries/public-sector/our-insights/how-federal-leaders-can-help-unlock-us-defense-manufacturing",
-   "date": "2026-12-02",
-   "summary": "A survey of 150 US defense suppliers reveals how government and industry can work together to achieve the production levels required to meet surging demand."
-  },
-  {
-   "title": "The AI value gap: Adoption everywhere, value still emerging",
-   "url": "https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/the-ai-value-gap-adoption-everywhere-value-still-emerging",
-   "date": "2026-12-02",
-   "summary": "AI adoption is widespread, but its impact has yet to appear in most companies’ earnings. Closing that gap requires more than deploying new technology: organizations need to rethink how they operate to convert AI investments into measurable, lasting value."
-  },
-  {
-   "title": "Fixing the AI bottleneck: Get more value from the compute you already have",
-   "url": "https://www.mckinsey.com/capabilities/quantumblack/our-insights/fixing-the-ai-bottleneck-get-more-value-from-the-compute-you-already-have",
-   "date": "2026-12-01",
-   "summary": "Smarter allocation of compute could be worth $68 billion of additional economic value."
-  },
-  {
-   "title": "The outlook for packaging demand in North America: Lessons from grocery",
-   "url": "https://www.mckinsey.com/industries/packaging-and-paper/our-insights/the-outlook-for-packaging-demand-in-na-lessons-from-grocery",
-   "date": "2026-12-01",
-   "summary": "The latest grocery research points to a packaging market facing uneven growth, changing consumer needs, and increasing pressure to adapt."
-  },
-  {
-   "title": "Agentic supply chain: A new operating model for a volatile world",
-   "url": "https://www.mckinsey.com/capabilities/operations/our-insights/agentic-supply-chain-a-new-operating-model-for-a-volatile-world",
-   "date": "2026-12-01",
-   "summary": "Resilience doesn’t mean redundancy everywhere. Leaders can keep core operations lean, make structural moves to target the biggest risks, and use AI agents to act before shortages hit."
   }
  ],
  "note": "",

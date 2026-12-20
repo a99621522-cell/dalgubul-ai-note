@@ -3,10 +3,22 @@
  "name": "中 공업정보화부(MIIT)",
  "group": "해외 정부",
  "home": "https://www.miit.gov.cn",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "工业和信息化部召开信息通信行业电信网络诈骗前端治理工作会议",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_4571eb83d43448d689e5205f19483c23.html",
+   "date": "2026-12-17",
+   "summary": ""
+  },
+  {
+   "title": "中国候选人成功当选亚太电信组织秘书长",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_63fda9a8c6bb43bbba310f23aab681df.html",
+   "date": "2026-12-15",
+   "summary": ""
+  },
   {
    "title": "工业和信息化部党组传达学习中央经济工作会议精神",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_bbedf3069e654b9ca9d6c62811ccbb9a.html",

@@ -3,69 +3,69 @@
  "name": "IDC Press Releases",
  "group": "해외 컨설팅",
  "home": "https://www.idc.com",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "rss(/feed)",
  "items": [
   {
-   "title": "India’s PC Market Declines 8.9% YoY in 3Q 2026 as Demand Slumps Across Product Categories",
-   "url": "https://www.idc.com/resource-center/blog/india-pc-market-decline-3q-2026/",
+   "title": "Did IDC’s 60% Private IT Infrastructure Prediction Hold?",
+   "url": "https://www.idc.com/resource-center/blog/did-idcs-60-private-it-infrastructure-prediction-hold/",
+   "date": "2026-12-18",
+   "summary": "In October 2025, IDC FutureScape: Worldwide Digital Infrastructure 2026 Predictions said that by 2026, 60% of enterprises would actively reinvest in private IT infrastructure to improve hybrid cloud consistency, data privacy, business resilience, performance and cost optimization. Andrew Buss, Senio"
+  },
+  {
+   "title": "AI Corridors: Why the Network Increasingly Decides How Much of Your GPU Investment You Can Use",
+   "url": "https://www.idc.com/resource-center/blog/ai-corridors-why-the-network-increasingly-decides-how-much-of-your-gpu-investment-you-can-use/",
+   "date": "2026-12-18",
+   "summary": "Network delays can leave GPUs idle while they wait for data, even though you&#8217;re still paying for that compute capacity. IDC&#8217;s latest research finds that network performance, not GPU supply or power availability alone, increasingly shapes how much productive compute organizations get from"
+  },
+  {
+   "title": "72% of Organizations Ran Over Budget on Agentic AI. Dashboards Alone Haven’t Fixed It.",
+   "url": "https://www.idc.com/resource-center/blog/agentic-ai-overspending-webinar-recap-1/",
+   "date": "2026-12-18",
+   "summary": "72% of the organizations IDC talked to ran over budget on agentic AI in the last 12 months. That&#8217;s worldwide. Alessandro Perilli, VP Research, AI Economics at IDC, told webinar attendees that in the large majority of cases, the overspend was not intentional. This is the first of two recaps fro"
+  },
+  {
+   "title": "CES 2027: IDC Analysts Expect AI Agents and Physical AI to Lead",
+   "url": "https://www.idc.com/resource-center/blog/ces-2027-idc-analysts-expect-ai-agents-and-physical-ai-to-lead/",
+   "date": "2026-12-17",
+   "summary": "AI agents and physical AI top our analysts’ expectations for CES 2027, even in a down year for PCs. CES opens in Las Vegas on January 6, and our IDC analysts will be on the ground through January 9. They’ll hear directly from the teams building these products and judge which announcements matter. Be"
+  },
+  {
+   "title": "How Much of Your 2027 Tech Budget Increase Is Just Higher Prices?",
+   "url": "https://www.idc.com/resource-center/blog/how-much-of-your-2027-tech-budget-increase-is-just-higher-prices/",
+   "date": "2026-12-17",
+   "summary": "What&#8217;s happening in enterprise 2027 technology budget planning? Most enterprises will be spending more on technology in 2027, and a large share of that increase will buy no new capability. IDC&#8217;s November 2026 survey found that 59% of enterprises worldwide plan significantly higher budget"
+  },
+  {
+   "title": "The AI Factory Needs Different Operators: Why 40% of Ops Staffing Budgets Will Shift",
+   "url": "https://www.idc.com/resource-center/blog/ai-factory-why-staffing-budgets-will-shift/",
+   "date": "2026-12-17",
+   "summary": "A green dashboard used to mean the server was up. In an AI factory it says very little, because uptime doesn&#8217;t tell you how many tokens the GPUs produced for the money. IDC predicts that by 2029, G2000 infrastructure organizations will shift 40% of their operations staffing budget from uptime "
+  },
+  {
+   "title": "Platform Teams Can Govern AI Agents by Enforcing Rules Outside the Agent",
+   "url": "https://www.idc.com/resource-center/blog/platform-teams-can-govern-ai-agents-by-enforcing-rules-outside-the-agent/",
+   "date": "2026-12-16",
+   "summary": "In the past 12 months, 56% of organizations experienced a production incident caused or worsened by AI- or agent-generated code, and 16% described the impact as significant (source: IDC&#8217;s Platform Engineering and DevOps Survey, September 2026). Incidents like these are why trust has become the"
+  },
+  {
+   "title": "FutureScape 2027: The CFO Becomes an AI Economics Architect",
+   "url": "https://www.idc.com/resource-center/blog/futurescape-2027-the-cfo-becomes-an-ai-economics-architect/",
+   "date": "2026-12-15",
+   "summary": "The CFO&#8217;s role is expanding from financial steward to AI economics architect. Once AI agents take on finance work, each one has a cost to run and a value it delivers, and someone has to own both numbers. That shift is at the center of IDC&#8217;s FutureScape report AI Economics and CFO Driven "
+  },
+  {
+   "title": "Who Is That Agent? Why CISOs Will Move Non-Human Identity onto Blockchain Ledgers",
+   "url": "https://www.idc.com/resource-center/blog/cisos-will-move-agent-identity-to-blockchain/",
+   "date": "2026-12-15",
+   "summary": "Most CISOs will tell you their identity program already struggles with people. Joiners, movers, and leavers slip through the cracks. Now add agents. IDC forecasts that more than 1 billion AI agents will be active worldwide by 2029, and the identity systems in place today were not built to give each "
+  },
+  {
+   "title": "Context Is What Earns AI Agents Their Autonomy",
+   "url": "https://www.idc.com/resource-center/blog/context-is-what-earns-ai-agents-their-autonomy/",
    "date": "2026-12-14",
-   "summary": "India PC market fell 8.9% YoY to 4.5M units in 3Q 2026 as consumer demand dropped 16.3%, while channel stocking lifted commercial. The post India&#8217;s PC Market Declines 8.9% YoY in 3Q 2026 as Demand Slumps Across Product Categories appeared first on IDC ."
-  },
-  {
-   "title": "Vendor Convergence Is Rewriting How Technology Leaders Buy AI Capabilities",
-   "url": "https://www.idc.com/resource-center/blog/vendor-convergence-is-rewriting-how-technology-leaders-buy-ai-capabilities/",
-   "date": "2026-12-11",
-   "summary": "It used to be that markets had competitive lines separating the vendors in each one. No more. Familiar vendors are now showing up in markets with adjacent or completely unrelated capabilities. An IT service management vendor can now offer CRM and a CRM vendor can offer IT service management. Data pl"
-  },
-  {
-   "title": "AI Is Cracking Decades-Old Math Problems and What It Means for Enterprise AI",
-   "url": "https://www.idc.com/resource-center/blog/enterprise-ai-verification-math-breakthroughs/",
-   "date": "2026-12-11",
-   "summary": "AI is solving decades-old math problems. IDC explains why enterprise AI verification, not generation, decides who scales AI with trust. The post AI Is Cracking Decades-Old Math Problems and What It Means for Enterprise AI appeared first on IDC ."
-  },
-  {
-   "title": "AWS re:Invent 2026: Interconnect Multicloud Reaches GA Across Three Clouds and an Ops Agent for Networking Arrives in Preview",
-   "url": "https://www.idc.com/resource-center/blog/aws-reinvent-2026-interconnect-multicloud-reaches-ga-across-three-clouds-and-an-ops-agent-for-networking-arrives-in-preview/",
-   "date": "2026-12-10",
-   "summary": "IDC&#8217;s Enterprise Infrastructure Pulse Survey for Networking shows 60.2% of enterprises expect a major or severe impact of AI on their network in the next two years. That puts both cloud providers and enterprises under pressure to get their networks ready for the AI era.&#160; That was the back"
-  },
-  {
-   "title": "Ethernet Switch Market Surges 51.4% to $22.3B in 3Q26 as AI Infrastructure Demand Drives Record Datacenter Spending",
-   "url": "https://www.idc.com/resource-center/blog/ethernet-switch-market-surges-51-4-to-22-3b-in-3q26-as-ai-infrastructure-demand-drives-record-datacenter-spending/",
-   "date": "2026-12-10",
-   "summary": "What happened in the Ethernet switch and router markets in 3Q26? In the third quarter of 2026 (3Q26), the worldwide Ethernet switch market reached $22.3B, growing 51.4% year over year (YoY), according to IDC&#8217;s Quarterly Ethernet Switch Tracker. Key highlights from the quarter by segment includ"
-  },
-  {
-   "title": "Enterprise WLAN Market Grows 24.4% to $3.3 Billion in 3Q26, Driven by Accelerating Wi-Fi 7 Adoption",
-   "url": "https://www.idc.com/resource-center/blog/enterprise-wlan-market-grows-24-4-to-3-3-billion-in-3q26-driven-by-accelerating-wi-fi-7-adoption/",
-   "date": "2026-12-10",
-   "summary": "What happened in the WLAN market in 3Q26? The worldwide WLAN market reached $3.3B in the third quarter of 2026 (3Q26), growing 24.4% year over year (YoY) — an acceleration from the 23.2% growth in 2Q26. The results show that the enterprise campus, branch and edge network refresh momentum continued, "
-  },
-  {
-   "title": "FutureScape 2027: How AI Factories Will Rewrite IT",
-   "url": "https://www.idc.com/resource-center/blog/futurescape-2027-how-ai-factories-will-rewrite-it/",
-   "date": "2026-12-10",
-   "summary": "Enterprises already run AI in more than one place. In IDC&#8217;s October 2026 AI View survey, 95% of organizations reported AI deployments in both cloud and dedicated, on-premises or colocation environments. Far fewer can verify what those deployments decide: only 14% have a repeatable way to conti"
-  },
-  {
-   "title": "EMEA FutureScape 2027: How The Great Rewrite Is Reshaping Enterprise Tech And What You Need to do About It",
-   "url": "https://www.idc.com/resource-center/blog/idc-emea-predictions-for-2027/",
-   "date": "2026-12-09",
-   "summary": "The last couple of years have seen double-digit IT spend growth, some of the strongest since 1996, and AI is the reason. But the spending is the easy part. The harder question for tech providers is what happens to the stack, the buyer and the contract once AI agents do the work. We are calling [&#82"
-  },
-  {
-   "title": "Xiaomi 18 Pro: A Flagship Worth Seeking Out, and a Sign of Xiaomi’s Climb Upmarket",
-   "url": "https://www.idc.com/resource-center/blog/xiaomi-18-pro-a-flagship-worth-seeking-out-and-a-sign-of-xiaomis-climb-upmarket/",
-   "date": "2026-12-08",
-   "summary": "Disclosure: Xiaomi provided the review unit. Opinions are my own. I have spent a few weeks with the Xiaomi 18 Pro, and my short verdict is this: it is a strong premium flagship, priced in line with its rivals, that includes things traditional flagships leave out. Global availability is limited, and "
-  },
-  {
-   "title": "Why did Indonesia’s PC Market Decline in Q3 2026",
-   "url": "https://www.idc.com/resource-center/blog/indonesia-pc-market-q3-2026-decline/",
-   "date": "2026-12-07",
-   "summary": "Indonesia PC market shipments fell 29.5% YoY to 880.5K units in Q3 2026. IDC explains the price, inventory, and Rupiah pressures and the 2028 outlook. The post Why did Indonesia’s PC Market Decline in Q3 2026 appeared first on IDC ."
+   "summary": "As an industry analyst, I spend my days tracking the markets and the trends reshaping technology and driving adoption. In 2026, one word came up again and again in my conversations with vendors and colleagues across every domain: context. Whether they were data vendors, AI platform vendors, applicat"
   }
  ],
  "note": "",

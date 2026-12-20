@@ -3,14 +3,56 @@
  "name": "BCG Publications",
  "group": "해외 컨설팅",
  "home": "https://www.bcg.com",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
+   "title": "Marketing and Sales",
+   "url": "https://www.bcg.com/capabilities/marketing-sales/overview",
+   "date": "2026-12-18",
+   "summary": ""
+  },
+  {
+   "title": "AI in Auto Sales: Making Every Lead Count",
+   "url": "https://www.bcg.com/publications/2026/how-automakers-use-ai-lead-management",
+   "date": "2026-12-18",
+   "summary": ""
+  },
+  {
    "title": "Technology Industry",
    "url": "https://www.bcg.com/industries/technology-media-telecommunications/technology-industry",
-   "date": "2026-12-14",
+   "date": "2026-12-17",
+   "summary": ""
+  },
+  {
+   "title": "Leading in the Age of Messaging",
+   "url": "https://www.bcg.com/publications/2026/rich-messaging-customer-engagement",
+   "date": "2026-12-17",
+   "summary": ""
+  },
+  {
+   "title": "Artificial Intelligence",
+   "url": "https://www.bcg.com/capabilities/artificial-intelligence",
+   "date": "2026-12-15",
+   "summary": ""
+  },
+  {
+   "title": "Seeking New Challenges: Exploring the Future with Curiosity in the AI Age",
+   "url": "https://www.bcg.com/united-states/work-and-culture/leadership-spotlights/exploring-the-future-with-curiosity-in-the-ai-age",
+   "date": "2026-12-15",
+   "summary": ""
+  },
+  {
+   "title": "Cybersecurity and Digital Risk",
+   "url": "https://www.bcg.com/capabilities/digital-technology-data/cybersecurity-digital-risk-management",
+   "date": "2026-12-15",
+   "summary": ""
+  },
+  {
+   "title": "AI Has Accelerated the Race to Post-Quantum Cryptography",
+   "url": "https://www.bcg.com/publications/2026/ai-accelerates-post-quantum-cryptography-migration",
+   "date": "2026-12-15",
    "summary": ""
   },
   {
@@ -29,30 +71,6 @@
    "title": "The Always-On Retail Line Review",
    "url": "https://www.bcg.com/publications/2026/agentic-ai-retail-line-reviews",
    "date": "2026-12-14",
-   "summary": ""
-  },
-  {
-   "title": "Principal Investors and Private Equity",
-   "url": "https://www.bcg.com/industries/principal-investors-private-equity/overview",
-   "date": "2026-12-10",
-   "summary": ""
-  },
-  {
-   "title": "Le Canada investit de nouveau : comment faire durer cet élan?",
-   "url": "https://www.bcg.com/publications/2026/le-canada-investit-de-nouveau-comment-faire-durer-cet-elan",
-   "date": "2026-12-10",
-   "summary": ""
-  },
-  {
-   "title": "Customer Journey",
-   "url": "https://www.bcg.com/capabilities/customer-insights/customer-journey",
-   "date": "2026-12-10",
-   "summary": ""
-  },
-  {
-   "title": "How AI Is Reshaping the Consumer Purchase Journey",
-   "url": "https://www.bcg.com/publications/2026/how-consumers-use-ai-to-shop-and-buy",
-   "date": "2026-12-10",
    "summary": ""
   }
  ],

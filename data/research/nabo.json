@@ -3,10 +3,22 @@
  "name": "국회예산정책처(NABO)",
  "group": "국내 연구",
  "home": "https://www.nabo.go.kr",
- "fetched": "2026-12-14",
+ "fetched": "2026-12-20",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "2026년 개정세법 심의 결과 및 주요 내용 N",
+   "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9610&key=2509250001",
+   "date": "2026-12-18",
+   "summary": ""
+  },
+  {
+   "title": "2027년도 예산안 심의결과 N",
+   "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9609&key=2509250001",
+   "date": "2026-12-18",
+   "summary": ""
+  },
   {
    "title": "[특별보고서 I] 글로벌 미래전략산업 현황분석: 반도체",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9572&key=2509250001",
@@ -52,18 +64,6 @@
   {
    "title": "소재‧부품‧장비 지원사업 평가",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9540&key=2509250001",
-   "date": "2026-11-13",
-   "summary": ""
-  },
-  {
-   "title": "국가전략기술 육성 재정사업 평가",
-   "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9539&key=2509250001",
-   "date": "2026-11-13",
-   "summary": ""
-  },
-  {
-   "title": "재난안전사업 관리체계 평가",
-   "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9538&key=2509250001",
    "date": "2026-11-13",
    "summary": ""
   }

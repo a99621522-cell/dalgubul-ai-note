@@ -133,7 +133,24 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
   await pg.click(`.rf-qc button[data-qsent="${key}"]`); await pg.waitForTimeout(200);
   await pg.setViewportSize({ width: 390, height: 844 }); await pg.waitForTimeout(400);
   const hs = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); await pg.setViewportSize({ width: 1366, height: 768 });
-  ok('G26b 「세무서에 냈음」을 누르면 \'제출함\'으로 맨 아래 · 휴대폰 폭 가로 스크롤 없음', sent.last && sent.cls && hs <= 0, JSON.stringify({ ...sent, hs })); }
+  ok('G26b 「세무서에 냈음」을 누르면 \'제출함\'으로 맨 아래 · 휴대폰 폭 가로 스크롤 없음', sent.last && sent.cls && hs <= 0, JSON.stringify({ ...sent, hs }));
+  /* G26c 기록 파일(운영자 2026-12-20 「1해」) — 제출 기록을 적으면 '이 브라우저에만' 안내 → 「기록 파일 받기」 → 새 브라우저에서 파일을 놓으면 되살아남, 다른 기관 기록은 넣지 않음 */
+  await pg.click(`.rf-qc button[data-qsent="${key}"]`); await pg.waitForTimeout(400);
+  await pg.fill(`details[data-qtrack="${key}"] input[data-qtf=rcpt]`, 'G26C-0001'); await pg.press(`details[data-qtrack="${key}"] input[data-qtf=rcpt]`, 'Tab'); await pg.waitForTimeout(400);
+  const nag0 = await pg.locator('.rf-rec-nag').count();
+  const [rdl] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.click('#rf-rec-dl')]); const rec = JSON.parse(fs.readFileSync(await rdl.path(), 'utf8')); await pg.waitForTimeout(300);
+  const nag1 = await pg.locator('.rf-rec-nag').count();
+  const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 768 } }); const p2 = await ctx2.newPage(); const e2 = []; p2.on('pageerror', e => e2.push(String(e)));
+  await p2.goto(base + '/vat/review/'); for (let i = 0; i < 40; i++) { await p2.waitForTimeout(500); try { if (await p2.evaluate(() => !!localStorage.getItem('vat-org-v1') && document.readyState === 'complete')) break; } catch { /* */ } }
+  await p2.waitForLoadState('load'); await p2.waitForTimeout(2000);
+  const other = { ...rec, org: '다른 기관', sent: { 'x|1': { sent: '2026-01-01', rcpt: 'NO' } } };
+  await p2.setInputFiles('#rf-all-file', [{ name: '기록.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(rec)) }, { name: '남의기록.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(other)) }]);
+  await p2.waitForTimeout(3000);
+  const r2 = await p2.evaluate(() => ({ sent: localStorage.getItem('vat-qtr-sent-v1') ?? '', li: [...document.querySelectorAll('#rf-all-list li')].map(l => l.textContent.replace(/\s+/g, ' ')) }));
+  await ctx2.close();
+  ok('G26c 기록 파일 — 이 브라우저에만 안내 → 받으면 안내 사라짐 → 새 브라우저에 놓으면 접수번호 되살림 · 다른 기관 기록은 넣지 않음', rec.kind === 'vat-refund-records' && rec.org === name && rec.sent?.[key]?.rcpt === 'G26C-0001' && nag0 === 1 && nag1 === 0
+    && r2.sent.includes('G26C-0001') && !r2.sent.includes('"NO"') && r2.li.some(t => /기록 파일/.test(t)) && r2.li.some(t => /다른 기관/.test(t)) && !e2.length, JSON.stringify({ nag0, nag1, li: r2.li, e2 }).slice(0, 400));
+  await pg.click(`.rf-qc button[data-qsent="${key}"]`); await pg.waitForTimeout(300); }
 if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른 지자체 구조(공단 대행·군 명의)가 화면에 남지 않는지 — 접힌 펼침까지 */
   const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template,.ruling-src').forEach(x => x.remove()); return m.textContent   /* 유권해석 원문(.ruling-src)은 인용이라 뺌 */.replace(/\s+/g, ' '); });
   const rx = /군$/.test(name) ? /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비).{0,30}/g : /.{0,30}(시설관리공단|공단 대행|공단·공사 대행|대행 면제|대행사업비|군 명의|군 세입|군이 직접|군 대행).{0,30}/g;   // 군 지자체는 '군 명의' 가 맞는 말

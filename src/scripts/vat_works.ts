@@ -40,6 +40,7 @@ const KEY = 'vat-works-v1';
 
 export const worksAll = (): Record<string, Works> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Works>; } catch { return {}; } };
 const worksSave = (m: Record<string, Works>) => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* 저장 못 해도 계속 */ } };
+export const worksMerge = (m: Record<string, Works>) => worksSave({ ...worksAll(), ...m });   /* 기록 파일 되살리기(vat_qtrack) */
 export const worksDel = (fac: string) => { const m = worksAll(); delete m[fac]; worksSave(m); };
 
 /* 공사 종류 이름(·분류 칸 글자)으로 나누기 — 「보내 주실 자료」 기입표는 분류 칸을 먼저 본다 */

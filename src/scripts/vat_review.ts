@@ -10,7 +10,7 @@ import { mountPublic } from './vat_review_pub';
 import { contractsCtx, supplierFits, inSpans, bizStatusOf, ctrMoney, type CtrCtx } from './vat_contracts';
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, caseQuarters, nextFinCases, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
-import { sentOfOrg, sentPutOrg, dropOfOrg, dropPutOrg, dateAdd, daysLeft, parseDay, rowSent, refused, RES_LABEL, type QSent, type QTrack, type QRes } from './vat_qtrack';
+import { sentOfOrg, sentPutOrg, dropOfOrg, dropPutOrg, dateAdd, daysLeft, parseDay, rowSent, refused, RES_LABEL, type Backup, backupMake, backupApply, isBackup, bakAt, modAt, markBak, touchOrg, type QSent, type QTrack, type QRes } from './vat_qtrack';
 import { quarterItems, quarterFiles, quarterIndex, compareXlsx, addChecks, attachWorksOn, filingRows, ND, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
@@ -23,7 +23,7 @@ import { VAT_BUILD, salesFacility } from './vat_rules';
 import type { SalesCmp } from './vat_quarter';
 import { diagnose, diagHtml, diagCsv, filedChecks, missingPeriods, mergeFiled, type Diag, refundCalcCsv, reportBlocks, correctedFilings, correctedCsv, claimRows, claimDocs, type CorrDoc, baseTypes, corrReason } from './vat_diag';
 import { readFiledText, parseFiledText, filedSummary, unlockCompute, unlockHtml, unlockFiles, latestDocs, type FiledDoc, type URow, type UPer } from './vat_unlock';
-import { applyWorks, wallHeld, worksAll, worksFilesAll, worksFileSave, worksRefresh, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
+import { applyWorks, wallHeld, worksAll, worksMerge, worksFilesAll, worksFileSave, worksRefresh, readWorks, worksTarget, worksPut, worksHtml, readWorksBook, WORKS_SHEET } from './vat_works';
 import { unzip, $, esc, num, fmt, pct, loadData, getOrg, setOrg, parseTable, parseDateCell, guessColumns, findHeader, COL_GUESS, claimPeriod, periodShare, fixDue, downloadText, toCsv, ymd, getFilings, zipStore, downloadBlob, srcBtn, helpWire, judge, govUnit, matchMap, matchFacilityName, facilityStatus, facilityRule, lawLink, lawText, rulingsHtml, inquiryHtml, inquiryText, wireInquiry, guessWhat, WHAT_Q, LABEL, guessCw, isCw, isDemo, LANDSURV_RX, cwSel, toast, vatConfirm, readJsonFile, scrollTo, type Data, type Org, type OrgFacility, type Verdict, type Basis, type Ruling } from './vat_rules';
 
 type Src = 'inv' | 'card';
@@ -223,7 +223,7 @@ function init(D: Data) {
      섞어 놓으면 종류를 가려 ②·③에 넣고 바로 계산한다(종류는 글자로: 신고서는 '신고기간 ○년 제○기'·칸 번호, 카드는 승인일자·가맹점 머리글) */
   { const box = $('rf-all'); if (box) {
     /* 쉬운 화면(2026-11-05 vat_review_ux_easiest): 영어로 보이는 기본 파일 단추를 숨기고 「파일 고르기」, 놓은 파일마다 종류·과세기간·못 읽은 이유와 어떻게 */
-    box.innerHTML = `<div class="vat-drop rf-all-drop" id="rf-all-drop"><p class="rf-drop-t"><strong>파일을 여기에 끌어다 놓거나</strong> <button type="button" class="btn" id="rf-all-pick">파일 고르기</button></p><p class="note">지난 신고서(PDF·한글·엑셀 — 예정·확정·불공제 명세서)와 매입 목록(엑셀·CSV·텍스트·한글 표), 공사 내역서를 섞어서 5년치를 한꺼번에 놓아도 됩니다 — 종류는 저절로 가립니다.</p><input type="file" id="rf-all-file" multiple hidden accept=".pdf,.txt,.hwpx,.hwp,.xlsx,.xls,.csv,.tsv,.htm,.html,.zip,application/zip,application/pdf,application/hwp+zip,application/x-hwp,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" /><p class="note rf-paste-t" id="rf-all-paste-t"><strong>잠긴 엑셀(.pLDH)</strong>은 엑셀에서 「텍스트」로 저장해 놓거나 복사해 Ctrl+V. <button type="button" class="link-btn" id="rf-all-paste-btn">붙여넣을 칸</button></p><textarea id="rf-all-paste" hidden rows="4" placeholder="여기에 Ctrl+V — 엑셀에서 복사한 표(머리글 줄 포함)" aria-label="엑셀에서 복사한 표 붙여넣기" style="width:100%"></textarea><p class="note vat-drop-msg" id="rf-all-msg" aria-live="polite">아직 고른 파일 없음</p><details class="rf-all-files" id="rf-all-files" hidden><summary id="rf-all-files-sum"></summary><ul class="rf-all-list" id="rf-all-list"></ul></details></div>`;
+    box.innerHTML = `<div class="vat-drop rf-all-drop" id="rf-all-drop"><p class="rf-drop-t"><strong>파일을 여기에 끌어다 놓거나</strong> <button type="button" class="btn" id="rf-all-pick">파일 고르기</button></p><p class="note">지난 신고서(PDF·한글·엑셀 — 예정·확정·불공제 명세서)와 매입 목록(엑셀·CSV·텍스트·한글 표), 공사 내역서를 섞어서 5년치를 한꺼번에 놓아도 됩니다 — 종류는 저절로 가립니다. 다른 PC 에서 받아 둔 <b>기록 파일</b>(.json — 제출·결과 기록, 넣은 수납액·면적·확인 답)도 여기에 함께 놓으면 되살립니다.</p><input type="file" id="rf-all-file" multiple hidden accept=".json,application/json,.pdf,.txt,.hwpx,.hwp,.xlsx,.xls,.csv,.tsv,.htm,.html,.zip,application/zip,application/pdf,application/hwp+zip,application/x-hwp,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" /><p class="note rf-paste-t" id="rf-all-paste-t"><strong>잠긴 엑셀(.pLDH)</strong>은 엑셀에서 「텍스트」로 저장해 놓거나 복사해 Ctrl+V. <button type="button" class="link-btn" id="rf-all-paste-btn">붙여넣을 칸</button></p><textarea id="rf-all-paste" hidden rows="4" placeholder="여기에 Ctrl+V — 엑셀에서 복사한 표(머리글 줄 포함)" aria-label="엑셀에서 복사한 표 붙여넣기" style="width:100%"></textarea><p class="note vat-drop-msg" id="rf-all-msg" aria-live="polite">아직 고른 파일 없음</p><details class="rf-all-files" id="rf-all-files" hidden><summary id="rf-all-files-sum"></summary><ul class="rf-all-list" id="rf-all-list"></ul></details></div>`;
     $('rf-all-pick')?.addEventListener('click', () => $<HTMLInputElement>('rf-all-file')?.click());
     if (!org) { const lk = $('rf-lock'); if (lk) lk.hidden = false; box.classList.add('rf-locked'); $<HTMLButtonElement>('rf-all-pick')!.disabled = true; $<HTMLInputElement>('rf-all-file')!.disabled = true; }
     const listEl = $('rf-all-list')!; const fileLi = (name: string, kind: string, detail: string, ok: boolean) => { listEl.insertAdjacentHTML('beforeend', `<li class="${ok ? '' : 'rf-bad'}"><span class="vbadge${ok ? '' : ' warn'}">${esc(kind)}</span> ${esc(name)}${detail ? ` <span class="note">— ${detail}</span>` : ''}</li>`);
@@ -244,11 +244,15 @@ function init(D: Data) {
       const head = `${fname} ${rows.slice(0, hi).map(r => r.join(' ')).join(' ')}`; let k = ''; const m1 = head.match(/(20\d{2})\s*년\s*(?:제\s*)?([12])\s*기/); if (m1) k = `${m1[1]}-${m1[2]}`; else { const m2 = head.match(/(20\d{2})[.\-/년\s]+(\d{1,2})[.\-/월\s]+\d{1,2}/) ?? head.match(/(20\d{2})(\d{2})\d{2}/); if (m2) k = `${m2[1]}-${Number(m2[2]) <= 6 ? 1 : 2}`; }
       const out: SumDoc['rows'] = []; for (const r of rows.slice(hi + 1)) { const reg = String(r[cR] ?? '').replace(/\D/g, ''); if (!/^\d{10}$/.test(reg)) continue; out.push({ sreg: reg, sup: String(cS >= 0 ? r[cS] ?? '' : '').trim(), n: cN >= 0 ? num(r[cN] ?? '') : 0, amt: cA >= 0 ? num(r[cA] ?? '') : 0, tax: num(r[cT] ?? '') }); }
       return out.length ? { k, file: fname, rows: out } : null; };
-    let sumsN = 0;
-    const handle = async (fs1: File[]) => { const fs = await unzipFiles(fs1); if (!fs.length) return; curFiles = new Map(fs.map(f => [f.name, f])); const filed: FiledDoc[] = [], inv: FileTable[] = [], card: FileTable[] = [], fails: string[] = []; worksN = 0; feeN = 0; sumsN = 0;
+    let sumsN = 0, recN = 0;
+    const handle = async (fs1: File[]) => { const fs = await unzipFiles(fs1); if (!fs.length) return; curFiles = new Map(fs.map(f => [f.name, f])); const filed: FiledDoc[] = [], inv: FileTable[] = [], card: FileTable[] = [], fails: string[] = []; worksN = 0; feeN = 0; sumsN = 0; recN = 0;
       jumpRes = true;
       for (const [i, f] of fs.entries()) { msg.textContent = `${i + 1}/${fs.length} ${f.name} 읽는 중…`; const ext = (f.name.split('.').pop() ?? '').toLowerCase();
         try {
+          if (ext === 'json') { let j: unknown = null; try { j = JSON.parse(await f.text()); } catch { /* */ }
+            if (isBackup(j)) { const r = recApply(j); fileLi(f.name, r.ok ? '기록 파일' : '못 읽음', r.msg, r.ok); if (r.ok) recN++; else fails.push(`${f.name}(다른 기관 기록)`); }
+            else { fails.push(`${f.name}(기록 파일 아님)`); fileLi(f.name, '못 읽음', '이 화면의 「기록 파일 받기」로 받은 파일이 아닙니다', false); }
+            continue; }
           if (isDrm(new Uint8Array(await f.arrayBuffer()))) { fails.push(`${f.name}(문서보안으로 잠김)`); fileLi(f.name, '못 읽음', '문서보안(DRM)으로 잠긴 파일이라 파일로는 읽을 수 없습니다(파일 이름 끝의 .pLDH 같은 글자가 잠금 표시). 그 PC 에서 엑셀로 열어 시트 전체를 복사(Ctrl+A → Ctrl+C)한 뒤 이 화면에서 Ctrl+V 하면 같은 자료로 읽습니다 — 또는 문서보안 프로그램에서 「암호 해제(반출)」한 파일을 올리세요', false); continue; }
           if (ext === 'hwpx' || ext === 'hwp') { const h = await readHwpx(f); const docs = looksFiled(h.text) ? parseFiledText(h.text, f.name) : []; if (docs.length) { filed.push(...docs); fileLi(f.name, '신고서(한글)', esc([...new Set(docs.map(d => `${d.year}년 제${d.half}기 ${d.kind}`))].join(', ')), true); continue; }
             if (tryWorks(f.name, h.tables)) continue;
@@ -270,11 +274,12 @@ function init(D: Data) {
           const t = await readTableFile(f); const cd = isCard(t); (cd ? card : inv).push(t); fileLi(f.name, cd ? '카드 매입' : '매입 목록', '', true);
         } catch (e) { fails.push(`${f.name}(${(e as Error).message})`); fileLi(f.name, '못 읽음', `${esc((e as Error).message)} — 신고서 PDF·한글(HWPX·HWP)·엑셀(xlsx·xls)·CSV 만 읽습니다`, false); } }
       try {   /* 파일을 다 읽은 뒤의 계산에서 오류가 나면 안내 글이 「N/N … 읽는 중…」에 멈춘 채 남아 담당자가 '조회 불가'로 보고했다(2026-12-07 수성구 3차 회신 — e호조 2021년 2기 텍스트의 밀린 줄 오류, 같은 날 고침). 오류 글을 보이고 콘솔에 남긴다 */
+      if (recN) { applyWorks(org); toast(`기록 파일 ${recN}개를 되살렸습니다 — 제출·결과 기록과 넣었던 값이 들어갔습니다`); }
       if (worksN) { applyWorks(org); toast(`공사 내역서 ${worksN}개로 본공사의 공종을 나눠 청구에 반영했습니다`); }
       if (feeN) toast(`사용료 수입 실적표로 시설 ${feeN}곳의 과세기간별 과세·면세 공급가액을 넣어 청구에 반영했습니다`);
       const nR0 = [...inv, ...card].reduce((x, t) => x + Math.max(0, t.rows.length - 1), 0); if (nR0 > 0) msg.classList.add('rf-busy');   /* 지출을 정리하기 전의 계산(신고서만)에서는 분기 금액을 만들지 않는다 — 계산이 두 번 돌아 화면이 멈췄다(2026-12-04) */
       if (sumsN) save();
-      if (filed.length) addFiled(filed, `${fs.length}개 파일`); else if (worksN || sumsN || feeN) build();
+      if (filed.length) addFiled(filed, `${fs.length}개 파일`); else if (worksN || sumsN || feeN || recN) build();
       const setSrc = (v: 'inv' | 'card') => { const r = document.querySelector<HTMLInputElement>(`input[name=rv-dsrc][value=${v}]`); if (r) r.checked = true; };
       /* 진행 표시 — 큰 자료(5년치 2~3만 건)는 정리에 1분쯤 걸려 화면이 멈춘 듯 보였다(3차 UX). 글을 바꾸고 한 번 그린 뒤 무거운 계산 */
       const nRows = [...inv, ...card].reduce((x, t) => x + Math.max(0, t.rows.length - 1), 0); if (nRows > 0) { msg.classList.add('rf-busy'); msg.textContent = `지출 ${nRows.toLocaleString('ko-KR')}건 정리 중…${nRows > 5000 ? ' (5년치는 1분쯤 걸립니다 — 창을 닫지 마세요)' : ''}`; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); }
@@ -797,6 +802,19 @@ function init(D: Data) {
     return L.map(x => lawLink(D, x)).join(' · '); };
   const cellLine = (it: QItem) => { const g = (n: number) => it.c.cells.find(x => x.n === n); const s = (n: number, t: string) => { const x = g(n); return x && x.before != null && x.after != null && x.before !== x.after ? `<span class="rf-qc-cell">${t} (${n}) ${fmt(x.before)} → <b>${fmt(x.after)}</b></span>` : ''; };
     return [s(17, '공제받지 못할 매입세액'), s(18, '공제받는 매입세액')].filter(Boolean).join(' '); };
+  /* 기록 파일(운영자 2026-12-20 「1해」) — 기록이 이 브라우저에만 남아 PC 를 바꾸면 사라지는 것을 막는다(vat_qtrack backupMake·backupApply) */
+  function recApply(b: Backup): { ok: boolean; msg: string } {
+    if (!org) return { ok: false, msg: '기관 설정이 없습니다' };
+    if (b.org !== org.org) return { ok: false, msg: `다른 기관(${esc(b.org)})의 기록이라 넣지 않았습니다 — 이 화면은 ${esc(org.org)}` };
+    const r = backupApply(b, org);
+    if (b.conf && typeof b.conf === 'object' && Object.keys(b.conf).length) confPut(b.conf as Conf);
+    if (b.works && Object.keys(b.works).length) worksMerge(b.works as Parameters<typeof worksMerge>[0]);
+    setOrg(org); markBak(org.org);
+    return { ok: true, msg: `${esc(String(b.saved).slice(0, 10))} 에 받은 기록 — 분기 기록 ${r.sent}개 · 시설에 넣은 값 ${r.fac}곳 되살림${r.miss.length ? ` (지금 설정에 없는 시설 ${r.miss.length}곳은 건너뜀: ${esc(r.miss.slice(0, 3).join(', '))}${r.miss.length > 3 ? ' 등' : ''})` : ''}` };
+  }
+  const recDl = () => { if (!org) return; downloadText(`부가세_돌려받기_기록-${org.org}-${today}.json`.replace(/\s+/g, '_'), JSON.stringify(backupMake(org, confGet(), worksAll()), null, 1), 'application/json'); markBak(org.org); qtrList();
+    toast('기록 파일을 받았습니다 — 공유 폴더나 USB 에 두고, 다른 PC 에서는 파일 올리는 곳에 놓으면 되살아납니다'); };
+  const recNeed = () => { if (!org) return false; const S = sentOf(); const has = Object.values(S).some(x => x.sent) || dropOf().length > 0 || org.facilities.some(f => f.salesIn && Object.keys(f.salesIn).length); return has && modAt(org.org) > bakAt(org.org); };
   /* 함께 고치는 매출 — 기간별 수납액 넣기(운영자 2026-12-20 「그렇게 해」 — 업그레이드 2): 연간 실적 날짜 비례 어림 대신 그 기간 세외수입 수납액(부가세 포함) ÷ 1.1 */
   const salePanel = () => { const L = qLast.flatMap(it => (it.c.sale?.facs ?? []).map(f => ({ it, f }))); if (!L.length) return '';
     const nEst = L.filter(x => x.f.gross == null).length;
@@ -814,7 +832,7 @@ function init(D: Data) {
       el.querySelectorAll<HTMLInputElement>('input[data-sfac]').forEach(inp => { const f = org.facilities.find(x => x.name === inp.dataset.sfac); if (!f) { miss++; return; } const pk = inp.dataset.spk!; const v = inp.value.trim() ? num(inp.value) : 0;
         const m = { ...(f.salesIn ?? {}) }; if (v > 0) { if (m[pk] !== v) n++; m[pk] = v; } else if (pk in m) { n++; delete m[pk]; } if (Object.keys(m).length) f.salesIn = m; else delete f.salesIn; });
       if (!n) { toast(miss ? '기관 설정에 없는 시설이라 저장하지 못했습니다' : '바뀐 수납액이 없습니다'); return; }
-      setOrg(org); saleOpen = true; reAll();
+      setOrg(org); touchOrg(org.org); saleOpen = true; reAll();
       toast(`수납액 ${n}칸을 반영해 다시 계산했습니다 — 바뀐 분기 서류를 다시 받으세요`, { label: '되돌리기', fn: () => { const P = JSON.parse(prev) as (Record<string, number> | null)[]; org.facilities.forEach((f, i) => { if (P[i]) f.salesIn = P[i]!; else delete f.salesIn; }); setOrg(org); reAll(); } }); }); };
   function qtrList() { const el = $('rf-qtr-body'); if (!el) return;
     if (!(st.fdocs ?? []).length) { el.innerHTML = '<p class="note">지난 신고서를 올리면 신고서(분기)마다 서류를 만듭니다.</p>'; return; }
@@ -866,8 +884,9 @@ function init(D: Data) {
           <p class="note"><span class="rf-k">청구 이유(경정청구서 ⑨ 칸 그대로)</span> ${esc(corrReason(it.c))}</p></details></li>`; };
     el.innerHTML = `<div class="rf-qtr-bar"><p class="rf-qtr-tot">청구할 분기 <b>${qLast.length}개</b> · 합계 <b>${fmt(tot)}원</b>${nSent ? ` · 제출함 ${nSent}개` : ''}${nRes ? ` · 결과 받음 ${nRes}개` : ''}${refSum ? ` · 환급 들어옴 <b>${fmt(refSum)}원</b>` : ''}</p>
         <div class="rf-qtr-sort" role="radiogroup" aria-label="분기 순서"><label><input type="radio" name="rf-qsort" value="due"${qSort === 'due' ? ' checked' : ''} /> 기한 급한 순</label> <label><input type="radio" name="rf-qsort" value="amt"${qSort === 'amt' ? ' checked' : ''} /> 금액 큰 순</label></div>
-        <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button> <button type="button" class="btn secondary" id="rf-dl-q-cmp" title="신고한 신고서와 경정 후를 분기별로 견준 표 — 연도별 합계·분기 금액·칸 비교·시설 내역·이유와 근거">신고서 대비 비교 엑셀</button></div>
+        <button type="button" class="btn" id="rf-dl-q-all">모든 분기 받기</button> <button type="button" class="btn secondary" id="rf-dl-q-cmp" title="신고한 신고서와 경정 후를 분기별로 견준 표 — 연도별 합계·분기 금액·칸 비교·시설 내역·이유와 근거">신고서 대비 비교 엑셀</button> <button type="button" class="btn secondary" id="rf-rec-dl" title="제출·결과 기록, 넣은 수납액·면적·확인 답 — 다른 PC 로 옮기거나 백업">기록 파일 받기</button></div>
       <p class="note rf-qtr-half">같은 과세기간(1~6월·7~12월)의 예정·확정 경정청구서(돌려받기 신청)는 기한이 같으니 같은 날 함께 내세요(예정신고분도 확정신고기한부터 5년, 국세청 서면법규과-385) — 「기한 급한 순」이면 두 분기가 나란히 나옵니다.</p>
+      ${recNeed() ? `<p class="callout warn rf-rec-nag">제출·결과 기록과 넣은 값은 <b>이 브라우저에만</b> 저장됩니다${bakAt(org?.org ?? '') ? ` — 마지막으로 받은 기록 파일(${esc(bakAt(org?.org ?? '').slice(0, 10))}) 뒤에 바뀐 것이 있습니다` : ''}. 「기록 파일 받기」로 받아 공유 폴더에 두세요 — PC 를 바꾸거나 브라우저 기록을 지워도 그 파일을 올리면 되살아납니다.</p>` : ''}
       ${banner}${salePanel()}
       <ol class="rf-qc-l">${order.map(card).join('')}</ol>
       <details class="vat-more rf-qtr-in-wrap"><summary>받은 묶음(zip)에 든 것</summary><ol class="meta-list rf-qtr-in"><li><b>00 먼저 읽기</b> — 제출 순서(홈택스·서면)·기한·붙일 것</li><li><b>00b 신고서 대비 경정 비교(엑셀, 모든 분기 묶음에만)</b> — 연도별 합계·분기 금액·신고서 칸 당초→경정·시설 내역·바뀐 이유와 근거</li><li><b>01 경정청구서와 첨부서류(한 PDF)</b> — 경정청구서(국세기본법 시행규칙 별지 제16호의2서식, 숫자를 다 채움) → 고친 신고서 칸(별지 제21호서식 경정 전·후) → 공제받지 못할 매입세액 명세서(제22호) → 매입처별 세금계산서합계표 밑자료(제39호(1), 신고에 없던 세금계산서가 있는 분기만) → 경정청구 사유서(이유·고친 칸·근거 조문)</li><li><b>04</b> 합계표 밑자료 CSV</li><li><b>06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일)</b> — 고친 칸·이유·시설별 내역 · 조문 원문 · 판례·회신 요지와 원문 · 세금계산서별 근거 · 증빙 목록 — 세무서가 요구하면 그대로 냄</li><li><b>07 근거자료</b> — 법령 조문 원문 · 국세청 회신·판례 · 시설 증빙(건축물대장 면적·공사 내역서 공종 분류)</li><li><b>08 기관 보관용 엑셀</b> — 세무서에 내지 않음: 세무서가 물을 수 있는 것과 답 초안·사용료 수입과 신고 매출 대조</li></ol></details>
@@ -890,6 +909,7 @@ function init(D: Data) {
     $('rf-qdrop')?.addEventListener('click', () => { const prev = dropOf(); dropPutOrg(org?.org ?? '', [...prev, ...refused(sentOf()).keys()]); reQ(); toast('아직 안 낸 분기에서 그 시설을 빼고 다시 계산했습니다', { label: '되돌리기', fn: () => { dropPutOrg(org?.org ?? '', prev); reQ(); } }); });
     $('rf-qundrop')?.addEventListener('click', () => { const prev = dropOf(); dropPutOrg(org?.org ?? '', []); reQ(); toast('뺀 시설을 다시 넣어 계산했습니다', { label: '되돌리기', fn: () => { dropPutOrg(org?.org ?? '', prev); reQ(); } }); });
     wireSale(el);
+    $('rf-rec-dl')?.addEventListener('click', recDl);
     el.querySelectorAll<HTMLButtonElement>('button[data-qsent]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.qsent!; const on = b.getAttribute('aria-pressed') !== 'true'; const prev = { ...(sentOf()[k] ?? {}) }; sentPut(k, { sent: on ? today : '' }); if (on) qTrackOpen.add(k); if (dropOf().length) reQ(); else qtrList();
       toast(on ? '제출함으로 표시했습니다(이 브라우저에만 저장) — 카드의 「제출 뒤 기록」에 접수번호·결과를 적을 수 있습니다' : '제출 표시와 제출 뒤 기록을 지웠습니다', { label: '되돌리기', fn: () => { sentPut(k, { sent: '' }); if (prev.sent) sentPut(k, prev); if (dropOf().length) reQ(); else qtrList(); } }); }));   /* 달력 대신 단추 하나 — 낸 날은 오늘로(운영자 2026-12-04 '달력은 필요 없잖아') */
   }

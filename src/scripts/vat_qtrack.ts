@@ -21,11 +21,11 @@ export function sentPutOrg(org: string, key: string, v: Partial<QTrack>) {
   if (!x.sent) for (const f of ['rcpt', 'res', 'resD', 'resAmt', 'facs', 'refD', 'refAmt', 'memo'] as const) delete x[f];
   for (const [f, val] of Object.entries(x)) if (empty(val)) delete (x as Record<string, unknown>)[f];
   if (Object.keys(x).length) S[key] = x; else delete S[key];
-  jset(SENT_KEY, A);
+  jset(SENT_KEY, A); touchOrg(org);
 }
 
 export const dropOfOrg = (org: string): string[] => jget<string[]>(DROP_KEY)[org] ?? [];
-export const dropPutOrg = (org: string, facs: string[]) => { const A = jget<string[]>(DROP_KEY); if (facs.length) A[org] = [...new Set(facs)]; else delete A[org]; jset(DROP_KEY, A); };
+export const dropPutOrg = (org: string, facs: string[]) => { const A = jget<string[]>(DROP_KEY); if (facs.length) A[org] = [...new Set(facs)]; else delete A[org]; jset(DROP_KEY, A); touchOrg(org); };
 
 /** 'YYYY-MM-DD' 에 달·날 더하기 — 국세기본법 제45조의2③(청구 받은 날부터 2개월 안 통지), 제61조·제66조·제68조(통지 받은 날부터 90일 안 이의신청·심사·심판) */
 export function dateAdd(s: string, months: number, days = 0): string {
@@ -55,4 +55,36 @@ export function refused(S: QSent): Map<string, string[]> {
   const m = new Map<string, string[]>();
   for (const [k, x] of Object.entries(S)) if (x.sent && (x.res === 'part' || x.res === 'deny')) for (const f of x.facs ?? []) m.set(f, [...(m.get(f) ?? []), k]);
   return m;
+}
+
+/* ── 기록 파일(운영자 2026-12-20 「1해」 — 앱 평가의 다음 할 일 1: 기록이 그 브라우저에만 남는 위험)
+   파일을 다시 올려도 되살아나지 않는 것만 — 제출·결과 기록, 뺀 시설, 「세무서에 내기 전 확인」 답, 시설마다 화면에서 넣은 값
+   (수납액·과세기간별 공급가액·확인 질문 답과 그 면적·실적표 연간 실적), 매핑표, 공사 내역서 공종 결과. 신고서·지출 자료 원본은 넣지 않는다(다시 올림) */
+export const MOD_KEY = 'vat-qtr-mod-v1', BAK_KEY = 'vat-qtr-bak-v1', BACKUP_KIND = 'vat-refund-records';
+export const touchOrg = (org: string) => { const A = jget<string>(MOD_KEY); A[org] = new Date().toISOString(); jset(MOD_KEY, A); };
+export const modAt = (org: string) => jget<string>(MOD_KEY)[org] ?? '';
+export const bakAt = (org: string) => jget<string>(BAK_KEY)[org] ?? '';
+export const markBak = (org: string) => { const A = jget<string>(BAK_KEY); A[org] = new Date().toISOString(); jset(BAK_KEY, A); };
+/** 화면에서 넣는 시설 값 — 예시 설정이 정하는 값(유형·몫·확인 사실)은 넣지 않는다(새 판 예시 설정을 옛 값으로 덮지 않게). share 는 면적 답이 있을 때만 */
+const FAC_FIELDS = ['salesIn', 'psplit', 'answers', 'feeYears'] as const;
+type FacLike = { name: string; share?: number | null; answers?: Record<string, unknown> } & Partial<Record<typeof FAC_FIELDS[number], unknown>>;
+export type Backup = { kind: typeof BACKUP_KIND; v: 1; org: string; saved: string; sent: QSent; drop: string[]; conf: unknown; map: unknown[]; works: Record<string, unknown>; fac: Record<string, Record<string, unknown>> };
+export function backupMake(o: { org: string; facilities: FacLike[]; map?: unknown[] }, conf: unknown, works: Record<string, unknown>): Backup {
+  const fac: Backup['fac'] = {};
+  for (const f of o.facilities) { const x: Record<string, unknown> = {}; for (const k of FAC_FIELDS) if (f[k] != null && !(typeof f[k] === 'object' && !Object.keys(f[k] as object).length)) x[k] = f[k];
+    if (f.answers && 'area' in f.answers && f.share != null) x.share = f.share; if (Object.keys(x).length) fac[f.name] = x; }
+  const names = new Set(o.facilities.map(f => f.name));
+  return { kind: BACKUP_KIND, v: 1, org: o.org, saved: new Date().toISOString(), sent: sentOfOrg(o.org), drop: dropOfOrg(o.org), conf: conf ?? {}, map: o.map ?? [], works: Object.fromEntries(Object.entries(works).filter(([k]) => names.has(k))), fac };
+}
+export const isBackup = (j: unknown): j is Backup => !!j && typeof j === 'object' && (j as Backup).kind === BACKUP_KIND && (j as Backup).v === 1 && typeof (j as Backup).org === 'string';
+/** 기록 파일 되살리기 — 같은 기관만. 제출 기록·뺀 시설·확인 답은 파일 것으로 바꾸고(분기마다 합침 — 파일에 없는 분기 기록은 남김), 시설 값은 이름이 같은 시설에, 매핑표는 합침.
+    돌려주는 것: 되살린 수(화면 안내용). conf·works 저장은 부르는 쪽이(키가 그쪽 모듈에 있음) */
+export function backupApply(b: Backup, o: { org: string; facilities: FacLike[]; map?: unknown[] }): { sent: number; fac: number; miss: string[] } {
+  const A = jget<QSent>(SENT_KEY); A[o.org] = { ...(A[o.org] ?? {}), ...(b.sent ?? {}) }; jset(SENT_KEY, A);
+  dropPutOrg(o.org, Array.isArray(b.drop) ? b.drop : []);
+  let fac = 0; const miss: string[] = [];
+  for (const [name, x] of Object.entries(b.fac ?? {})) { const f = o.facilities.find(y => y.name === name); if (!f) { miss.push(name); continue; } Object.assign(f, x); fac++; }
+  if (Array.isArray(b.map) && b.map.length) { const seen = new Set((o.map ?? []).map(r => JSON.stringify(r))); o.map = [...(o.map ?? []), ...b.map.filter(r => !seen.has(JSON.stringify(r)))]; }
+  touchOrg(o.org);
+  return { sent: Object.keys(b.sent ?? {}).length, fac, miss };
 }

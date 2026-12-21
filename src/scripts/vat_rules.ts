@@ -473,7 +473,7 @@ export function earlyRefundSchedule(startMonth: string, endMonth: string, every:
     out.push({ from: toM(i), to: toM(j), fileDue: ymd(fileDue), refundBy: ymd(refundBy), quarterDue: ymd(qd) }); i = j + 1; }
   return out;
 }
-export type PersuadeQ = { id: string; step: number; files: string; q: string; why: string; basis: string; evid: string; app: string; need: string; req: string; fallback: string; answer: string };
+export type PersuadeQ = { id: string; step: number; files: string; q: string; why: string; basis: string; evid: string; app: string; need: string; req: string; fallback: string; answer: string; kw?: string /* 세무서 보완 요청·거부 통지 문장과 맞출 낱말(정규식) — vat_reply */ };
 export type Persuade = { verified: string; law_note: string; steps: string[]; grades: { g: 1 | 2 | 3 | 4; name: string; plain: string; how: string }[]; questions: PersuadeQ[]; requests: { key: string; dept: string; docs: string; why: string }[]; script: string[]; disclose_none: string };
 /** 가산세 어림(국세기본법 제47조의2·제47조의3·제47조의4·제48조, 부정행위 아님): 과소(또는 무)신고 세액, 법정신고기한, 수정신고·납부일 → 신고 가산세(감면 뒤)·납부지연 가산세 */
 export function penaltyCalc(D: Data | null, p: { tax: number; due: string; payDate: string; kind: 'under' | 'none' }) {

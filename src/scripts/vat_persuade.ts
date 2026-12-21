@@ -174,6 +174,8 @@ function scriptText(D: Data, o: CbIn, pl: Plan): string {
 }
 
 /** 화면 확인으로 정해진 답(확인 전에는 rules.yml 의 '[확인 후 기재]' 답) */
+/** 확인 답을 반영한 답(없으면 null) — 낸 뒤 보완 요청 회신·불복 이유서(vat_reply)가 질문 은행의 일반 답 대신 쓴다 */
+export const answerFn = (D: Data, o: CbIn) => { const pl = persuadePlan(D, o); return (id: string) => confAnswer(o, pl, id); };
 function confAnswer(o: CbIn, pl: Plan, id: string): string | null { const cf = o.conf ?? {}; const fs = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.type === 'sports').map(i => i.fac))]; const all = (k: 'seats' | 'lessons' | 'sales', v: string, list: string[]) => list.length > 0 && list.every(f => cf.fac?.[f]?.[k] === v);
   const f2 = [...new Set(pl.issues.filter(i => FIRST(i.grade) && i.grade === 2).map(i => i.fac))];
   if (id === 'Q12' && fs.length > 0 && fs.every(f => ['no', 'taxed', 'split'].includes(cf.fac?.[f]?.seats ?? ''))) { const tx = fs.filter(f => cf.fac?.[f]?.seats === 'taxed'); const sp = fs.filter(f => cf.fac?.[f]?.seats === 'split');   /* split = 관람석 있는 경기장 몫은 면세로 나눔 */   /* taxed = 관람석은 있지만 경기장이 아님(기관 확인) */

@@ -11,6 +11,7 @@ import { contractsCtx, supplierFits, inSpans, bizStatusOf, ctrMoney, type CtrCtx
 import type { FileTable } from './vat_files';
 import { caseBook, caseCorrDocs, caseIssues, caseQuarters, nextFinCases, leaseAlt, type CbRow, type CbCand } from './vat_casebook';
 import { sentOfOrg, sentPutOrg, dropOfOrg, dropPutOrg, dateAdd, daysLeft, parseDay, rowSent, refused, RES_LABEL, type Backup, backupMake, backupApply, isBackup, bakAt, modAt, markBak, touchOrg, type QSent, type QTrack, type QRes } from './vat_qtrack';
+import { matchAsks, disputed } from './vat_reply';
 import { quarterItems, quarterFiles, quarterIndex, compareXlsx, addChecks, attachWorksOn, filingRows, ND, type QItem } from './vat_quarter';
 import { persuadeFiles, confItems, confSet, CONF_KEY, riskList, type Risk, type Plan, type ConfItem } from './vat_persuade';
 import type { Conf } from './vat_casebook';
@@ -846,19 +847,36 @@ function init(D: Data) {
     const order = [...ix].sort((x, y) => (x.sent ? 1 : 0) - (y.sent ? 1 : 0) || (qSort === 'amt' ? y.it.c.delta - x.it.c.delta : x.cd.localeCompare(y.cd)));
     const open = ix.filter(x => !x.sent);
     const nSent = ix.length - open.length;
+    /* 보완 요청(운영자 2026-12-21 「2와 3해」 — 2): 받은 날 단추 하나, 요청 글 붙여넣기 → 회신서(Word) */
+    const QB = D.rules.persuade?.questions ?? [];
+    const askHtml = (it: QItem, tr: QTrack, day: (f: 'askD' | 'askDue' | 'repD', v: string) => string) => {
+      if (!tr.askD) return `<p><span class="rf-k">보완 요청</span> <button type="button" class="btn secondary" data-qask="1">세무서 보완 요청 받음(오늘)</button> <span class="note">자료 요청이 오면 누르고 요청 내용을 붙여넣으면 회신서 초안을 만듭니다.</span></p>`;
+      const A = matchAsks(tr.ask ?? '', QB); const dl = tr.askDue ? daysLeft(tr.askDue, today) : null;
+      return `<div class="rf-qt-ask"><p><span class="rf-k">보완 요청</span> 받은 날 ${day('askD', tr.askD)} <span class="rf-k">회신 기한</span> ${day('askDue', tr.askDue ?? '')}${dl != null ? ` ${dl >= 0 ? `<b>D-${dl}</b>` : '<span class="vbadge warn">지남</span>'}` : ' <span class="note">(요청서에 적힌 날)</span>'}</p>
+        <p><textarea data-qtf="ask" rows="5" cols="70" placeholder="세무서가 보낸 요청 내용을 그대로 붙여넣기(전화로 받았으면 받아 적은 것). 번호 줄마다 한 항목으로 봅니다.">${esc(tr.ask ?? '')}</textarea></p>
+        ${A.length ? `<p class="note">요청 ${A.length}개 — ${A.map((a, i) => `${i + 1}) ${a.qs.length ? a.qs.map(q => q.id).join('·') : '<b>질문 은행에 없음</b>'}`).join(' · ')}</p>` : ''}
+        <p><button type="button" class="btn" data-qreply="1"${tr.ask?.trim() ? '' : ' disabled'}>회신서 초안 받기(Word)</button> ${tr.repD ? `<span class="rf-k">회신 보냄</span> ${day('repD', tr.repD)}` : '<button type="button" class="btn secondary" data-qrep="1">회신 보냄(오늘)</button>'} <button type="button" class="btn secondary" data-qask="">보완 요청 기록 지우기</button></p></div>`;
+    };
+    /* 일부 인정·거부 뒤(3): 다툴 세액 · 통지서 이유 · 불복 준비 묶음 */
+    const appealHtml = (it: QItem, tr: QTrack) => { const amt = disputed(it, tr);
+      return `<p><span class="rf-k">다툴 수 있는 세액</span> ${amt != null ? `<b>${fmt(amt)}원</b>` : '<span class="note">인정된 금액을 적으면 나옵니다</span>'}</p>
+        <p><textarea data-qtf="why" rows="4" cols="70" placeholder="통지서의 '이유' 부분을 그대로 붙여넣기 — 불복 이유서 초안이 그 이유에 맞춰집니다">${esc(tr.why ?? '')}</textarea></p>
+        <p><button type="button" class="btn" data-qappeal="1">불복 준비 자료 받기</button> <span class="note">길(이의신청·심사·심판)과 기한, 불복 이유서 초안(Word)</span></p>`; };
     const trackHtml = (x: typeof ix[number]) => { const { it, tr } = x; const k = esc(it.key); const nd = dateAdd(x.sent, 2); const nl = daysLeft(nd, today);
       const ad = tr.resD ? dateAdd(tr.resD, 0, 90) : ''; const al = ad ? daysLeft(ad, today) : 0;
       const facs = (it.q?.facs ?? []).filter(f => f.claim > 0);
       const st = tr.refD ? `환급 들어옴 ${esc(tr.refD)}` : tr.res ? `${RES_LABEL[tr.res]} ${esc(tr.resD ?? '')}` : nl >= 0 ? `통지 기다림 (D-${nl})` : '통지 기한 지남';
-      const day = (f: 'sent' | 'resD' | 'refD', v: string) => `<input type="text" class="rf-qt-day" data-qtf="${f}" value="${esc(v)}" size="11" aria-label="날짜 고치기(2026-12-20 꼴)" />`;
+      const day = (f: 'sent' | 'resD' | 'refD' | 'askD' | 'askDue' | 'repD', v: string) => `<input type="text" class="rf-qt-day" data-qtf="${f}" value="${esc(v)}" size="11" aria-label="날짜 고치기(2026-12-20 꼴)" />`;
       return `<details class="rf-qc-track" data-qtrack="${k}"${qTrackOpen.has(it.key) ? ' open' : ''}><summary>제출 뒤 기록 — ${st}</summary>
         <div class="rf-qt" data-qkey="${k}">
           <p><span class="rf-k">낸 날</span> ${day('sent', x.sent)} <span class="rf-k">접수번호</span> <input type="text" data-qtf="rcpt" value="${esc(tr.rcpt ?? '')}" size="18" placeholder="홈택스 접수증 번호" /></p>
           <p class="note"><span class="rf-k">통지 기한</span> <b>${nd}</b> — 세무서는 청구를 받은 날부터 2개월 안에 결과를 알려야 합니다(국세기본법 제45조의2 제3항).${!tr.res && nl < 0 ? ' <span class="vbadge warn">기한 지남 — 세무서에 처리 상황을 물어보세요. 통지가 없으면 그 2개월이 지난 날부터 이의신청·심사·심판청구를 할 수 있습니다(같은 조 제3항 단서).</span>' : ''}</p>
+          ${askHtml(it, tr, day)}
           <p><span class="rf-k">세무서 결과</span> ${(['ok', 'part', 'deny'] as QRes[]).map(r => `<button type="button" class="btn secondary" data-qres="${r}" aria-pressed="${tr.res === r}">${RES_LABEL[r]}</button>`).join(' ')}${tr.res ? ` <button type="button" class="btn secondary" data-qres="">결과 지우기</button> <span class="rf-k">통지 받은 날</span> ${day('resD', tr.resD ?? '')}` : ''}</p>
           ${tr.res === 'part' ? `<p><span class="rf-k">인정된 금액</span> <input type="text" inputmode="numeric" data-qtf="resAmt" value="${tr.resAmt != null ? fmt(tr.resAmt) : ''}" size="14" placeholder="통지서의 환급 결정 세액" />원 <span class="note">(청구 ${fmt(it.c.delta)}원)</span></p>` : ''}
           ${tr.res === 'part' || tr.res === 'deny' ? `<p><span class="rf-k">판단이 달라진 시설</span> ${facs.length ? facs.map(f => `<label><input type="checkbox" data-qtfac="${esc(f.fac)}"${(tr.facs ?? []).includes(f.fac) ? ' checked' : ''} /> ${esc(sn(f.fac))}</label>`).join(' ') : '<span class="note">시설 내역 없음</span>'}</p>
-          <p class="note"><span class="rf-k">불복 기한</span> <b>${ad}</b>${al >= 0 ? ` (D-${al})` : ' (지남)'} — 이의신청·심사청구·심판청구는 통지 받은 날부터 90일 안(국세기본법 제61조·제66조·제68조).</p>` : ''}
+          <p class="note"><span class="rf-k">불복 기한</span> <b>${ad}</b>${al >= 0 ? ` (D-${al})` : ' (지남)'} — 이의신청·심사청구·심판청구는 통지 받은 날부터 90일 안(국세기본법 제61조·제66조·제68조).</p>
+          ${appealHtml(it, tr)}` : ''}
           ${tr.res && tr.res !== 'deny' ? `<p><span class="rf-k">환급</span> ${tr.refD ? `${day('refD', tr.refD)} <input type="text" inputmode="numeric" data-qtf="refAmt" value="${tr.refAmt != null ? fmt(tr.refAmt) : ''}" size="14" placeholder="들어온 금액(가산금 포함)" />원 <button type="button" class="btn secondary" data-qref="">환급 기록 지우기</button>` : '<button type="button" class="btn secondary" data-qref="1">환급 들어옴(오늘)</button>'} <span class="note">들어온 환급금은 세외수입으로 처리합니다.</span></p>` : ''}
           <p><span class="rf-k">메모</span> <input type="text" data-qtf="memo" value="${esc(tr.memo ?? '')}" size="40" placeholder="보완 요구·담당 조사관 의견 등(사람 이름은 적지 않기)" /></p>
         </div></details>`; };
@@ -897,10 +915,23 @@ function init(D: Data) {
     el.querySelectorAll<HTMLDetailsElement>('details[data-qtrack]').forEach(d => d.addEventListener('toggle', () => { if (d.open) qTrackOpen.add(d.dataset.qtrack!); else qTrackOpen.delete(d.dataset.qtrack!); }));
     el.querySelectorAll<HTMLElement>('.rf-qt').forEach(box => { const k = box.dataset.qkey!;
       box.querySelectorAll<HTMLInputElement>('input[data-qtf]').forEach(inp => inp.addEventListener('change', () => { const f = inp.dataset.qtf as keyof QTrack; const v = inp.value.trim();
-        if (f === 'sent' || f === 'resD' || f === 'refD') { const d = parseDay(v); if (!d && v) { toast('날짜를 2026-12-20 꼴로 적어 주세요'); inp.value = (sentOf()[k]?.[f] as string) ?? ''; return; } if (f === 'sent' && !d) { inp.value = (sentOf()[k]?.sent) ?? ''; return; } sentPut(k, { [f]: d }); }
+        if (f === 'sent' || f === 'resD' || f === 'refD' || f === 'askD' || f === 'askDue' || f === 'repD') { const d = parseDay(v); if (!d && v) { toast('날짜를 2026-12-20 꼴로 적어 주세요'); inp.value = (sentOf()[k]?.[f] as string) ?? ''; return; } if (f === 'sent' && !d) { inp.value = (sentOf()[k]?.sent) ?? ''; return; } sentPut(k, { [f]: d }); }
         else if (f === 'resAmt' || f === 'refAmt') sentPut(k, { [f]: v ? num(v) : undefined });
         else sentPut(k, { [f]: v });
         qtrList(); }));
+      box.querySelectorAll<HTMLTextAreaElement>('textarea[data-qtf]').forEach(ta => ta.addEventListener('change', () => { sentPut(k, { [ta.dataset.qtf as 'ask' | 'why']: ta.value.trim() }); qtrList(); }));
+      box.querySelectorAll<HTMLButtonElement>('button[data-qask]').forEach(b => b.addEventListener('click', () => { const prev = { ...(sentOf()[k] ?? {}) };
+        sentPut(k, b.dataset.qask ? { askD: today } : { askD: '', ask: '', askDue: '', repD: '' }); qtrList();
+        if (!b.dataset.qask) toast('보완 요청 기록을 지웠습니다', { label: '되돌리기', fn: () => { sentPut(k, { askD: prev.askD, ask: prev.ask, askDue: prev.askDue, repD: prev.repD }); qtrList(); } }); }));
+      box.querySelectorAll<HTMLButtonElement>('button[data-qrep]').forEach(b => b.addEventListener('click', () => { sentPut(k, { repD: today }); qtrList(); }));
+      box.querySelectorAll<HTMLButtonElement>('button[data-qreply], button[data-qappeal]').forEach(b => b.addEventListener('click', () => { const it = qLast.find(q => q.key === k); if (!it) return; const ap = !!b.dataset.qappeal;
+        void (async () => { const t0 = b.textContent ?? ''; b.disabled = true; b.textContent = '만드는 중…';
+          try { const tr = sentOf()[k] ?? {}; const R = await import('./vat_reply'); const ev = { D, org, laws: await lawsJson(), works: worksAll(), workFiles: await worksFilesAll(), ctr: ctx, salesCmp: salesCmp() };
+            const same = ap ? qLast.filter(q => q.key !== k && !sentOf()[q.key]?.sent && (q.q?.facs ?? []).some(f => f.claim > 0 && (tr.facs ?? []).includes(f.fac))).map(q => `${q.label} — ${(q.q?.facs ?? []).filter(f => (tr.facs ?? []).includes(f.fac)).map(f => `${sn(f.fac)} ${fmt(f.claim)}원`).join(', ')}`) : [];
+            let af: ((id: string) => string | null) | undefined; try { af = (await import('./vat_persuade')).answerFn(D, cbIn()); } catch { af = undefined; }
+            const files = ap ? await R.appealFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', tr, ev, today, same, af) : await R.replyFiles(it, org?.org ?? '', org?.reg_no ?? st.reg ?? '', tr, ev, today, af);
+            downloadBlob(`${ap ? '불복준비' : '보완요청_회신'}_${it.folder}_${org?.org ?? ''}.zip`.replace(/\s+/g, '_'), zipStore(files)); toast(ap ? '불복 준비 자료를 내려받았습니다' : '회신서 초안을 내려받았습니다');
+          } catch { toast('만들지 못했습니다 — 다시 눌러 주세요'); } finally { b.disabled = false; b.textContent = t0; } })(); }));
       box.querySelectorAll<HTMLButtonElement>('button[data-qres]').forEach(b => b.addEventListener('click', () => { const r = b.dataset.qres as QRes | ''; const cur = sentOf()[k] ?? {};
         sentPut(k, r ? { res: r, resD: cur.resD || today, ...(r === 'ok' ? { facs: [], resAmt: undefined } : {}), ...(r === 'deny' ? { resAmt: undefined, refD: '', refAmt: undefined } : {}) } : { res: undefined, resD: '', resAmt: undefined, facs: [], refD: '', refAmt: undefined });
         if (dropOf().length) reQ(); else qtrList(); }));

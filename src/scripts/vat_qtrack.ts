@@ -4,7 +4,8 @@
    기록은 이 브라우저(localStorage)에만, 기관 이름별로. 달력 없이 단추(오늘)와 글자 날짜. */
 
 export type QRes = 'ok' | 'part' | 'deny';
-export type QTrack = { got?: string; sent?: string; rcpt?: string; res?: QRes; resD?: string; resAmt?: number; facs?: string[]; refD?: string; refAmt?: number; memo?: string };
+export type QTrack = { got?: string; sent?: string; rcpt?: string; res?: QRes; resD?: string; resAmt?: number; facs?: string[]; refD?: string; refAmt?: number; memo?: string;
+  /* 낸 뒤 주고받기(vat_reply): 보완 요청 글·받은 날·회신 기한·회신 보낸 날, 통지서 이유 */ ask?: string; askD?: string; askDue?: string; repD?: string; why?: string };
 export type QSent = Record<string, QTrack>;
 
 export const SENT_KEY = 'vat-qtr-sent-v1', DROP_KEY = 'vat-qtr-drop-v1';
@@ -18,7 +19,7 @@ export const sentOfOrg = (org: string): QSent => jget<QSent>(SENT_KEY)[org] ?? {
 /** 한 분기 기록 고치기 — 빈 값은 지운다. 제출 날을 지우면 결과·환급 기록도 함께 지운다(받음 표시는 남김) */
 export function sentPutOrg(org: string, key: string, v: Partial<QTrack>) {
   const A = jget<QSent>(SENT_KEY); const S = A[org] ??= {}; const x: QTrack = { ...S[key], ...v };
-  if (!x.sent) for (const f of ['rcpt', 'res', 'resD', 'resAmt', 'facs', 'refD', 'refAmt', 'memo'] as const) delete x[f];
+  if (!x.sent) for (const f of ['rcpt', 'res', 'resD', 'resAmt', 'facs', 'refD', 'refAmt', 'memo', 'ask', 'askD', 'askDue', 'repD', 'why'] as const) delete x[f];
   for (const [f, val] of Object.entries(x)) if (empty(val)) delete (x as Record<string, unknown>)[f];
   if (Object.keys(x).length) S[key] = x; else delete S[key];
   jset(SENT_KEY, A); touchOrg(org);

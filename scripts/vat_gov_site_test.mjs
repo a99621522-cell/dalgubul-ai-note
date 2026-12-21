@@ -150,6 +150,23 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
   await ctx2.close();
   ok('G26c 기록 파일 — 이 브라우저에만 안내 → 받으면 안내 사라짐 → 새 브라우저에 놓으면 접수번호 되살림 · 다른 기관 기록은 넣지 않음', rec.kind === 'vat-refund-records' && rec.org === name && rec.sent?.[key]?.rcpt === 'G26C-0001' && nag0 === 1 && nag1 === 0
     && r2.sent.includes('G26C-0001') && !r2.sent.includes('"NO"') && r2.li.some(t => /기록 파일/.test(t)) && r2.li.some(t => /다른 기관/.test(t)) && !e2.length, JSON.stringify({ nag0, nag1, li: r2.li, e2 }).slice(0, 400));
+  /* G26d 낸 뒤 주고받기(운영자 2026-12-21 「2와 3해」) — 보완 요청 받음 → 요청 붙여넣기 → 질문 맞춤 표시 → 회신서 묶음(Word + 작성 안내) /
+     거부 → 다툴 세액 = 청구 전액 → 통지서 이유 → 불복 준비 묶음(길·기한 안내 + 이유서 Word) */
+  { const T = `details[data-qtrack="${key}"]`; const op = () => pg.evaluate(t => { const d = document.querySelector(t); if (d) d.open = true; }, T);
+    await op(); await pg.click(`${T} button[data-qask="1"]`); await pg.waitForTimeout(300); await op();
+    await pg.fill(`${T} textarea[data-qtf=ask]`, '아래 자료를 제출하여 주시기 바랍니다.\n1. 체육관 관람석 설치 여부\n2. 공통매입세액 안분 근거(용도별 면적표)\n3. 사용료 수입이 과세표준 신고에 포함되었는지 확인할 세입 결산 자료');
+    await pg.press(`${T} textarea[data-qtf=ask]`, 'Tab'); await pg.waitForTimeout(400); await op();
+    const note = (await pg.textContent(`${T} .rf-qt-ask`).catch(() => '')) ?? '';
+    const [d1] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click(`${T} button[data-qreply]`)]); const z1 = fs.readFileSync(await d1.path()).toString('utf8');
+    await op(); await pg.click(`${T} button[data-qres="deny"]`); await pg.waitForTimeout(400); await op();
+    const amt = (await pg.textContent(T).catch(() => '')) ?? '';
+    await pg.fill(`${T} textarea[data-qtf=why]`, '해당 체육관은 관람석을 갖춘 경기장으로 면세사업에 해당함.'); await pg.press(`${T} textarea[data-qtf=why]`, 'Tab'); await pg.waitForTimeout(400); await op();
+    const [d2] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click(`${T} button[data-qappeal]`)]); const z2 = fs.readFileSync(await d2.path()).toString('utf8');
+    const tr = await pg.evaluate(([o, k]) => JSON.parse(localStorage.getItem('vat-qtr-sent-v1') || '{}')[o]?.[k] ?? {}, [name, key]);
+    ok('G26d 보완 요청 → 요청 3개 질문 맞춤·회신서 묶음 / 거부 → 다툴 세액·불복 길·기한·이유서', /요청 3개/.test(note) && /Q12/.test(note) && /Q19/.test(note) && /Q10/.test(note)
+      && /1_보완요청_회신서/.test(z1) && /요청 항목과 맞춘 질문/.test(z1) && /다툴 수 있는 세액/.test(amt) && /불복 기한/.test(z2) && /심판청구/.test(z2) && /제55조 제9항/.test(z2) && /2_불복이유서/.test(z2)
+      && tr.askD && /관람석/.test(tr.why ?? '') && !errs.length, JSON.stringify({ note: note.slice(0, 200), amt: /다툴 수 있는 세액[^원]*원/.exec(amt)?.[0], tr: Object.keys(tr) }));
+    await op(); await pg.click(`${T} button[data-qres=""]`).catch(() => {}); await pg.waitForTimeout(200); }
   await pg.click(`.rf-qc button[data-qsent="${key}"]`); await pg.waitForTimeout(300); }
 if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른 지자체 구조(공단 대행·군 명의)가 화면에 남지 않는지 — 접힌 펼침까지 */
   const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template,.ruling-src').forEach(x => x.remove()); return m.textContent   /* 유권해석 원문(.ruling-src)은 인용이라 뺌 */.replace(/\s+/g, ' '); });

@@ -227,7 +227,7 @@ const QMAP: [string, string][] = [
   ['근거 발췌(붙임 07)', '06 「근거 법령」·「판례·국세청 회신」 시트'], ['붙임 07에', '06 「근거 법령」·「판례·국세청 회신」 시트에'],
   ['수정신고 함께내기 비교(붙임 12)', '08 기관 보관용 「사용료 수입 대조」 시트'], ['붙임 12처럼 수정신고를 함께 내거나', '수정신고를 함께 내거나'],
 ];
-const qmap = (t: string) => { let x = t ?? ''; for (const [a, b] of QMAP) x = x.split(a).join(b); return x; };
+export const qmap = (t: string) => { let x = t ?? ''; for (const [a, b] of QMAP) x = x.split(a).join(b); return x; };
 /* ── 06 경정 내용·근거 법령·판례·국세청 회신(엑셀 한 파일, 분기마다) — 운영자 지시 2026-12-04 '경정하는 내용 근거 법령과 판례 국세청 회신은 별도로 엑셀파일로 하나로 만들어 · 분기별로'.
    시트: 경정 내용(고친 칸·이유·시설별) · 근거 법령(조문 원문) · 판례·국세청 회신(요지·원문) · 세금계산서별 근거 · 증빙 목록. 값은 07 근거자료·05 사유서와 같은 것(새 계산 없음) ── */
 const ART_USE: Record<string, string> = {
@@ -452,8 +452,8 @@ function worksBasis(l: { label: string; cls: string; disc?: string }, bld: boole
 const CRLF = (s: string) => s.replace(/\r?\n/g, '\r\n');
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
 type FacRow = { fac: string; n: number; claim: number; type: string; status: string; cond: string; share: string; works: string; note: string; law: string };
-type Gathered = { L: string[]; arts: Basis[]; R: NonNullable<Data['rulings']>; evid: Map<string, string>; bin_: Map<string, Uint8Array>; facs: FacRow[]; added: boolean; wsrc: string[] /* 이 분기에 공종을 나눈 공사 내역서 파일 이름 — 첨부_준공내역서에는 이것만 */ };
-function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
+export type Gathered = { L: string[]; arts: Basis[]; R: NonNullable<Data['rulings']>; evid: Map<string, string>; bin_: Map<string, Uint8Array>; facs: FacRow[]; added: boolean; wsrc: string[] /* 이 분기에 공종을 나눈 공사 내역서 파일 이름 — 첨부_준공내역서에는 이것만 */ };
+export function evidGather(it: QItem, org: string, ev: EvidCtx): Gathered {
   const { D } = ev; const pre = (D.presets ?? []).find(p => p.org === ev.org?.org); const amt = it.c.delta; const added = (it.q?.split.add ?? 0) > 0;
   const [y, h] = it.c.k.split('-').map(Number); const cd = claimDue(y, h);
   const arts: Basis[] = [{ law: 'basic', art: '제45조의2' }, { law: 'act', art: '제38조' }, { law: 'act', art: '제39조' }, { law: 'decree', art: '제46조' }];

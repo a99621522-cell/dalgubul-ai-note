@@ -420,5 +420,6 @@ html[data-fs="1"] { --text-base: 20px; } html[data-fs="2"] { --text-base: 22px; 
 .rf-qt input[type=text] { font: inherit; padding: 2px 6px; }
 .rf-qt button[aria-pressed=true] { outline: 2px solid var(--color-link, #1d4ed8); }
 .rf-qtr-ref p { margin: 4px 0; }
+.rf-qtr-perf p { margin: 4px 0; }
 .rf-sale-t input { font: inherit; padding: 2px 6px; text-align: right; }
 @media print { .rf-qc-track, .rf-qtr-sale { display: none; } }

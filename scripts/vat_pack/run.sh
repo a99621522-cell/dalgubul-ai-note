@@ -7,7 +7,7 @@
 #     ehojo/   e호조 지출 자료(txt·xls·xlsx)        list/    홈택스 매입 명세서 목록(xlsx)
 #     hometax/ 홈택스 매입 전자세금계산서 목록(xls, 6개씩)   fee/     시설 사용료 실적표(xlsx)
 #   환경: VAT_LOCAL_GOVS=<json>(가맹점 과세유형 등 저장소에 넣지 않는 설정), GONGSA_LOCAL=<json>(공사별 엑셀의 금액 설명), PORT(기본 4401)
-#   결과 폴더: 분기_묶음.zip, z/(푼 것), rows.pkl, check.txt, zq/(분기별 zip), 이전 결과가 있으면 바뀐_분기.txt·zq_changed/(바뀐 분기 zip 만), 공사별_공제근거.xlsx(data/vat/gongsa/<지자체>.yml 이 있을 때)
+#   결과 폴더: 분기_묶음.zip, z/(푼 것), rows.pkl, check.txt, zq/(분기별 zip), zb/(zq 전체를 380MB 안쪽 묶음 몇 개로), 이전 결과가 있으면 바뀐_분기.txt·zq_changed/(바뀐 분기 zip 만), 공사별_공제근거.xlsx(data/vat/gongsa/<지자체>.yml 이 있을 때)
 set -euo pipefail
 GOV=${1:?지자체 키}; IN=$(realpath "${2:?자료 폴더}"); OUT=${3:?결과 폴더}; PREV=${4:-}
 mkdir -p "$OUT"; OUT=$(realpath "$OUT"); PORT=${PORT:-4401}
@@ -28,6 +28,7 @@ echo "■ 점검"; A=(); [ -d "$IN/filed" ] && A+=(--filed "$IN/filed"); [ -d "$
 python3 -I scripts/vat_pack/check.py "$OUT/z" "${A[@]}" | tee "$OUT/check.txt" | tail -30
 echo "■ 분기별 zip"; python3 -I scripts/vat_pack/pack.py "$OUT/z" "$OUT/zq" | tail -3
 for f in "$OUT"/z/00*; do [ -f "$f" ] && cp "$f" "$OUT/zq/"; done
+echo "■ 내려받기 묶음(380MB 안쪽, 한글 이름 UTF-8)"; rm -rf "${OUT:?}/zb"; python3 -I scripts/vat_pack/bundle.py "$OUT/zq" "$OUT/zb" "${GOV}_경정청구_전체분기" | tail -4
 [ -n "$PREV" ] && [ -d "$PREV/z" ] && { echo "■ 바뀐 분기만"; python3 -I scripts/vat_pack/qdiff.py "$PREV/z" "$OUT/z" "$OUT/zq" "$OUT" > "$OUT/qdiff.log"; head -40 "$OUT/qdiff.log"; }
 if [ -f "data/vat/gongsa/$GOV.yml" ]; then echo "■ 공사별 공제 근거 엑셀"; L=(); [ -n "${GONGSA_LOCAL:-}" ] && L=(--local "$GONGSA_LOCAL")
   python3 -I scripts/vat_pack/gongsa_xlsx.py "$OUT/z" "data/vat/gongsa/$GOV.yml" "$OUT/공사별_공제근거.xlsx" "${L[@]}" | tail -c 120; echo; fi

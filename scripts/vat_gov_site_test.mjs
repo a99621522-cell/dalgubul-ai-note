@@ -166,7 +166,13 @@ const amt = await pg.textContent('#rf-sum-amt').catch(() => ''); const sum = awa
     ok('G26d 보완 요청 → 요청 3개 질문 맞춤·회신서 묶음 / 거부 → 다툴 세액·불복 길·기한·이유서', /요청 3개/.test(note) && /Q12/.test(note) && /Q19/.test(note) && /Q10/.test(note)
       && /1_보완요청_회신서/.test(z1) && /요청 항목과 맞춘 질문/.test(z1) && /다툴 수 있는 세액/.test(amt) && /불복 기한/.test(z2) && /심판청구/.test(z2) && /제55조 제9항/.test(z2) && /2_불복이유서/.test(z2)
       && tr.askD && /관람석/.test(tr.why ?? '') && !errs.length, JSON.stringify({ note: note.slice(0, 200), amt: /다툴 수 있는 세액[^원]*원/.exec(amt)?.[0], tr: Object.keys(tr) }));
-    await op(); await pg.click(`${T} button[data-qres=""]`).catch(() => {}); await pg.waitForTimeout(200); }
+    await op(); await pg.click(`${T} button[data-qres=""]`).catch(() => {}); await pg.waitForTimeout(200);
+    /* G26e 환급 들어옴 → 예산성과금 심사 안내(운영자 2026-12-24 '앱도 고쳐' — 지방재정법 제48조·시행령 제51조 제3항) */
+    const perf0 = await pg.$$eval('.rf-qtr-perf', e => e.length); await op(); await pg.click(`${T} button[data-qres="ok"]`); await pg.waitForTimeout(400); await op();
+    await pg.click(`${T} button[data-qref="1"]`); await pg.waitForTimeout(400);
+    const perf = (await pg.textContent('.rf-qtr-perf').catch(() => '')) ?? '';
+    ok('G26e 환급 들어옴 → 예산성과금 심사 안내(10%·2천만 원·법 제48조·시행령 제51조 제3항)', perf0 === 0 && /예산성과금/.test(perf) && /10%/.test(perf) && /2천만 원/.test(perf) && /제48조/.test(perf) && /제51조 제3항/.test(perf) && !errs.length, perf.slice(0, 200));
+    await op(); await pg.click(`${T} button[data-qref=""]`).catch(() => {}); await pg.waitForTimeout(200); await op(); await pg.click(`${T} button[data-qres=""]`).catch(() => {}); await pg.waitForTimeout(200); }
   await pg.click(`.rf-qc button[data-qsent="${key}"]`); await pg.waitForTimeout(300); }
 if (!(D.govs?.[0]?.corp ?? []).length) {   /* 공단이 없는 지자체: 다른 지자체 구조(공단 대행·군 명의)가 화면에 남지 않는지 — 접힌 펼침까지 */
   const txt = await pg.evaluate(() => { document.querySelectorAll('details').forEach(d => { d.open = true; }); const m = document.querySelector('main').cloneNode(true); m.querySelectorAll('script,style,template,.ruling-src').forEach(x => x.remove()); return m.textContent   /* 유권해석 원문(.ruling-src)은 인용이라 뺌 */.replace(/\s+/g, ' '); });

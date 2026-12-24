@@ -119,7 +119,7 @@ function periodBox(f: OrgFacility): string {
  *  세부 이름을 예시 설정 이름표(plabel.tax/ex)의 낱말과 맞춰 과세·면세 자리를 정하고(기관이 과세로 신고해 온 줄이라도 법령 판단이 면세인 세부는 면세 자리),
  *  없으면 표의 _과세/_면세 표시. 연간 값을 반으로 나눠 그해 두 과세기간에 넣고, 부가세를 붙여 신고한 줄(_과세)은 1.1 로 나눠 공급가액으로(적게 잡는 쪽).
  *  값은 기관 설정(브라우저 localStorage)에만 남는다 — 저장소·서버로 나가지 않는다. 새 판정 규칙 없음(periodShare 가 쓰는 비율만 채움). */
-export function importFeeSheet(org: Org | null, rows: string[][], today = new Date(), extra: string[][][] = []): { hits: { name: string; years: number[]; n: number; half?: number }[]; annual: { name: string; years: number[] }[]; skipped: string[]; mixed: string[] } | null {
+export function importFeeSheet(org: Org | null, rows: string[][], today = new Date(), extra: string[][][] = []): { hits: { name: string; years: number[]; n: number; half?: number }[]; annual: { name: string; years: number[] }[]; skipped: string[]; mixed: string[]; sales?: { name: string; keys: string[] }[] } | null {
   if (!org) return null;
   /* 시트가 여럿이면 모두(2026-12-14 수성구 실적표 새 판 — 첫 시트가 반기, 둘째 시트가 연간): 머리에 「YYYY년 M월~M월」이 두 칸 이상이면 반기 시트(공급가액 줄만, 부가세액 줄은 뺌 — 1.1 로 나누지 않음), 아니면 연간 시트 */
   const yr = (c: string) => c.match(/((?:19|20)\d{2})\s*년/);
@@ -145,12 +145,20 @@ export function importFeeSheet(org: Org | null, rows: string[][], today = new Da
   const acc = new Map<string, { f: OrgFacility; y: Record<number, { tax: number; ex: number }>; n: number }>(); const skipped: string[] = [];
   /* 반기 시트: 시설 → 과세기간('YYYY-1'·'YYYY-2') → 과세·면세 공급가액(그 쪽 줄에 숫자가 있을 때만 — 빈칸·'구분 불가' 글자는 모름) */
   const half = new Map<string, { f: OrgFacility; p: Record<string, { tax?: number; ex?: number }>; n: number }>();
+  const sales = new Map<string, { f: OrgFacility; p: Record<string, number>; n: number }>();
   let anySheet = false; const mixed = new Map<string, string>(); const MIXED = /구분\s*불가|구분할\s*수\s*없/;
   for (const sh of [rows, ...extra]) {
     const hh = sh.findIndex(r => r.filter(c => HALF.test(c ?? '')).length >= 2);
-    if (hh >= 0) { anySheet = true; const cols: [number, string][] = []; sh[hh].forEach((c, i) => { const m = String(c ?? '').match(HALF); if (!m) return; const m1 = Number(m[2]), m2 = Number(m[3]); if (m1 === 1 && m2 === 6) cols.push([i, `${m[1]}-1`]); else if (m1 === 7 && m2 === 12) cols.push([i, `${m[1]}-2`]); });
-      for (const r of sh.slice(hh + 1)) { const name = String(r[0] ?? '').trim(); if (!name || /^[※*]|^합\s*계/.test(name)) continue; if (/부가세|세액/.test(String(r[1] ?? ''))) continue;
-        const c = classify(name); if (!c) continue; const { f, side, hit } = c; if (f && r.some(x => MIXED.test(String(x ?? '')))) { mixed.set(f.id, name); continue; } if (!f) { if (c.tag && !hit) skipped.push(name); continue; } if (!side) { skipped.push(name); continue; }
+    if (hh >= 0) { anySheet = true;
+      /* 칸: 1~6월·7~12월(반기)뿐 아니라 그 안의 석 달 칸(2024년 1~3월·4~6월 …)도 그 과세기간에 더함 — 2026-12-24 수성구 5차 회신 실적표(2024년만 분기 칸, 병합 칸은 왼쪽 칸에만 값). 석 달 칸은 신고서 기간(첫 달) 키도 남김 → 함께 고치는 매출(salesIn) */
+      const cols: [number, string, string | null][] = []; sh[hh].forEach((c, i) => { const m = String(c ?? '').match(HALF); if (!m) return; const m1 = Number(m[2]), m2 = Number(m[3]); const q = m2 - m1 === 2 && [1, 4, 7, 10].includes(m1) ? `${m[1]}-${String(m1).padStart(2, '0')}` : null; if (m1 >= 1 && m2 <= 6 && m1 <= m2) cols.push([i, `${m[1]}-1`, q]); else if (m1 >= 7 && m2 <= 12 && m1 <= m2) cols.push([i, `${m[1]}-2`, q]); });
+      let prev = '';
+      for (const r of sh.slice(hh + 1)) { const name = String(r[0] ?? '').trim(); if (!name || /^[※*]|^합\s*계/.test(name)) continue; const dup = name === prev; prev = name; if (/부가세|세액/.test(String(r[1] ?? '')) && dup) continue;   /* 부가세액 줄은 시설 이름이 앞 줄과 같을 때만(병합 칸이면 이름 없음) — 이름이 다른데 '부가세액'이라 적힌 줄(고산구민운동장(야구장))은 그 시설의 첫 줄 */
+        const c = classify(name); if (!c) continue; const { f, side, hit } = c; if (f && r.some(x => MIXED.test(String(x ?? '')))) { mixed.set(f.id, name); continue; }
+        if (!f) { /* 과세기간별 비율 시설이 아닌 과세 시설: 매출을 신고하지 않아 경정청구서에 함께 고쳐 넣는 기간(confirmed.amend)의 석 달 칸은 그 신고서 기간 수납액(부가세 포함 — 과세 줄은 연간 시트처럼 부가세 포함 금액으로 봄) */
+          const am = hit?.confirmed?.amend ?? []; if (hit && side === 'tax' && am.length) { for (const [ci, k, q] of cols) { if (!q || !am.includes(k)) continue; const v = numOf(r[ci]); if (v === null) continue; const s0 = sales.get(hit.id) ?? { f: hit, p: {}, n: 0 }; sales.set(hit.id, s0); s0.p[q] = (s0.p[q] ?? 0) + Math.max(0, v); s0.n++; } continue; }
+          if (c.tag && !hit) skipped.push(name); continue; }
+        if (!side) { skipped.push(name); continue; }
         const h = half.get(f.id) ?? { f, p: {}, n: 0 }; half.set(f.id, h); h.n++;
         for (const [ci, k] of cols) { const v = numOf(r[ci]); if (v === null) continue; const o = h.p[k] ?? {}; o[side] = (o[side] ?? 0) + Math.max(0, v); h.p[k] = o; } }
       continue; }
@@ -189,8 +197,11 @@ export function importFeeSheet(org: Org | null, rows: string[][], today = new Da
   for (const h of half.values()) { if (ann.has(h.f.id)) continue; const y: Record<number, { tax: number; ex: number }> = {}; for (const [k, v] of Object.entries(h.p)) { const yy = Number(k.split('-')[0]); const o = y[yy] ?? { tax: 0, ex: 0 }; o.tax += v.tax ?? 0; o.ex += v.ex ?? 0; y[yy] = o; } ann.set(h.f.id, { f: h.f, y }); }
   const annual: { name: string; years: number[] }[] = [];
   for (const a of ann.values()) { const ys = Object.keys(a.y).map(Number).sort(); if (!ys.length) continue; const fy = { ...(a.f.feeYears ?? {}) }; for (const y of ys) fy[String(y)] = { tax: Math.round(a.y[y].tax), ex: Math.round(a.y[y].ex) }; a.f.feeYears = fy; annual.push({ name: a.f.name, years: ys }); }
-  if (hits.length || annual.length) setOrg(org);
-  return { hits, annual, skipped, mixed: [...mixed.values()] };
+  const sold: { name: string; keys: string[] }[] = [];
+  for (const s0 of sales.values()) { const ks = Object.keys(s0.p).sort(); if (!ks.length) continue; s0.f.salesIn = { ...(s0.f.salesIn ?? {}), ...s0.p };
+    s0.f.note = `${s0.f.note ?? ''} [사용료 수입 실적표 ${ymd(today)}] 함께 고치는 매출 — 신고서 기간 ${ks.join('·')} 수납액(부가세 포함)`.trim(); sold.push({ name: s0.f.name, keys: ks }); }
+  if (hits.length || annual.length || sold.length) setOrg(org);
+  return { hits, annual, skipped, mixed: [...mixed.values()], sales: sold };
 }
 
 /** 재계산(시행령 제83조) — 취득 과세기간 비율로 공제한 공사·설비를, 뒤 과세기간 비율이 5%p 이상 바뀐 기간마다 다시 셈. 청구 금액에 넣지 않고 보이기만 */

@@ -23,12 +23,12 @@ FE=(); for d in filed ehojo; do [ -d "$IN/$d" ] && FE+=("$IN/$d"); done; [ ${#FE
 echo "■ 화면에 올리기(${#B[@]}묶음)"; node scripts/vat_pack/live.cjs "http://127.0.0.1:$PORT/vat/review/" "$OUT" "${B[@]}"
 echo "■ 풀기"; rm -rf "${OUT:?}/z"; mkdir "$OUT/z"; (cd "$OUT/z" && unzip -q ../분기_묶음.zip)
 echo "■ 줄 모음"; python3 -I scripts/vat_pack/rows.py "$OUT/z" "$OUT/rows.pkl"
-[ -n "$PREV" ] && { echo "■ 이전 판과 줄 대조"; python3 -I scripts/vat_pack/rowdiff.py "$PREV/rows.pkl" "$OUT/rows.pkl" | tee "$OUT/rowdiff.txt" | head -40; }
+[ -n "$PREV" ] && { echo "■ 이전 판과 줄 대조"; python3 -I scripts/vat_pack/rowdiff.py "$PREV/rows.pkl" "$OUT/rows.pkl" > "$OUT/rowdiff.txt"; head -40 "$OUT/rowdiff.txt"; }   # tee | head 는 40줄이 넘으면 SIGPIPE 로 pipefail 에 걸려 멈춘다(2026-12-24)
 echo "■ 점검"; A=(); [ -d "$IN/filed" ] && A+=(--filed "$IN/filed"); [ -d "$IN/hometax" ] && A+=(--hometax "$IN/hometax")
 python3 -I scripts/vat_pack/check.py "$OUT/z" "${A[@]}" | tee "$OUT/check.txt" | tail -30
 echo "■ 분기별 zip"; python3 -I scripts/vat_pack/pack.py "$OUT/z" "$OUT/zq" | tail -3
 for f in "$OUT"/z/00*; do [ -f "$f" ] && cp "$f" "$OUT/zq/"; done
-[ -n "$PREV" ] && [ -d "$PREV/z" ] && { echo "■ 바뀐 분기만"; python3 -I scripts/vat_pack/qdiff.py "$PREV/z" "$OUT/z" "$OUT/zq" "$OUT" | head -40; }
+[ -n "$PREV" ] && [ -d "$PREV/z" ] && { echo "■ 바뀐 분기만"; python3 -I scripts/vat_pack/qdiff.py "$PREV/z" "$OUT/z" "$OUT/zq" "$OUT" > "$OUT/qdiff.log"; head -40 "$OUT/qdiff.log"; }
 if [ -f "data/vat/gongsa/$GOV.yml" ]; then echo "■ 공사별 공제 근거 엑셀"; L=(); [ -n "${GONGSA_LOCAL:-}" ] && L=(--local "$GONGSA_LOCAL")
   python3 -I scripts/vat_pack/gongsa_xlsx.py "$OUT/z" "data/vat/gongsa/$GOV.yml" "$OUT/공사별_공제근거.xlsx" "${L[@]}" | tail -c 120; echo; fi
 echo "■ 끝 — $OUT"

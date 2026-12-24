@@ -327,6 +327,14 @@ if ((D.govs?.[0]?.audit ?? []).some(c => c.id === 'subsidy_refund')) { await pg.
     const fy = await pg.evaluate(ids => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); return ids.map(id => (o?.facilities ?? []).find(x => x.id === id)?.feeYears ?? null); }, [pf.id, pf.g?.id ?? '']);
     const a = fy[0]?.[String(y0)], b = fy[1]?.[String(y0)], b2 = fy[1]?.[String(y0 + 1)];
     ok('G39b 실적표 연간 실적(feeYears) — 비율 시설(과세 ÷ 1.1·면세)과 그 밖의 과세 시설(이름 한 글자 오타도 같은 시설로) — 사용료 수입 대조에 씀', !!a && a.tax === Math.round(11000000 / 1.1) && a.ex === 30000000 && (!pf.g || (!!b && b.tax === 7000000 && !!b2 && b2.tax === 8000000)), JSON.stringify({ g: pf.g, fy }).slice(0, 400)); }
+  /* G39c 반기 시트의 석 달 칸(2024년 1~3월·4~6월 …, 2026-12-24 수성구 5차 회신 실적표): 비율 시설은 그 과세기간에 더하고, 매출을 함께 고치는 시설(confirmed.amend)은 신고서 기간별 수납액(salesIn) — 이름이 다른데 '부가세액'이라 적힌 줄도 그 시설 줄 */
+  { const t = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); const F = o?.facilities ?? []; const p = F.find(x => x.pmode && x.track !== false); const a = F.find(x => !x.pmode && !x.sub && !x.works && x.track !== false && (x.confirmed?.amend ?? []).length); const tok = s => (s ?? '').replace(/\(.*?\)/g, ' ').split(/[·,\s/]+/).filter(t => t.length >= 2 && !/^(사용료|임대료|대관료|입장료|이용료|과세|면세|등)$/.test(t))[0] ?? '';
+      return p && a ? { p: { id: p.id, base: p.name.split('(')[0].trim(), tx: tok(p.plabel?.tax) }, a: { id: a.id, base: a.name.split('(')[0].trim(), y: a.confirmed.amend[0].split('-')[0], am: a.confirmed.amend } } : null; });
+    if (t && t.a.am.includes(`${t.a.y}-1`) && t.a.am.includes(`${t.a.y}-2`)) { const Y = t.a.y;
+      const C = '체육시설별 사용료 수입 실적\n,,' + ['1월~3월', '4월~6월', '7월~9월', '10월~12월'].map(m => `${Y}년 ${m}`).join(',') + ',비고\n' + `${t.p.base}(${t.p.tx})_과세,공급가액,100,200,300,,\n,부가세액,10,20,30,,\n${t.a.base}(시험)_과세,부가세액,개관 전,1100000,2200000,3300000,\n`;
+      await pg.setInputFiles('#rf-all-file', [{ name: '체육시설_사용료_수입_실적_분기.csv', mimeType: 'text/csv', buffer: Buffer.from('\ufeff' + C) }]); await pg.waitForTimeout(3500);
+      const r = await pg.evaluate(ids => { const o = JSON.parse(localStorage.getItem('vat-org-v1') || 'null'); const F = o?.facilities ?? []; return { ps: F.find(x => x.id === ids[0])?.psplit ?? null, si: F.find(x => x.id === ids[1])?.salesIn ?? null }; }, [t.p.id, t.a.id]);
+      ok('G39c 석 달 칸 → 과세기간 합(비율 시설)·신고서 기간 수납액(함께 고치는 매출)', r.ps?.[`${Y}-1`]?.tax === 300 && r.ps?.[`${Y}-2`]?.tax === 300 && r.si?.[`${Y}-04`] === 1100000 && r.si?.[`${Y}-07`] === 2200000 && r.si?.[`${Y}-10`] === 3300000 && !(`${Y}-01` in (r.si ?? {})), JSON.stringify({ t, r }).slice(0, 500)); } }
   await pg.evaluate(() => localStorage.removeItem('vat-review-v1')); }
 ok('G10 404·스크립트 오류 없음', bad.length === 0 && errs.length === 0, [...bad, ...errs].join(' ; '));
 await browser.close();

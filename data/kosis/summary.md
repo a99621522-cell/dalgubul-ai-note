@@ -1,6 +1,6 @@
 # KOSIS 수집 결과
 
-갱신 2026-12-24 · 표 55개 · 설정 config/kosis_tables.yml
+갱신 2026-12-26 · 표 55개 · 설정 config/kosis_tables.yml
 
 | key | 표 | 기간 | 최근 | 대구 행 | 단위 |
 |---|---|---|---|---:|---|

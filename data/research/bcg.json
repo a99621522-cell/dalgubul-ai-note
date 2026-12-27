@@ -3,7 +3,7 @@
  "name": "BCG Publications",
  "group": "해외 컨설팅",
  "home": "https://www.bcg.com",
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
@@ -17,60 +17,6 @@
    "title": "AI in Auto Sales: Making Every Lead Count",
    "url": "https://www.bcg.com/publications/2026/how-automakers-use-ai-lead-management",
    "date": "2026-12-18",
-   "summary": ""
-  },
-  {
-   "title": "Technology Industry",
-   "url": "https://www.bcg.com/industries/technology-media-telecommunications/technology-industry",
-   "date": "2026-12-17",
-   "summary": ""
-  },
-  {
-   "title": "Leading in the Age of Messaging",
-   "url": "https://www.bcg.com/publications/2026/rich-messaging-customer-engagement",
-   "date": "2026-12-17",
-   "summary": ""
-  },
-  {
-   "title": "Artificial Intelligence",
-   "url": "https://www.bcg.com/capabilities/artificial-intelligence",
-   "date": "2026-12-15",
-   "summary": ""
-  },
-  {
-   "title": "Seeking New Challenges: Exploring the Future with Curiosity in the AI Age",
-   "url": "https://www.bcg.com/united-states/work-and-culture/leadership-spotlights/exploring-the-future-with-curiosity-in-the-ai-age",
-   "date": "2026-12-15",
-   "summary": ""
-  },
-  {
-   "title": "Cybersecurity and Digital Risk",
-   "url": "https://www.bcg.com/capabilities/digital-technology-data/cybersecurity-digital-risk-management",
-   "date": "2026-12-15",
-   "summary": ""
-  },
-  {
-   "title": "AI Has Accelerated the Race to Post-Quantum Cryptography",
-   "url": "https://www.bcg.com/publications/2026/ai-accelerates-post-quantum-cryptography-migration",
-   "date": "2026-12-15",
-   "summary": ""
-  },
-  {
-   "title": "Managing the Memory Shortage in the Age of AI",
-   "url": "https://www.bcg.com/publications/2026/dram-memory-chip-shortage-response",
-   "date": "2026-12-14",
-   "summary": ""
-  },
-  {
-   "title": "Retail Industry",
-   "url": "https://www.bcg.com/industries/retail/overview",
-   "date": "2026-12-14",
-   "summary": ""
-  },
-  {
-   "title": "The Always-On Retail Line Review",
-   "url": "https://www.bcg.com/publications/2026/agentic-ai-retail-line-reviews",
-   "date": "2026-12-14",
    "summary": ""
   }
  ],

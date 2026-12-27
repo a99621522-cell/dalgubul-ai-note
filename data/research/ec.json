@@ -3,69 +3,69 @@
  "name": "EU 집행위 Press corner",
  "group": "해외 정부",
  "home": "https://ec.europa.eu",
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "rss(/commission/presscorner/api/rss?language)",
  "items": [
   {
-   "title": "Jordan: Joint Statement by HR/VP Kallas and Commissioners Suica and Lahbib on latest executions",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2889",
-   "date": "2026-12-20",
-   "summary": "European Commission Statement Brussels, 20 Dec 2026 Jordan's execution of a number of convicted criminals on 19 December is a deeply regrettable step. The acts of terrorism committed by those convicted were abhor..."
+   "title": "Statement by President von der Leyen on the violation of the Finnish airspace",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2927",
+   "date": "2026-12-25",
+   "summary": "European Commission Statement Brussels, 25 Dec 2026 On Christmas Day, we receive worrying confirmation of yet another violation of European airspace. This time, by a missile charged with explosives, very likely from Russia, flying over Finnish territory."
   },
   {
-   "title": "Statement by President von der Leyen on the attacks by Russia on commercial vessels in the Black sea",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2887",
-   "date": "2026-12-19",
-   "summary": "European Commission Statement Brussels, 19 Dec 2026 I strongly condemn Russia's attacks on 3 commercial vessels in Romania's territorial waters. They threaten freedom of navigation and European security. Europe s..."
+   "title": "Statement by the President of the European Commission, the President of the European Council, the President of France, the Chancellor of Germany, the President of the Council of Ministers of Italy, and the Prime Ministers of Poland and the United Kingdom",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2925",
+   "date": "2026-12-23",
+   "summary": "European Commission Statement Brussels, 24 Dec 2026 We welcome the holiday ceasefires in Ukraine announced by President Trump from December 24th through December 26th, from December 31st through January 2nd and f..."
   },
   {
-   "title": "EU and United Kingdom agree 2027 fishing opportunities worth more than €1.55 billion for EU fishers",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2885",
-   "date": "2026-12-18",
-   "summary": "European Commission Press release Brussels, 18 Dec 2026 Today, the European Union and the United Kingdom have reached an agreement securing fishing opportunities for the EU fleet of around 337,248 tonnes, with an estimated value of more than €1.55 billion based on EU wholesale prices."
+   "title": "Daily News 23 / 12 / 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2921",
+   "date": "2026-12-23",
+   "summary": "European Commission Daily news Brussels, 23 Dec 2026 Commission disburses more than €38 billion to Bulgaria, Croatia, Greece, Hungary, the Netherlands and Poland under NextGenerationEU * Today, the European Commis..."
   },
   {
-   "title": "EU leaders mark signature of historic EU-India free trade agreement and showcase Europe's full support to Ukraine",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ac_26_2883",
-   "date": "2026-12-18",
-   "summary": "European Commission News Brussels, 18 Dec 2026 Commission President von der Leyen and European Council President António Costa met with Indian Prime Minister Modi in Brussels on Wednesday, 16 December, wher..."
+   "title": "Commission disburses more than €38 billion to Bulgaria, Croatia, Greece, Hungary, the Netherlands and Poland under NextGenerationEU*",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2920",
+   "date": "2026-12-23",
+   "summary": "European Commission Press release Brussels, 23 Dec 2026 Today, the European Commission disbursed more than €38 billion to Bulgaria, Croatia, Greece, Hungary, the Netherlands and Poland to support key investments and reforms included in their national recovery and resilience plans."
   },
   {
-   "title": "Daily News 18 / 12 / 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2882",
-   "date": "2026-12-18",
-   "summary": "European Commission Daily news Brussels, 18 Dec 2026 Commission announces tentative allocation of remaining €12.7 billion under SAFE The European Commission has adopted the tentative allocation under the second c..."
+   "title": "Factsheet: Europe chooses science - 2026 in review",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2919",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: Europe chooses science - 2026 in review Factsheet: Europe chooses science - 2026 in review"
   },
   {
-   "title": "Commission approves Boston Scientific's acquisition of Penumbra, subject to conditions",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2863",
-   "date": "2026-12-17",
-   "summary": "European Commission Press release Brussels, 18 Dec 2026 The European Commission has approved, under the EU Merger Regulation, the proposed acquisition by Boston Scientific Corporation ('Boston Scientific') of Penumbra, Inc. ('Penumbra'), subject to conditions."
+   "title": "Factsheet: A strong Europe in a volatile world",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2918",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: A strong Europe in a volatile world Factsheet: A strong Europe in a volatile world"
   },
   {
-   "title": "Commission updates EU steel tariff quota distribution",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2852",
-   "date": "2026-12-17",
-   "summary": "European Commission Press release Brussels, 18 Dec 2026 The European Commission published today a new implementing act updating the distribution of steel tariff quotas to the EU's trading partners defined in an implementing act adopted in June 2026."
+   "title": "Factsheet: EU Solidarity in action in 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2917",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: EU Solidarity in action in 2026 Factsheet: EU Solidarity in action in 2026"
   },
   {
-   "title": "Solidarity with Ukraine",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_24_6565",
-   "date": "2026-12-17",
-   "summary": "European Commission Factsheet Brussels, 18 Dec 2026 Solidarity with Ukraine Solidarity with Ukraine"
+   "title": "Factsheet: A safe, fair and sovereign digital Europe",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2916",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: A safe, fair and sovereign digital Europe Factsheet: A safe, fair and sovereign digital Europe"
   },
   {
-   "title": "Statement by Executive Vice-President Virkkunen and Commissioners Brunner and Šuica ahead of International Migrants Day",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2879",
-   "date": "2026-12-17",
-   "summary": "European Commission Statement Brussels, 17 Dec 2026 On International Migrants Day, the European Union recognises the resilience, aspirations and contributions of millions of migrants across the globe, as well as ..."
+   "title": "Factsheet: EU support to European farmers",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2915",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: EU support to European farmers Factsheet: EU support to European farmers"
   },
   {
-   "title": "Commission announces tentative allocation of remaining €12.7 billion under SAFE",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2877",
-   "date": "2026-12-17",
-   "summary": "European Commission Press release Brussels, 17 Dec 2026 Today, the European Commission adopted the tentative allocation under the second call for the Security Action for Europe (SAFE) instrument. The financial support provided under the second call will help Member States to further boost the EU's d"
+   "title": "Read-out from delegation trip to Israel*",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/read_26_2914",
+   "date": "2026-12-23",
+   "summary": "European Commission Read-out Brussels, 23 Dec 2026 As stated by the President of the European Commission Ursula von der Leyen, the incoming government led by Prime Minister Gadi Eisenkot presents us with an oppo..."
   }
  ],
  "note": "",

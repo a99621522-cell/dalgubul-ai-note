@@ -3,10 +3,28 @@
  "name": "IDC Press Releases",
  "group": "해외 컨설팅",
  "home": "https://www.idc.com",
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "rss(/feed)",
  "items": [
+  {
+   "title": "Chip sourcing is now a policy decision, and 2027 buying will show it",
+   "url": "https://www.idc.com/resource-center/blog/chip-sourcing-is-now-a-policy-decision/",
+   "date": "2026-12-22",
+   "summary": "Where a chip comes from, and where it ends up, has become a question that regulators, boards, and customers all ask. For anyone buying semiconductors in Asia/Pacific, that changes how sourcing decisions get made in 2027. The question is no longer abstract. The December 3 Senate Banking Committee hea"
+  },
+  {
+   "title": "FutureScape 2027: In Life Sciences, the Model Becomes the Asset",
+   "url": "https://www.idc.com/resource-center/blog/futurescape-2027-in-life-sciences-the-model-becomes-the-asset/",
+   "date": "2026-12-22",
+   "summary": "In pharma, the molecule has always been the asset. Dr. Nimita Limaye, Research Vice President, Life Sciences R&#38;D Strategy and Technology at IDC, says that is changing: the AI model that designs the molecule is becoming the asset worth owning. That idea runs through IDC FutureScape: Healthcare an"
+  },
+  {
+   "title": "Up to 50% of AI Budgets Depend on Credits and Discounts That Expire in About Six Months",
+   "url": "https://www.idc.com/resource-center/blog/ai-cost-control-credits-expire-six-months/",
+   "date": "2026-12-22",
+   "summary": "Up to 50% of AI budgets depend on promotional credits and other discounts that expire in about six months. That&#8217;s IDC data, shared by Alessandro Perilli, VP Research, AI Economics at IDC, in his December 16 webinar. He expects the budgets built on them to shrink next year, potentially in a dra"
+  },
   {
    "title": "Did IDC’s 60% Private IT Infrastructure Prediction Hold?",
    "url": "https://www.idc.com/resource-center/blog/did-idcs-60-private-it-infrastructure-prediction-hold/",
@@ -48,24 +66,6 @@
    "url": "https://www.idc.com/resource-center/blog/platform-teams-can-govern-ai-agents-by-enforcing-rules-outside-the-agent/",
    "date": "2026-12-16",
    "summary": "In the past 12 months, 56% of organizations experienced a production incident caused or worsened by AI- or agent-generated code, and 16% described the impact as significant (source: IDC&#8217;s Platform Engineering and DevOps Survey, September 2026). Incidents like these are why trust has become the"
-  },
-  {
-   "title": "FutureScape 2027: The CFO Becomes an AI Economics Architect",
-   "url": "https://www.idc.com/resource-center/blog/futurescape-2027-the-cfo-becomes-an-ai-economics-architect/",
-   "date": "2026-12-15",
-   "summary": "The CFO&#8217;s role is expanding from financial steward to AI economics architect. Once AI agents take on finance work, each one has a cost to run and a value it delivers, and someone has to own both numbers. That shift is at the center of IDC&#8217;s FutureScape report AI Economics and CFO Driven "
-  },
-  {
-   "title": "Who Is That Agent? Why CISOs Will Move Non-Human Identity onto Blockchain Ledgers",
-   "url": "https://www.idc.com/resource-center/blog/cisos-will-move-agent-identity-to-blockchain/",
-   "date": "2026-12-15",
-   "summary": "Most CISOs will tell you their identity program already struggles with people. Joiners, movers, and leavers slip through the cracks. Now add agents. IDC forecasts that more than 1 billion AI agents will be active worldwide by 2029, and the identity systems in place today were not built to give each "
-  },
-  {
-   "title": "Context Is What Earns AI Agents Their Autonomy",
-   "url": "https://www.idc.com/resource-center/blog/context-is-what-earns-ai-agents-their-autonomy/",
-   "date": "2026-12-14",
-   "summary": "As an industry analyst, I spend my days tracking the markets and the trends reshaping technology and driving adoption. In 2026, one word came up again and again in my conversations with vendors and colleagues across every domain: context. Whether they were data vendors, AI platform vendors, applicat"
   }
  ],
  "note": "",

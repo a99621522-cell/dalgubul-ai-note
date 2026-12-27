@@ -3,15 +3,21 @@
  "name": "McKinsey Insights",
  "group": "해외 컨설팅",
  "home": "https://www.mckinsey.com",
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "rss(/insights/rss)",
  "items": [
   {
-   "title": "China’s Rising Fashion Stars: From Domestic Champions to Global Challengers",
-   "url": "https://www.mckinsey.com/cn/our-insights/our-insights/chinese-fashion-brands-rise-from-domestic-champions-to-global-challengers",
+   "title": "2026: The year in charts—UK edition",
+   "url": "https://www.mckinsey.com/uk/our-insights/2026-the-year-in-charts-uk-edition",
+   "date": "2026-12-23",
+   "summary": "Nine charts paint a picture of the UK economy—including how it compares with other G7 countries on innovation and technology and where AI could create value."
+  },
+  {
+   "title": "Leading change at a legacy institution: Lessons from the World Bank",
+   "url": "https://www.mckinsey.com/capabilities/people-and-organization/our-insights/leading-change-at-a-legacy-institution-lessons-from-the-world-bank",
    "date": "2026-12-18",
-   "summary": "For decades, international fashion companies have viewed China primarily as a major consumer market and a critical link in their global supply chains. Increasingly, however, they need to look at China through another lens: as a source of formidable new competitors."
+   "summary": "The World Bank’s goals have profound real-world impact, from wider access to electricity to better healthcare. Achieving them means transforming how people work, think, and make decisions every day."
   },
   {
    "title": "Economic conditions outlook, 2026",
@@ -20,10 +26,10 @@
    "summary": "Our latest survey on economic sentiment finds that technological change is increasingly top of mind for respondents—for both its potential risks and its opportunities for growth."
   },
   {
-   "title": "Leading change at a legacy institution: Lessons from the World Bank",
-   "url": "https://www.mckinsey.com/capabilities/people-and-organization/our-insights/leading-change-at-a-legacy-institution-lessons-from-the-world-bank",
+   "title": "China’s Rising Fashion Stars: From Domestic Champions to Global Challengers",
+   "url": "https://www.mckinsey.com/cn/our-insights/our-insights/chinese-fashion-brands-rise-from-domestic-champions-to-global-challengers",
    "date": "2026-12-18",
-   "summary": "The World Bank’s goals have profound real-world impact, from wider access to electricity to better healthcare. Achieving them means transforming how people work, think, and make decisions every day."
+   "summary": "For decades, international fashion companies have viewed China primarily as a major consumer market and a critical link in their global supply chains. Increasingly, however, they need to look at China through another lens: as a source of formidable new competitors."
   },
   {
    "title": "Pricing to win in corporate and commercial banking",
@@ -68,16 +74,16 @@
    "summary": "AI agents are both dependents and orchestrators of master data. They need organized data to operate but can also do the work of keeping it organized, accessible, and trustworthy."
   },
   {
-   "title": "Competing in an escalation era: Six strategies for tech, media, and telecom",
-   "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/competing-in-an-escalation-era-six-strategies-for-tech-media-and-telecom",
-   "date": "2026-12-16",
-   "summary": "Tech, media, and telecom companies have helped build today’s AI-driven economy. Yet to compete in this dynamic era, many may have to choose a new strategy built around a unique advantage they can escalate."
-  },
-  {
    "title": "The future of US consumer credit cards: Competing beyond the rewards race",
    "url": "https://www.mckinsey.com/industries/financial-services/our-insights/the-future-of-us-consumer-cards-competing-beyond-the-rewards-race",
    "date": "2026-12-16",
    "summary": "As the rewards-based model reaches saturation, issuers need to evolve the ways in which they compete. Three new models could change the game."
+  },
+  {
+   "title": "Competing in an escalation era: Six strategies for tech, media, and telecom",
+   "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/competing-in-an-escalation-era-six-strategies-for-tech-media-and-telecom",
+   "date": "2026-12-16",
+   "summary": "Tech, media, and telecom companies have helped build today’s AI-driven economy. Yet to compete in this dynamic era, many may have to choose a new strategy built around a unique advantage they can escalate."
   },
   {
    "title": "AI in the Australian for-purpose sector: How to pilot safely",
@@ -122,16 +128,16 @@
    "summary": "Grounding forecasts in business decisions and using AI to reveal underlying assumptions can improve outcomes."
   },
   {
-   "title": "High five: Scrolling through 2026",
-   "url": "https://www.mckinsey.com/quarterly/the-five-fifty/five-fifty-high-five-scrolling-through-2026",
-   "date": "2026-12-14",
-   "summary": "What captured our readers’ attention this year? From rising AI costs to the power of brain capital to quantum computing’s potential, revisit our five most popular editions of 2026."
-  },
-  {
    "title": "How Visma is building a software business for the AI era",
    "url": "https://www.mckinsey.com/capabilities/m-and-a/our-insights/how-visma-is-building-a-software-business-for-the-ai-era",
    "date": "2026-12-14",
    "summary": "What does it take to scale a software business in the AI age? Visma’s CEO Merete Hverven shares lessons on acquisitions, innovation, and building an organization ready for change."
+  },
+  {
+   "title": "High five: Scrolling through 2026",
+   "url": "https://www.mckinsey.com/quarterly/the-five-fifty/five-fifty-high-five-scrolling-through-2026",
+   "date": "2026-12-14",
+   "summary": "What captured our readers’ attention this year? From rising AI costs to the power of brain capital to quantum computing’s potential, revisit our five most popular editions of 2026."
   },
   {
    "title": "Brian G. Donley, MD, on inspiring purpose and embracing innovation",
@@ -200,12 +206,6 @@
    "summary": "Author Antony Bugg-Levine explains how expanding access to fair financing can help Americans turn hard work and opportunity into ownership, security, and mobility."
   },
   {
-   "title": "The next phase of AI infrastructure",
-   "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-next-phase-of-ai-infrastructure",
-   "date": "2026-12-09",
-   "summary": "Vertiv CEO Giordano Albertazzi on why integration, efficiency, scale, and speed will define the decade ahead for data centers."
-  },
-  {
    "title": "Don’t sell to yesterday’s tourist: Ten new shifts in Chinese travel",
    "url": "https://www.mckinsey.com/industries/travel/our-insights/dont-sell-to-yesterdays-tourist-ten-new-shifts-in-chinese-travel",
    "date": "2026-12-09",
@@ -216,6 +216,12 @@
    "url": "https://www.mckinsey.com/featured-insights/future-of-asia/m3-ceo-itaru-tanimura-a-philosophy-of-continuous-challenge",
    "date": "2026-12-09",
    "summary": "Itaru Tanimura, one of Japan’s leading executives, unpacks his journey to success with M3."
+  },
+  {
+   "title": "The next phase of AI infrastructure",
+   "url": "https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-next-phase-of-ai-infrastructure",
+   "date": "2026-12-09",
+   "summary": "Vertiv CEO Giordano Albertazzi on why integration, efficiency, scale, and speed will define the decade ahead for data centers."
   },
   {
    "title": "‘You can’t outwork this job’: Nitin Nohria on the reality of being CEO",
@@ -230,22 +236,16 @@
    "summary": "McKinsey helped found Data Insights for Social and Humanitarian Action (DISHA), a UN Global Pulse-led initiative that brings together humanitarian organizations, technology companies, data providers, and funders. The coalition is turning advances in AI and data into tools that can help disaster resp"
   },
   {
-   "title": "Retail banking: Is remote advisory the key to keeping your customers?",
-   "url": "https://www.mckinsey.com/industries/financial-services/our-insights/retail-banking-is-remote-advisory-the-key-to-keeping-your-customers",
-   "date": "2026-12-08",
-   "summary": "Neobanks and AI agents are reshaping customer expectations. Remote advisory offers retail banks a way to compete by deepening customer relationships."
-  },
-  {
    "title": "Where physical and digital AI meet: A talk with Trimble CEO Rob Painter",
    "url": "https://www.mckinsey.com/industries/engineering-construction-and-building-materials/our-insights/where-physical-and-digital-ai-meet-a-talk-with-trimble-ceo-rob-painter",
    "date": "2026-12-08",
    "summary": "The leader reflects on his company’s evolution from GPS pioneer to construction technology leader and on how AI could transform the way the built world is designed and constructed."
   },
   {
-   "title": "More than machines: Building community on the gym floor",
-   "url": "https://www.mckinsey.com/industries/consumer-packaged-goods/our-insights/more-than-machines-building-community-on-the-gym-floor",
+   "title": "Retail banking: Is remote advisory the key to keeping your customers?",
+   "url": "https://www.mckinsey.com/industries/financial-services/our-insights/retail-banking-is-remote-advisory-the-key-to-keeping-your-customers",
    "date": "2026-12-08",
-   "summary": "Informed customers aren’t always loyal ones. Life Fitness / Hammer Strength CEO Jim Pisani explains why his executives spend time in the field and what that’s taught him about keeping people engaged."
+   "summary": "Neobanks and AI agents are reshaping customer expectations. Remote advisory offers retail banks a way to compete by deepening customer relationships."
   }
  ],
  "note": "",

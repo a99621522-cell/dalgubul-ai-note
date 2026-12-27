@@ -3,10 +3,22 @@
  "name": "中 공업정보화부(MIIT)",
  "group": "해외 정부",
  "home": "https://www.miit.gov.cn",
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "全国工业和信息化人才工作会议在京召开",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_4a42f60902af42b9ba278234217424a4.html",
+   "date": "2026-12-27",
+   "summary": ""
+  },
+  {
+   "title": "全国工业和信息化工作会议在京召开",
+   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_1743ee71b5ad410f94f4322bb7f7f4eb.html",
+   "date": "2026-12-26",
+   "summary": ""
+  },
   {
    "title": "工业和信息化部召开信息通信行业电信网络诈骗前端治理工作会议",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_4571eb83d43448d689e5205f19483c23.html",
@@ -137,18 +149,6 @@
    "title": "工业和信息化部工业软件标准化技术委员会成立",
    "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_7a7c491a6b3944a698572843bbee81fb.html",
    "date": "2026-10-22",
-   "summary": ""
-  },
-  {
-   "title": "2026世界智能网联汽车大会在北京开幕",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_a5eb6e4808404b51a127116296b6be6d.html",
-   "date": "2026-10-21",
-   "summary": ""
-  },
-  {
-   "title": "熊继军会见澳门特别行政区政府经济财政司司长吴惠娴",
-   "url": "https://www.miit.gov.cn/xwfb/bldhd/art/2026/art_cafc3755aa594de2bdcfb9fb854d8a07.html",
-   "date": "2026-10-12",
    "summary": ""
   }
  ],

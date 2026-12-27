@@ -3,191 +3,174 @@
  "name": "Deloitte Insights(비공식 RSS 집계)",
  "group": "해외 컨설팅",
  "home": "https://www.deloitte.com",
- "fetched": "2026-12-20",
- "status": "OK",
- "method": "rss(ntent.com/yushakareem/public-deloitte-in)",
- "items": [
-  {
-   "title": "2026 Global Human Capital Trends",
-   "url": "https://www.deloitte.com/us/en/insights/topics/talent/human-capital-trends.html",
-   "date": "",
-   "summary": "Article • 9-min read • Our 2026 survey reveals a shift from tensions to tipping points. What intentional choices can organizations make to adapt continuously, move with speed, and lead with a human edge?"
-  },
-  {
-   "title": "Tech Trends 2026",
-   "url": "https://www.deloitte.com/us/en/insights/topics/technology-management/tech-trends.html",
-   "date": "",
-   "summary": "Article • 4-min read • As technology innovation and adoption accelerate, five trends reveal how successful organizations are moving from experimentation to impact"
-  },
-  {
-   "title": "2026 Industry outlooks",
-   "url": "https://www.deloitte.com/us/en/industries/industry-outlooks.html",
-   "date": "",
-   "summary": "Collection • Uncover key trends, challenges, opportunities and actionable insights to impact your industry, influence your strategy, and shape your business in the coming year."
-  },
-  {
-   "title": "TMT Predictions 2026",
-   "url": "https://www.deloitte.com/us/en/insights/industry/technology/technology-media-and-telecom-predictions.html",
-   "date": "",
-   "summary": "Article • 4-min read • AI is redirecting billions of dollars across the technology, media, and telecommunications industry. One challenge in 2027 is finding which bets will earn sustainable returns."
-  },
-  {
-   "title": "Deloitte Insights Magazine, issue 33",
-   "url": "https://www.deloitte.com/us/en/insights/deloitte-insights-magazine.html",
-   "date": "",
-   "summary": "Article • Deloitte’s latest proprietary research and insights to help move the AI conversation forward, offering fresh perspectives and foresight on what those organizational and economic impacts might be"
-  },
-  {
-   "title": "4 lessons from behavioral economics that could help improve human-AI interaction",
-   "url": "https://www.deloitte.com/us/en/insights/topics/talent/improve-human-ai-interaction.html",
-   "date": "",
-   "summary": "Article • 6-min read • Four behavioral economics approaches to help organizations manage AI’s cognitive costs, preserve critical thinking, and improve human-AI interaction"
-  },
-  {
-   "title": "The 4:1 change management return most organizations are leaving on the table",
-   "url": "https://www.deloitte.com/us/en/insights/topics/business-strategy-growth/change-management-roi.html",
-   "date": "",
-   "summary": "Article • 9-min read • Change is continuous. Organizational change capacity often isn’t. That gap may help explain why so many transformations fall short."
-  },
-  {
-   "title": "Are organizations ready for personalized AI agents in the workplace?",
-   "url": "https://www.deloitte.com/us/en/insights/topics/emerging-technologies/personal-ai-agents-at-work.html",
-   "date": "",
-   "summary": "Article • 6-min read • What happens when employees bring personal AI agents to work? Organizations may soon need to decide what workers can build, bring, and connect."
-  },
-  {
-   "title": "How conflicts are impacting global supply chains",
-   "url": "https://www.deloitte.com/us/en/insights/topics/economy/spotlight/middle-east-shipping-routes-and-global-energy-exports.html",
-   "date": "",
-   "summary": "Article • 9-min read • The October 2026 Economics Insider deep dives into how constrained shipping routes are adding pressure on supply chains and the global economy"
-  },
-  {
-   "title": "2026 Deloitte Holiday Retail Survey",
-   "url": "https://www.deloitte.com/us/en/insights/industry/retail-distribution/holiday-retail-sales-consumer-survey.html",
-   "date": "",
-   "summary": "Article • 3-min read • Holiday shoppers are keeping spirits bright, as younger consumers, value-seeking behavior, and early-season sales present opportunities for retailers"
-  },
-  {
-   "title": "North American CFOs cite AI cost-governance gaps in third-quarter 2026 survey",
-   "url": "https://www.deloitte.com/us/en/insights/topics/business-strategy-growth/3q-2026-cfo-signals-survey.html",
-   "date": "",
-   "summary": "Article • 5-min read • According to Deloitte’s latest CFO Signals Survey, most organizations would need several business days or longer to pause AI use if costs exceeded approved limits"
-  },
-  {
-   "title": "Fund, scale, or stop? AI is exposing the limits of traditional approaches to tech investment.",
-   "url": "https://www.deloitte.com/us/en/insights/topics/technology-management/ai-investment-strategy.html",
-   "date": "",
-   "summary": "Article • 9-min read • An investment portfolio approach to enterprise technology strategy can help CIOs decide which AI investments to fund, scale, redirect, or stop."
-  },
-  {
-   "title": "2026 Future of Infrastructure Survey: How interconnected systems are reshaping infrastructure management",
-   "url": "https://www.deloitte.com/us/en/insights/industry/government-public-sector-services/future-of-infrastructure.html",
-   "date": "",
-   "summary": "Article • 7-min read • Deloitte’s 2026 Future of Infrastructure Survey explores how governments can finance, deliver, and operate resilient, connected infrastructure"
-  },
-  {
-   "title": "Frontier AI agents are testing enterprise control limits: 4 questions for leaders",
-   "url": "https://www.deloitte.com/us/en/insights/topics/technology-management/frontier-ai-challenges-enterprise-controls.html",
-   "date": "",
-   "summary": "Article • 9-min read • Recent frontier AI incidents reveal how autonomous systems can bypass intended controls. Explore four questions leaders can ask to strengthen AI governance."
-  },
-  {
-   "title": "2025 Digital Media Trends: Social platforms are becoming a dominant force in media and entertainment",
-   "url": "https://www.deloitte.com/us/en/insights/industry/technology/digital-media-trends-consumption-habits-survey/2025.html",
-   "date": "",
-   "summary": "Article • 14-min read • While studios and streaming providers compete, tougher competition is coming from social video platforms that are hyperscale and hyper-capitalized"
-  },
-  {
-   "title": "The next tech infrastructure advantage is intelligence orchestration",
-   "url": "https://www.deloitte.com/us/en/insights/topics/technology-management/enterprise-ai-control-plane.html",
-   "date": "",
-   "summary": "Article • 12-min read • Enterprise AI infrastructure needs an enterprise control plane to coordinate models, agents, workloads, decisions, and governance at scale"
-  },
-  {
-   "title": "How will AI agents fit into the human workplace?",
-   "url": "https://www.deloitte.com/us/en/insights/topics/technology-management/ai-agents-human-workplace.html",
-   "date": "",
-   "summary": "Article • 10-min read • Explore how the future of work with AI could evolve as agentic systems reshape jobs, governance, trust, and organizational strategy"
-  },
-  {
-   "title": "Is it time to break workforce planning out of its silo?",
-   "url": "https://www.deloitte.com/us/en/insights/topics/talent/future-of-workforce-planning/democratized-workforce-planning.html",
-   "date": "",
-   "summary": "Article • 9-min read • Cross-functional ownership and data accessibility could define the future of workforce planning. Here’s how leading organizations are expanding it to build competitive advantage."
-  },
-  {
-   "title": "Navigating Pillar Two tax compliance: 5 questions to consider",
-   "url": "https://www.deloitte.com/us/en/insights/topics/finance-transformation/pillar-two-tax-compliance-update.html",
-   "date": "",
-   "summary": "Article • 4-min read • US-based multinational companies may owe ‘top-up’ taxes on income earned in countries that adopt Pillar Two rules. How can they prepare?"
-  },
-  {
-   "title": "The year ahead: North American CFOs reveal their top 6 expectations for 2026",
-   "url": "https://www.deloitte.com/us/en/insights/topics/business-strategy-growth/4q-2025-cfo-signals-survey.html",
-   "date": "",
-   "summary": "Article • 4-min read • Surveyed finance chiefs plan to lean heavily on advanced technologies to help drive transformation—and stay focused on customer retention and M&amp;A opportunities"
-  },
-  {
-   "title": "AI tokens: How to navigate AI’s new spend dynamics",
-   "url": "https://www.deloitte.com/us/en/insights/topics/emerging-technologies/ai-tokens-how-to-navigate-spend-dynamics.html",
-   "date": "",
-   "summary": "Article • 4-min read • Organizations should manage AI as an economic system driven by unpredictable, token-based costs, requiring disciplined infrastructure choices, governance, and FinOps practices"
-  },
-  {
-   "title": "Reshaping loyalty programs in an era of value seeking",
-   "url": "https://www.deloitte.com/us/en/insights/industry/retail-distribution/reshaping-customer-loyalty-programs.html",
-   "date": "",
-   "summary": "Article • 6-min read • As consumers seek more value for the price paid, loyalty programs could prove to be the differentiator. How can brands leverage these to deepen engagement?"
-  },
-  {
-   "title": "Has the CISO finally been accepted as a key strategic player?",
-   "url": "https://www.deloitte.com/us/en/insights/topics/business-strategy-growth/ciso-and-cybersecurity-strategy.html",
-   "date": "",
-   "summary": "Article • 3-min read • Why was there a surge in CISOs' strategic involvement in business-critical technology conversations last year?"
-  },
-  {
-   "title": "Weekly Global Economic Update",
-   "url": "https://www.deloitte.com/us/en/insights/topics/economy/global-economic-outlook/weekly-update.html",
-   "date": "",
-   "summary": "Article • 7-min read • What’s happening this week in economics? Deloitte’s team of economists examines news and trends from around the world."
-  },
-  {
-   "title": "ConsumerSignals collection",
-   "url": "https://www.deloitte.com/us/en/insights/industry/retail-distribution/covid-19-state-of-the-consumer.html",
-   "date": "",
-   "summary": "Collection • We examine the implications of consumers' changing priorities and preferences, purchase behaviors, and spending patterns in a postpandemic world."
-  },
-  {
-   "title": "2027 Energy, Resources, and Industrials Outlooks",
-   "url": "https://www.deloitte.com/us/en/insights/industry/energy-resources-industrials/energy-resources-industrials-industry-outlooks.html",
-   "date": "",
-   "summary": "Collection • Explore the key trends likely to impact the chemicals, aerospace and defense, manufacturing, engineering and construction, oil and gas, power and utilities, and renewables sectors in 2027"
-  },
-  {
-   "title": "Financial Services Industry Outlooks",
-   "url": "https://www.deloitte.com/us/en/insights/industry/financial-services/financial-services-industry-outlooks.html",
-   "date": "",
-   "summary": "Collection • A guide to help you navigate what’s next and lead the industry forward in a time of extraordinary technological disruption, shifting customer expectations, regulatory complexity, and dynamic competition."
-  },
-  {
-   "title": "Government's Future Frontiers",
-   "url": "https://www.deloitte.com/us/en/insights/multimedia/podcasts/governments-leadership-future-frontiers-podcast.html",
-   "date": "",
-   "summary": "Collection • Big societal problems require new kinds of solutions that draw from the strengths of the public, private and not-for-profit sectors."
-  },
-  {
-   "title": "2026 Life Sciences and Health Care Industry Outlooks",
-   "url": "https://www.deloitte.com/us/en/insights/industry/health-care/life-sciences-and-health-care-industry-outlooks.html",
-   "date": "",
-   "summary": "Collection • Get insights on 2026 health care and life sciences to see how leaders are driving growth, tech adoption, and resilience in a changing global landscape"
-  },
-  {
-   "title": "2026 Digital Media Trends: Capturing always-on fandom between releases and seasons",
-   "url": "https://www.deloitte.com/us/en/insights/industry/technology/digital-media-trends-consumption-habits-survey.html",
-   "date": "",
-   "summary": "Article • 11-min read • To boost retention and monetize fan engagement, owners of strong fandoms could host year-round social content, shopping, and exclusive experiences in their own environments"
-  }
- ],
+ "fetched": "2026-12-27",
+ "status": "항목 없음",
+ "method": "",
+ "items": [],
  "note": "",
+ "sample_links": [
+  [
+   "Skip to main content",
+   "https://www.deloitte.com/global/en/insights.html#maincontent"
+  ],
+  [
+   "Digital Media Trends",
+   "https://www.deloitte.com/global/en/insights/industry/technology/digital-media-trends-consumption-habits-survey.html?icid"
+  ],
+  [
+   "FSI Predictions",
+   "https://www.deloitte.com/global/en/insights/industry/financial-services/financial-services-industry-predictions.html?ici"
+  ],
+  [
+   "Human Capital Trends",
+   "https://www.deloitte.com/global/en/insights/topics/talent/human-capital-trends.html?icid=disidenav_human-capital-trends"
+  ],
+  [
+   "Tech Trends",
+   "https://www.deloitte.com/global/en/insights/topics/technology-management/tech-trends.html?icid=disidenav_tech-trends"
+  ],
+  [
+   "TMT Predictions",
+   "https://www.deloitte.com/global/en/insights/industry/technology/technology-media-and-telecom-predictions.html?icid=disid"
+  ],
+  [
+   "Weekly Global Economic Outlook",
+   "https://www.deloitte.com/global/en/insights/topics/economy/global-economic-outlook/weekly-update.html?icid=disidenav_wee"
+  ],
+  [
+   "Sustainability",
+   "https://www.deloitte.com/global/en/insights/topics/sustainability.html?icid=disidenav_sustainability"
+  ],
+  [
+   "Industries",
+   "https://www.deloitte.com/global/en/insights/industry.html?icid=disidenav_industry"
+  ],
+  [
+   "Operations",
+   "https://www.deloitte.com/global/en/insights/topics/operations.html?icid=disidenav_operations"
+  ],
+  [
+   "Technology",
+   "https://www.deloitte.com/global/en/insights/topics/technology-management.html?icid=disidenav_technology-management"
+  ],
+  [
+   "Deloitte Insights Magazine",
+   "https://www.deloitte.com/global/en/insights/deloitte-insights-magazine.html?icid=disidenav_deloitte-insights-magazine"
+  ],
+  [
+   "Top 10 Reading Guide",
+   "https://www.deloitte.com/global/en/insights/top-10-business-insights.html?icid=disidenav_top-10-business-insights"
+  ],
+  [
+   "2026 Global Human Capital Trends Article • 9-min read",
+   "https://www.deloitte.com/global/en/insights/topics/talent/human-capital-trends.html"
+  ],
+  [
+   "Tech Trends 2026 Article • 4-min read",
+   "https://www.deloitte.com/global/en/insights/topics/technology-management/tech-trends.html"
+  ],
+  [
+   "FSI Predictions 2026 Article • 6-min read",
+   "https://www.deloitte.com/global/en/insights/industry/financial-services/financial-services-industry-predictions.html"
+  ],
+  [
+   "TMT Predictions 2026 Article • 4-min read",
+   "https://www.deloitte.com/global/en/insights/industry/technology/technology-media-and-telecom-predictions.html"
+  ],
+  [
+   "About Deloitte Insights",
+   "https://www.deloitte.com/global/en/insights/about/about-deloitte-insights.html"
+  ],
+  [
+   "Deloitte Insights Magazine, issue 33 Magazine",
+   "https://www.deloitte.com/global/en/insights/deloitte-insights-magazine.html"
+  ],
+  [
+   "Business Strategy & Growth",
+   "https://www.deloitte.com/global/en/insights/topics/business-strategy-growth.html?icid=topics-for-you_click"
+  ],
+  [
+   "Leadership",
+   "https://www.deloitte.com/global/en/insights/topics/leadership.html?icid=topics-for-you_click"
+  ],
+  [
+   "Operations",
+   "https://www.deloitte.com/global/en/insights/topics/operations.html?icid=topics-for-you_click"
+  ],
+  [
+   "Technology",
+   "https://www.deloitte.com/global/en/insights/topics/technology-management.html?icid=topics-for-you_click"
+  ],
+  [
+   "Deloitte Insights Videos on YouTube From data visualizations",
+   "https://www.youtube.com/@DeloitteInsights"
+  ],
+  [
+   "Press Room podcasts The Press Room, from Deloitte Insights i",
+   "https://www.deloitte.com/global/en/insights/multimedia/podcasts.html"
+  ],
+  [
+   "Weekly Global Economic Outlook",
+   "https://www.deloitte.com/global/en/insights/topics/economy/global-economic-outlook/weekly-update.html?icid=disubnav_week"
+  ],
+  [
+   "Tech Trends",
+   "https://www.deloitte.com/global/en/insights/topics/technology-management/tech-trends.html?icid=disubnav_tech-trends"
+  ],
+  [
+   "Human Capital Trends",
+   "https://www.deloitte.com/global/en/insights/topics/talent/human-capital-trends.html?icid=disubnav_human-capital-trends"
+  ],
+  [
+   "Digital Media Trends",
+   "https://www.deloitte.com/global/en/insights/industry/technology/digital-media-trends-consumption-habits-survey.html?icid"
+  ],
+  [
+   "TMT Predictions",
+   "https://www.deloitte.com/global/en/insights/industry/technology/technology-media-and-telecom-predictions.html?icid=disub"
+  ],
+  [
+   "FSI Predictions",
+   "https://www.deloitte.com/global/en/insights/industry/financial-services/financial-services-industry-predictions.html?ici"
+  ],
+  [
+   "Sustainability",
+   "https://www.deloitte.com/global/en/insights/topics/sustainability.html?icid=disubnav_sustainability"
+  ],
+  [
+   "Operations",
+   "https://www.deloitte.com/global/en/insights/topics/operations.html?icid=disubnav_operations"
+  ],
+  [
+   "Technology",
+   "https://www.deloitte.com/global/en/insights/topics/technology-management.html?icid=disubnav_technology-management"
+  ],
+  [
+   "Industries",
+   "https://www.deloitte.com/global/en/insights/industry.html?icid=disubnav_industry"
+  ],
+  [
+   "Deloitte Insights Magazine",
+   "https://www.deloitte.com/global/en/insights/deloitte-insights-magazine.html?icid=disubnav_deloitte-insights-magazine"
+  ],
+  [
+   "Top 10 Reading Guide",
+   "https://www.deloitte.com/global/en/insights/top-10-business-insights.html?icid=disubnav_top-10-business-insights"
+  ],
+  [
+   "2026 Global Human Capital Trends Article • 9-min read",
+   "https://www.deloitte.com/global/en/insights/topics/talent/human-capital-trends.html"
+  ],
+  [
+   "Tech Trends 2026 Article • 4-min read",
+   "https://www.deloitte.com/global/en/insights/topics/technology-management/tech-trends.html"
+  ],
+  [
+   "FSI Predictions 2026 Article • 6-min read",
+   "https://www.deloitte.com/global/en/insights/industry/financial-services/financial-services-industry-predictions.html"
+  ]
+ ],
+ "page_chars": 503886,
+ "sample_dates": [],
  "areas": []
 }

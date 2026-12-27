@@ -3,10 +3,16 @@
  "name": "Semiconductor Industry Association (SIA)",
  "group": "해외 협회",
  "home": "https://www.semiconductors.org",
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "SIA Statement on Congressional Passage of Semiconductor Export Control Legislation",
+   "url": "https://www.semiconductors.org/sia-statement-on-congressional-passage-of-semiconductor-export-control-legislation/",
+   "date": "2026-12-21",
+   "summary": ""
+  },
   {
    "title": "SIA Statement on Updates to the Entity List",
    "url": "https://www.semiconductors.org/sia-statement-on-updates-to-the-entity-list/",
@@ -71,12 +77,6 @@
    "title": "Former Secretary of State Condoleezza Rice to Keynote SIA Awards Dinner",
    "url": "https://www.semiconductors.org/former-secretary-of-state-condoleezza-rice-to-keynote-sia-awards-dinner/",
    "date": "2026-11-12",
-   "summary": ""
-  },
-  {
-   "title": "SIA Urges Senate to Pass Bipartisan Permitting Reform Legislation to Boost U.S. Competitiveness",
-   "url": "https://www.semiconductors.org/sia-urges-senate-to-pass-bipartisan-permitting-reform-legislation-to-boost-u-s-competitiveness/",
-   "date": "2026-11-04",
    "summary": ""
   }
  ],

@@ -3,18 +3,24 @@
  "name": "국회예산정책처(NABO)",
  "group": "국내 연구",
  "home": "https://www.nabo.go.kr",
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "2026년 개정세법 심의 결과 및 주요 내용 N",
+   "title": "[경제현안분석 제111호] 생성형 AI의 생산성 및 거시경제 영향 N",
+   "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9618&key=2509250001",
+   "date": "2026-12-23",
+   "summary": ""
+  },
+  {
+   "title": "2026년 개정세법 심의 결과 및 주요 내용",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9610&key=2509250001",
    "date": "2026-12-18",
    "summary": ""
   },
   {
-   "title": "2027년도 예산안 심의결과 N",
+   "title": "2027년도 예산안 심의결과",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9609&key=2509250001",
    "date": "2026-12-18",
    "summary": ""
@@ -58,12 +64,6 @@
   {
    "title": "종자산업 육성사업 평가",
    "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9541&key=2509250001",
-   "date": "2026-11-13",
-   "summary": ""
-  },
-  {
-   "title": "소재‧부품‧장비 지원사업 평가",
-   "url": "https://www.nabo.go.kr/Sub/01Report/analysisView.do?idx=9540&key=2509250001",
    "date": "2026-11-13",
    "summary": ""
   }

@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 352" width="100%" role="img" aria-label="대구이시아폴리스산단 산업별 고용 인원. 섬유·패션 279명, 기계·금속 61명, 기타 서비스 57명, 자동차·부품 50명, 전기·전자 43명, 기타 제조 25명, 로봇 9명, 의료·바이오 0명, 소프트웨어·IT 0명" style="max-width:720px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 352" width="100%" role="img" aria-label="대구이시아폴리스산단 산업별 고용 인원. 섬유·패션 278명, 기계·금속 62명, 자동차·부품 50명, 기타 서비스 47명, 전기·전자 41명, 기타 제조 25명, 로봇 9명, 의료·바이오 0명, 소프트웨어·IT 0명" style="max-width:720px;height:auto;font-size:14px">
 <title>대구이시아폴리스산단 산업별 고용 인원</title>
-<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text>
+<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 16개월</text>
 <text x="92" y="56.0" text-anchor="end" fill="#1a1a1a">섬유·패션</text>
 <rect x="102.0" y="40" width="572.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="682.0" y="56.0" fill="#1a1a1a">279명</text>
+<text x="682.0" y="56.0" fill="#1a1a1a">278명</text>
 <text x="92" y="90.0" text-anchor="end" fill="#1a1a1a">기계·금속</text>
-<rect x="102.0" y="74" width="125.1" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="235.1" y="90.0" fill="#1a1a1a">61명</text>
-<text x="92" y="124.0" text-anchor="end" fill="#1a1a1a">기타 서비스</text>
-<rect x="102.0" y="108" width="116.9" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="226.9" y="124.0" fill="#1a1a1a">57명</text>
-<text x="92" y="158.0" text-anchor="end" fill="#1a1a1a">자동차·부품</text>
-<rect x="102.0" y="142" width="102.5" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="212.5" y="158.0" fill="#1a1a1a">50명</text>
+<rect x="102.0" y="74" width="127.6" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="237.6" y="90.0" fill="#1a1a1a">62명</text>
+<text x="92" y="124.0" text-anchor="end" fill="#1a1a1a">자동차·부품</text>
+<rect x="102.0" y="108" width="102.9" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="212.9" y="124.0" fill="#1a1a1a">50명</text>
+<text x="92" y="158.0" text-anchor="end" fill="#1a1a1a">기타 서비스</text>
+<rect x="102.0" y="142" width="96.7" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="206.7" y="158.0" fill="#1a1a1a">47명</text>
 <text x="92" y="192.0" text-anchor="end" fill="#1a1a1a">전기·전자</text>
-<rect x="102.0" y="176" width="88.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="198.2" y="192.0" fill="#1a1a1a">43명</text>
+<rect x="102.0" y="176" width="84.4" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="194.4" y="192.0" fill="#1a1a1a">41명</text>
 <text x="92" y="226.0" text-anchor="end" fill="#1a1a1a">기타 제조</text>
-<rect x="102.0" y="210" width="51.3" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="161.3" y="226.0" fill="#1a1a1a">25명</text>
+<rect x="102.0" y="210" width="51.4" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="161.4" y="226.0" fill="#1a1a1a">25명</text>
 <text x="92" y="260.0" text-anchor="end" fill="#1a1a1a">로봇</text>
 <rect x="102.0" y="244" width="18.5" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="128.5" y="260.0" fill="#1a1a1a">9명</text>

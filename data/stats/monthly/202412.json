@@ -1,17 +1,17 @@
 {
  "month": "2024-12",
- "generated": "2026-12-11 18:31",
+ "generated": "2026-12-28 00:27",
  "basis": "nps",
  "basis_label": "국민연금 가입자수",
  "sources": {
   "factoryon": {
    "as_of": "2026-11",
-   "companies": 14510
+   "companies": 14526
   },
   "nps": {
    "file": "data/nps/202412.csv",
    "rows": 17619,
-   "matched": 5453
+   "matched": 5449
   },
   "dart": {
    "corps_daegu": 73,
@@ -19,33 +19,33 @@
   }
  },
  "total": {
-  "firms": 14510,
-  "employment": 119695,
-  "covered": 5453,
+  "firms": 14526,
+  "employment": 119650,
+  "covered": 5449,
   "avg_employment": 25.6,
   "fo_employment": 178906,
   "fo_covered": 10146,
   "size_bands": {
-   "1~9": 2420,
-   "10~49": 1810,
+   "1~9": 2416,
+   "10~49": 1808,
    "50~299": 400,
    "300+": 37
   },
-  "nps_gain": 2422,
-  "nps_loss": 3642,
+  "nps_gain": 2418,
+  "nps_loss": 3635,
   "new_firms": 1,
   "closed_firms": 0,
   "dart_firms": 74,
   "dart_revenue": null,
   "projects_12m": null,
   "support_3y": {
-   "firms": 709,
-   "records": 1028,
+   "firms": 707,
+   "records": 1026,
    "amount_won": 9925589000,
    "amount_known_records": 28,
    "by_layer": {
     "시비": 372,
-    "국비": 654,
+    "국비": 652,
     "구비": 2
    }
   },
@@ -55,7 +55,7 @@
     "pct": 0.0
    },
    "employment": {
-    "diff": -45,
+    "diff": -49,
     "pct": -0.0
    }
   },
@@ -65,21 +65,21 @@
     "pct": 0.0
    },
    "employment": {
-    "diff": -2118,
+    "diff": -2126,
     "pct": -1.7
    }
   }
  },
  "by_industry": {
   "로봇": {
-   "firms": 134,
-   "employment": 1006,
-   "covered": 63,
-   "avg_employment": 19.3,
+   "firms": 138,
+   "employment": 1010,
+   "covered": 64,
+   "avg_employment": 19.1,
    "fo_employment": 1392,
    "fo_covered": 83,
    "size_bands": {
-    "1~9": 30,
+    "1~9": 31,
     "10~49": 20,
     "50~299": 1,
     "300+": 1
@@ -118,37 +118,37 @@
     },
     "employment": {
      "diff": 87,
-     "pct": 9.5
+     "pct": 9.4
     }
    }
   },
   "자동차·부품": {
-   "firms": 980,
-   "employment": 15585,
-   "covered": 443,
-   "avg_employment": 46.0,
+   "firms": 976,
+   "employment": 15519,
+   "covered": 440,
+   "avg_employment": 46.2,
    "fo_employment": 27920,
    "fo_covered": 754,
    "size_bands": {
-    "1~9": 106,
+    "1~9": 104,
     "10~49": 162,
-    "50~299": 64,
+    "50~299": 63,
     "300+": 7
    },
-   "nps_gain": 265,
-   "nps_loss": 269,
+   "nps_gain": 262,
+   "nps_loss": 268,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 15,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 85,
-    "records": 160,
+    "firms": 84,
+    "records": 159,
     "amount_won": null,
     "amount_known_records": 0,
     "by_layer": {
-     "시비": 52,
+     "시비": 51,
      "국비": 108
     }
    },
@@ -158,7 +158,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 17,
+     "diff": 16,
      "pct": 0.1
     }
    },
@@ -168,8 +168,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -246,
-     "pct": -1.6
+     "diff": -171,
+     "pct": -1.1
     }
    }
   },
@@ -225,20 +225,20 @@
    }
   },
   "소프트웨어·IT": {
-   "firms": 787,
-   "employment": 8311,
-   "covered": 473,
-   "avg_employment": 19.0,
+   "firms": 793,
+   "employment": 7613,
+   "covered": 475,
+   "avg_employment": 17.3,
    "fo_employment": 3259,
    "fo_covered": 127,
    "size_bands": {
-    "1~9": 244,
+    "1~9": 245,
     "10~49": 169,
-    "50~299": 23,
-    "300+": 2
+    "50~299": 24,
+    "300+": 1
    },
-   "nps_gain": 200,
-   "nps_loss": 496,
+   "nps_gain": 176,
+   "nps_loss": 380,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 1,
@@ -250,8 +250,8 @@
     "amount_won": 1960256000,
     "amount_known_records": 4,
     "by_layer": {
-     "시비": 26,
-     "국비": 64,
+     "시비": 27,
+     "국비": 63,
      "구비": 2
     }
    },
@@ -261,8 +261,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 16,
-     "pct": 0.2
+     "diff": 11,
+     "pct": 0.1
     }
    },
    "yoy": {
@@ -271,21 +271,21 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -2815,
-     "pct": -25.3
+     "diff": -2780,
+     "pct": -26.7
     }
    }
   },
   "섬유·패션": {
-   "firms": 1739,
-   "employment": 7495,
-   "covered": 554,
-   "avg_employment": 15.6,
+   "firms": 1738,
+   "employment": 7474,
+   "covered": 551,
+   "avg_employment": 15.7,
    "fo_employment": 23206,
    "fo_covered": 1448,
    "size_bands": {
-    "1~9": 232,
-    "10~49": 227,
+    "1~9": 230,
+    "10~49": 226,
     "50~299": 20,
     "300+": 1
    },
@@ -322,26 +322,26 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -106,
+     "diff": -103,
      "pct": -1.4
     }
    }
   },
   "전기·전자": {
-   "firms": 1395,
-   "employment": 13407,
-   "covered": 601,
-   "avg_employment": 25.8,
+   "firms": 1394,
+   "employment": 13329,
+   "covered": 600,
+   "avg_employment": 25.7,
    "fo_employment": 22647,
    "fo_covered": 1153,
    "size_bands": {
-    "1~9": 271,
+    "1~9": 272,
     "10~49": 197,
-    "50~299": 45,
+    "50~299": 44,
     "300+": 4
    },
-   "nps_gain": 286,
-   "nps_loss": 360,
+   "nps_gain": 285,
+   "nps_loss": 355,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 12,
@@ -363,7 +363,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 48,
+     "diff": 51,
      "pct": 0.4
     }
    },
@@ -373,26 +373,26 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -210,
+     "diff": -199,
      "pct": -1.5
     }
    }
   },
   "화학·에너지": {
-   "firms": 863,
-   "employment": 11845,
-   "covered": 318,
+   "firms": 862,
+   "employment": 11709,
+   "covered": 315,
    "avg_employment": 43.2,
    "fo_employment": 11056,
    "fo_covered": 626,
    "size_bands": {
-    "1~9": 155,
-    "10~49": 97,
-    "50~299": 17,
+    "1~9": 154,
+    "10~49": 96,
+    "50~299": 16,
     "300+": 5
    },
-   "nps_gain": 133,
-   "nps_loss": 269,
+   "nps_gain": 132,
+   "nps_loss": 268,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 10,
@@ -414,7 +414,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -7,
+     "diff": -6,
      "pct": -0.1
     }
    },
@@ -424,14 +424,14 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 25,
+     "diff": 29,
      "pct": 0.2
     }
    }
   },
   "식품": {
-   "firms": 510,
-   "employment": 3359,
+   "firms": 509,
+   "employment": 3358,
    "covered": 191,
    "avg_employment": 18.9,
    "fo_employment": 6586,
@@ -442,7 +442,7 @@
     "50~299": 13,
     "300+": 0
    },
-   "nps_gain": 135,
+   "nps_gain": 133,
    "nps_loss": 190,
    "new_firms": 0,
    "closed_firms": 0,
@@ -465,7 +465,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -3,
+     "diff": -2,
      "pct": -0.1
     }
    },
@@ -475,39 +475,39 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -24,
-     "pct": -0.7
+     "diff": -19,
+     "pct": -0.6
     }
    }
   },
   "기계·금속": {
-   "firms": 4381,
-   "employment": 24728,
-   "covered": 1459,
-   "avg_employment": 20.8,
+   "firms": 4384,
+   "employment": 24672,
+   "covered": 1454,
+   "avg_employment": 20.9,
    "fo_employment": 56192,
    "fo_covered": 3779,
    "size_bands": {
-    "1~9": 659,
-    "10~49": 440,
+    "1~9": 655,
+    "10~49": 439,
     "50~299": 78,
     "300+": 6
    },
-   "nps_gain": 450,
-   "nps_loss": 590,
+   "nps_gain": 447,
+   "nps_loss": 588,
    "new_firms": 1,
    "closed_firms": 0,
    "dart_firms": 15,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 193,
-    "records": 264,
+    "firms": 191,
+    "records": 262,
     "amount_won": 120000000,
     "amount_known_records": 2,
     "by_layer": {
-     "국비": 150,
-     "시비": 114
+     "국비": 149,
+     "시비": 113
     }
    },
    "mom": {
@@ -516,8 +516,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -9,
-     "pct": -0.0
+     "diff": -13,
+     "pct": -0.1
     }
    },
    "yoy": {
@@ -526,26 +526,26 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -510,
+     "diff": -515,
      "pct": -2.0
     }
    }
   },
   "기타 제조": {
-   "firms": 1341,
-   "employment": 7420,
-   "covered": 474,
-   "avg_employment": 16.9,
+   "firms": 1336,
+   "employment": 7389,
+   "covered": 469,
+   "avg_employment": 17.0,
    "fo_employment": 10760,
    "fo_covered": 897,
    "size_bands": {
-    "1~9": 259,
-    "10~49": 152,
+    "1~9": 255,
+    "10~49": 151,
     "50~299": 29,
     "300+": 0
    },
-   "nps_gain": 154,
-   "nps_loss": 185,
+   "nps_gain": 153,
+   "nps_loss": 183,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 2,
@@ -567,7 +567,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -52,
+     "diff": -51,
      "pct": -0.7
     }
    },
@@ -577,39 +577,39 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 30,
-     "pct": 0.4
+     "diff": 20,
+     "pct": 0.3
     }
    }
   },
   "기타 서비스": {
-   "firms": 1895,
-   "employment": 22383,
-   "covered": 712,
-   "avg_employment": 36.0,
+   "firms": 1911,
+   "employment": 23421,
+   "covered": 725,
+   "avg_employment": 37.1,
    "fo_employment": 10142,
    "fo_covered": 611,
    "size_bands": {
-    "1~9": 292,
-    "10~49": 228,
-    "50~299": 92,
-    "300+": 9
+    "1~9": 298,
+    "10~49": 230,
+    "50~299": 94,
+    "300+": 10
    },
-   "nps_gain": 560,
-   "nps_loss": 945,
+   "nps_gain": 591,
+   "nps_loss": 1065,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 2,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 37,
-    "records": 56,
+    "firms": 38,
+    "records": 57,
     "amount_won": null,
     "amount_known_records": 0,
     "by_layer": {
      "국비": 43,
-     "시비": 13
+     "시비": 14
     }
    },
    "mom": {
@@ -628,8 +628,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 1517,
-     "pct": 7.3
+     "diff": 1391,
+     "pct": 6.3
     }
    }
   },
@@ -737,33 +737,33 @@
    }
   },
   "산단 외": {
-   "firms": 3189,
-   "employment": 39242,
-   "covered": 2030,
-   "avg_employment": 20.7,
+   "firms": 3205,
+   "employment": 39197,
+   "covered": 2026,
+   "avg_employment": 20.8,
    "fo_employment": null,
    "fo_covered": 0,
    "size_bands": {
-    "1~9": 1136,
-    "10~49": 613,
+    "1~9": 1132,
+    "10~49": 611,
     "50~299": 133,
     "300+": 12
    },
-   "nps_gain": 1020,
-   "nps_loss": 1688,
+   "nps_gain": 1016,
+   "nps_loss": 1681,
    "new_firms": 1,
    "closed_firms": 0,
    "dart_firms": 6,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 135,
-    "records": 185,
+    "firms": 133,
+    "records": 183,
     "amount_won": 5846589000,
     "amount_known_records": 13,
     "by_layer": {
      "시비": 43,
-     "국비": 142
+     "국비": 140
     }
    },
    "mom": {
@@ -772,7 +772,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 67,
+     "diff": 63,
      "pct": 0.2
     }
    },
@@ -782,8 +782,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 2520,
-     "pct": 6.9
+     "diff": 2512,
+     "pct": 6.8
     }
    }
   },
@@ -1855,20 +1855,20 @@
  },
  "by_district": {
   "달서구": {
-   "firms": 4098,
-   "employment": 36052,
-   "covered": 1589,
+   "firms": 4105,
+   "employment": 36035,
+   "covered": 1587,
    "avg_employment": 26.6,
    "fo_employment": 55798,
    "fo_covered": 3315,
    "size_bands": {
-    "1~9": 661,
-    "10~49": 559,
+    "1~9": 660,
+    "10~49": 558,
     "50~299": 126,
     "300+": 8
    },
-   "nps_gain": 617,
-   "nps_loss": 908,
+   "nps_gain": 615,
+   "nps_loss": 905,
    "new_firms": 1,
    "closed_firms": 0,
    "dart_firms": 20,
@@ -1890,7 +1890,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -104,
+     "diff": -107,
      "pct": -0.3
     }
    },
@@ -1900,25 +1900,25 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -289,
+     "diff": -288,
      "pct": -0.8
     }
    }
   },
   "북구": {
-   "firms": 3141,
+   "firms": 3142,
    "employment": 12680,
-   "covered": 923,
+   "covered": 922,
    "avg_employment": 16.2,
    "fo_employment": 20225,
    "fo_covered": 2321,
    "size_bands": {
-    "1~9": 457,
+    "1~9": 456,
     "10~49": 285,
     "50~299": 38,
     "300+": 2
    },
-   "nps_gain": 265,
+   "nps_gain": 263,
    "nps_loss": 395,
    "new_firms": 0,
    "closed_firms": 0,
@@ -1941,7 +1941,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 29,
+     "diff": 28,
      "pct": 0.2
     }
    },
@@ -1951,20 +1951,20 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -128,
+     "diff": -129,
      "pct": -1.0
     }
    }
   },
   "달성군": {
-   "firms": 2715,
-   "employment": 33342,
-   "covered": 1091,
+   "firms": 2724,
+   "employment": 33349,
+   "covered": 1094,
    "avg_employment": 37.6,
    "fo_employment": 66403,
    "fo_covered": 2130,
    "size_bands": {
-    "1~9": 419,
+    "1~9": 421,
     "10~49": 344,
     "50~299": 106,
     "300+": 15
@@ -2002,38 +2002,38 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -557,
+     "diff": -558,
      "pct": -1.6
     }
    }
   },
   "서구": {
-   "firms": 2296,
-   "employment": 10286,
-   "covered": 683,
+   "firms": 2289,
+   "employment": 10266,
+   "covered": 680,
    "avg_employment": 17.6,
    "fo_employment": 22517,
    "fo_covered": 1549,
    "size_bands": {
-    "1~9": 333,
-    "10~49": 218,
+    "1~9": 331,
+    "10~49": 217,
     "50~299": 30,
     "300+": 4
    },
    "nps_gain": 204,
-   "nps_loss": 292,
+   "nps_loss": 290,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 5,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 61,
-    "records": 91,
+    "firms": 60,
+    "records": 90,
     "amount_won": null,
     "amount_known_records": 0,
     "by_layer": {
-     "국비": 59,
+     "국비": 58,
      "시비": 32
     }
    },
@@ -2043,7 +2043,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -73,
+     "diff": -72,
      "pct": -0.7
     }
    },
@@ -2053,26 +2053,26 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -17,
+     "diff": -16,
      "pct": -0.2
     }
    }
   },
   "동구": {
-   "firms": 942,
-   "employment": 12570,
-   "covered": 507,
-   "avg_employment": 27.4,
+   "firms": 946,
+   "employment": 12558,
+   "covered": 506,
+   "avg_employment": 27.5,
    "fo_employment": 7358,
    "fo_covered": 391,
    "size_bands": {
-    "1~9": 233,
+    "1~9": 231,
     "10~49": 172,
     "50~299": 48,
     "300+": 4
    },
    "nps_gain": 286,
-   "nps_loss": 487,
+   "nps_loss": 486,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 11,
@@ -2094,7 +2094,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 34,
+     "diff": 36,
      "pct": 0.3
     }
    },
@@ -2104,20 +2104,20 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -1500,
+     "diff": -1503,
      "pct": -10.7
     }
    }
   },
   "수성구": {
    "firms": 577,
-   "employment": 8230,
-   "covered": 344,
-   "avg_employment": 25.9,
+   "employment": 8234,
+   "covered": 345,
+   "avg_employment": 25.8,
    "fo_employment": 2815,
    "fo_covered": 100,
    "size_bands": {
-    "1~9": 162,
+    "1~9": 163,
     "10~49": 125,
     "50~299": 29,
     "300+": 2
@@ -2130,12 +2130,12 @@
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 45,
-    "records": 63,
+    "firms": 44,
+    "records": 62,
     "amount_won": 221706000,
     "amount_known_records": 3,
     "by_layer": {
-     "국비": 35,
+     "국비": 34,
      "시비": 26,
      "구비": 2
     }
@@ -2156,14 +2156,14 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 234,
-     "pct": 2.9
+     "diff": 238,
+     "pct": 3.0
     }
    }
   },
   "중구": {
-   "firms": 329,
-   "employment": 3819,
+   "firms": 331,
+   "employment": 3820,
    "covered": 140,
    "avg_employment": 29.6,
    "fo_employment": 1462,
@@ -2197,8 +2197,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 26,
-     "pct": 0.7
+     "diff": 23,
+     "pct": 0.6
     }
    },
    "yoy": {
@@ -2207,26 +2207,26 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": -70,
-     "pct": -1.8
+     "diff": -77,
+     "pct": -2.0
     }
    }
   },
   "남구": {
    "firms": 220,
-   "employment": 1476,
-   "covered": 101,
-   "avg_employment": 16.2,
+   "employment": 1468,
+   "covered": 100,
+   "avg_employment": 16.3,
    "fo_employment": 291,
    "fo_covered": 46,
    "size_bands": {
-    "1~9": 52,
+    "1~9": 51,
     "10~49": 33,
     "50~299": 6,
     "300+": 0
    },
    "nps_gain": 58,
-   "nps_loss": 81,
+   "nps_loss": 80,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 0,
@@ -2258,8 +2258,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 108,
-     "pct": 7.9
+     "diff": 106,
+     "pct": 7.8
     }
    }
   },
@@ -2365,33 +2365,33 @@
  },
  "by_site": {
   "수성알파시티": {
-   "firms": 164,
-   "employment": 2048,
-   "covered": 109,
-   "avg_employment": 20.9,
+   "firms": 165,
+   "employment": 1909,
+   "covered": 108,
+   "avg_employment": 19.5,
    "fo_employment": 2240,
    "fo_covered": 40,
    "size_bands": {
-    "1~9": 49,
+    "1~9": 50,
     "10~49": 39,
-    "50~299": 10,
+    "50~299": 9,
     "300+": 0
    },
    "nps_gain": 39,
-   "nps_loss": 171,
+   "nps_loss": 158,
    "new_firms": 0,
    "closed_firms": 0,
    "dart_firms": 2,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 27,
-    "records": 40,
+    "firms": 25,
+    "records": 37,
     "amount_won": null,
     "amount_known_records": 0,
     "by_layer": {
-     "시비": 17,
-     "국비": 21,
+     "시비": 16,
+     "국비": 19,
      "구비": 2
     }
    },
@@ -2401,8 +2401,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 4,
-     "pct": 0.2
+     "diff": 10,
+     "pct": 0.5
     }
    },
    "yoy": {
@@ -2411,8 +2411,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 113,
-     "pct": 5.8
+     "diff": -26,
+     "pct": -1.3
     }
    }
   },
@@ -2570,20 +2570,20 @@
    }
   },
   "개별입지": {
-   "firms": 5769,
-   "employment": 48481,
-   "covered": 2577,
-   "avg_employment": 20.6,
+   "firms": 5784,
+   "employment": 48575,
+   "covered": 2574,
+   "avg_employment": 20.7,
    "fo_employment": 25191,
    "fo_covered": 2560,
    "size_bands": {
-    "1~9": 1386,
-    "10~49": 793,
-    "50~299": 151,
+    "1~9": 1381,
+    "10~49": 791,
+    "50~299": 152,
     "300+": 15
    },
-   "nps_gain": 1236,
-   "nps_loss": 1968,
+   "nps_gain": 1232,
+   "nps_loss": 1974,
    "new_firms": 1,
    "closed_firms": 0,
    "dart_firms": 12,
@@ -2591,11 +2591,11 @@
    "projects_12m": null,
    "support_3y": {
     "firms": 210,
-    "records": 285,
+    "records": 286,
     "amount_won": 7711589000,
     "amount_known_records": 18,
     "by_layer": {
-     "시비": 74,
+     "시비": 75,
      "국비": 211
     }
    },
@@ -2605,7 +2605,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 111,
+     "diff": 101,
      "pct": 0.2
     }
    },
@@ -2615,8 +2615,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 2180,
-     "pct": 4.7
+     "diff": 2311,
+     "pct": 5.0
     }
    }
   }
@@ -2639,7 +2639,7 @@
    "nps_loss": 551,
    "new_firms": 0,
    "closed_firms": 0,
-   "dart_firms": 14,
+   "dart_firms": 13,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
@@ -2675,32 +2675,32 @@
    }
   },
   "창업기업": {
-   "firms": 1157,
-   "employment": 5520,
-   "covered": 612,
+   "firms": 1163,
+   "employment": 5469,
+   "covered": 606,
    "avg_employment": 9.5,
    "fo_employment": null,
    "fo_covered": 0,
    "size_bands": {
-    "1~9": 435,
-    "10~49": 138,
+    "1~9": 431,
+    "10~49": 136,
     "50~299": 9,
     "300+": 0
    },
-   "nps_gain": 248,
-   "nps_loss": 222,
+   "nps_gain": 247,
+   "nps_loss": 218,
    "new_firms": 1,
    "closed_firms": 0,
    "dart_firms": 0,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
-    "firms": 48,
-    "records": 70,
+    "firms": 46,
+    "records": 68,
     "amount_won": 1678550000,
     "amount_known_records": 4,
     "by_layer": {
-     "국비": 64,
+     "국비": 62,
      "시비": 6
     }
    },
@@ -2710,7 +2710,7 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 129,
+     "diff": 130,
      "pct": 2.4
     }
    },
@@ -2720,8 +2720,8 @@
      "pct": 0.0
     },
     "employment": {
-     "diff": 1216,
-     "pct": 28.3
+     "diff": 1195,
+     "pct": 28.0
     }
    }
   },
@@ -2844,7 +2844,7 @@
    "nps_loss": 88,
    "new_firms": 0,
    "closed_firms": 0,
-   "dart_firms": 4,
+   "dart_firms": 3,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
@@ -2947,7 +2947,7 @@
    "nps_loss": 29,
    "new_firms": 0,
    "closed_firms": 0,
-   "dart_firms": 2,
+   "dart_firms": 1,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
@@ -3048,7 +3048,7 @@
    "nps_loss": 41,
    "new_firms": 0,
    "closed_firms": 0,
-   "dart_firms": 4,
+   "dart_firms": 3,
    "dart_revenue": null,
    "projects_12m": null,
    "support_3y": {
@@ -3185,7 +3185,7 @@
   }
  },
  "sources_extra": {
-  "outside_companies": 3189,
+  "outside_companies": 3205,
   "note": "산단 외 기업 목록(scripts/data/extra_companies.csv). 없으면 0"
  },
  "cross": {
@@ -3200,15 +3200,15 @@
     "employment": 159,
     "covered": 18
    },
+   "산단 외": {
+    "firms": 47,
+    "employment": 153,
+    "covered": 23
+   },
    "성서5차첨단산업단지": {
     "firms": 7,
     "employment": 151,
     "covered": 4
-   },
-   "산단 외": {
-    "firms": 43,
-    "employment": 149,
-    "covered": 22
    },
    "대구연구개발특구": {
     "firms": 2,
@@ -3278,9 +3278,9 @@
     "covered": 17
    },
    "산단 외": {
-    "firms": 189,
-    "employment": 1437,
-    "covered": 103
+    "firms": 185,
+    "employment": 1371,
+    "covered": 100
    },
    "달성2차일반산업단지": {
     "firms": 60,
@@ -3437,9 +3437,9 @@
   },
   "소프트웨어·IT": {
    "산단 외": {
-    "firms": 633,
-    "employment": 6736,
-    "covered": 402
+    "firms": 639,
+    "employment": 6038,
+    "covered": 404
    },
    "대구경북경제자유구역수성의료지구": {
     "firms": 39,
@@ -3499,9 +3499,9 @@
     "covered": 86
    },
    "산단 외": {
-    "firms": 194,
-    "employment": 1217,
-    "covered": 149
+    "firms": 193,
+    "employment": 1196,
+    "covered": 146
    },
    "개별입지": {
     "firms": 413,
@@ -3591,9 +3591,9 @@
     "covered": 10
    },
    "산단 외": {
-    "firms": 186,
-    "employment": 1595,
-    "covered": 117
+    "firms": 185,
+    "employment": 1517,
+    "covered": 116
    },
    "북구검단일반산업단지": {
     "firms": 119,
@@ -3698,9 +3698,9 @@
     "covered": 2
    },
    "산단 외": {
-    "firms": 160,
-    "employment": 1379,
-    "covered": 97
+    "firms": 159,
+    "employment": 1243,
+    "covered": 94
    },
    "개별입지": {
     "firms": 187,
@@ -3785,8 +3785,8 @@
     "covered": 27
    },
    "산단 외": {
-    "firms": 128,
-    "employment": 795,
+    "firms": 127,
+    "employment": 794,
     "covered": 71
    },
    "서대구일반산업단지": {
@@ -3861,15 +3861,15 @@
     "employment": 4004,
     "covered": 197
    },
-   "산단 외": {
-    "firms": 437,
-    "employment": 2916,
-    "covered": 279
-   },
    "달성일반산업단지": {
     "firms": 69,
     "employment": 2901,
     "covered": 38
+   },
+   "산단 외": {
+    "firms": 440,
+    "employment": 2860,
+    "covered": 274
    },
    "성서5차첨단산업단지": {
     "firms": 71,
@@ -3949,9 +3949,9 @@
   },
   "기타 제조": {
    "산단 외": {
-    "firms": 389,
-    "employment": 2463,
-    "covered": 227
+    "firms": 384,
+    "employment": 2432,
+    "covered": 222
    },
    "성서지방산업단지": {
     "firms": 224,
@@ -4036,9 +4036,9 @@
   },
   "기타 서비스": {
    "산단 외": {
-    "firms": 676,
-    "employment": 19188,
-    "covered": 494
+    "firms": 692,
+    "employment": 20226,
+    "covered": 507
    },
    "서대구일반산업단지": {
     "firms": 741,
@@ -4167,9 +4167,9 @@
     "covered": 26
    },
    "개별입지": {
-    "firms": 49,
-    "employment": 150,
-    "covered": 20
+    "firms": 53,
+    "employment": 154,
+    "covered": 21
    }
   },
   "자동차·부품": {
@@ -4194,9 +4194,9 @@
     "covered": 307
    },
    "개별입지": {
-    "firms": 295,
-    "employment": 1686,
-    "covered": 126
+    "firms": 291,
+    "employment": 1620,
+    "covered": 123
    }
   },
   "의료·바이오": {
@@ -4229,7 +4229,7 @@
   "소프트웨어·IT": {
    "수성알파시티": {
     "firms": 108,
-    "employment": 1793,
+    "employment": 1654,
     "covered": 73
    },
    "연구개발특구": {
@@ -4248,9 +4248,9 @@
     "covered": 15
    },
    "개별입지": {
-    "firms": 564,
-    "employment": 5864,
-    "covered": 352
+    "firms": 570,
+    "employment": 5305,
+    "covered": 354
    }
   },
   "섬유·패션": {
@@ -4275,9 +4275,9 @@
     "covered": 333
    },
    "개별입지": {
-    "firms": 597,
-    "employment": 2167,
-    "covered": 205
+    "firms": 596,
+    "employment": 2146,
+    "covered": 202
    }
   },
   "전기·전자": {
@@ -4302,9 +4302,9 @@
     "covered": 238
    },
    "개별입지": {
-    "firms": 554,
-    "employment": 3374,
-    "covered": 256
+    "firms": 553,
+    "employment": 3296,
+    "covered": 255
    }
   },
   "화학·에너지": {
@@ -4329,9 +4329,9 @@
     "covered": 155
    },
    "개별입지": {
-    "firms": 343,
-    "employment": 1874,
-    "covered": 149
+    "firms": 342,
+    "employment": 1738,
+    "covered": 146
    }
   },
   "식품": {
@@ -4351,14 +4351,14 @@
     "covered": 55
    },
    "개별입지": {
-    "firms": 331,
-    "employment": 1880,
+    "firms": 330,
+    "employment": 1879,
     "covered": 130
    }
   },
   "기계·금속": {
    "수성알파시티": {
-    "firms": 6,
+    "firms": 5,
     "employment": 12,
     "covered": 3
    },
@@ -4378,14 +4378,14 @@
     "covered": 918
    },
    "개별입지": {
-    "firms": 1339,
-    "employment": 6908,
-    "covered": 473
+    "firms": 1343,
+    "employment": 6852,
+    "covered": 468
    }
   },
   "기타 제조": {
    "수성알파시티": {
-    "firms": 5,
+    "firms": 6,
     "employment": 19,
     "covered": 3
    },
@@ -4400,16 +4400,16 @@
     "covered": 172
    },
    "개별입지": {
-    "firms": 777,
-    "employment": 3815,
-    "covered": 292
+    "firms": 771,
+    "employment": 3784,
+    "covered": 287
    }
   },
   "기타 서비스": {
    "수성알파시티": {
-    "firms": 20,
+    "firms": 21,
     "employment": 97,
-    "covered": 12
+    "covered": 11
    },
    "연구개발특구": {
     "firms": 1,
@@ -4427,9 +4427,9 @@
     "covered": 173
    },
    "개별입지": {
-    "firms": 662,
-    "employment": 19113,
-    "covered": 485
+    "firms": 677,
+    "employment": 20151,
+    "covered": 499
    }
   },
   "미분류": {

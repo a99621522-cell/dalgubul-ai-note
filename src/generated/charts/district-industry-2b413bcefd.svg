@@ -1,27 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 386" width="100%" role="img" aria-label="수성구 산업별 고용 인원. 소프트웨어·IT 1,585명, 전기·전자 251명, 의료·바이오 178명, 기타 서비스 139명, 섬유·패션 97명, 기타 제조 92명, 식품 70명, 화학·에너지 30명, 자동차·부품 30명, 기계·금속 22명" style="max-width:720px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 386" width="100%" role="img" aria-label="수성구 산업별 고용 인원. 소프트웨어·IT 1,588명, 전기·전자 255명, 의료·바이오 177명, 기타 서비스 137명, 섬유·패션 97명, 기타 제조 92명, 식품 73명, 화학·에너지 30명, 자동차·부품 30명, 기계·금속 22명" style="max-width:720px;height:auto;font-size:14px">
 <title>수성구 산업별 고용 인원</title>
-<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 15개월</text>
+<text x="8" y="16" fill="#767676">고용 인원 = 국민연금 가입자수, 자료 16개월</text>
 <text x="92" y="56.0" text-anchor="end" fill="#1a1a1a">소프트웨어·IT</text>
 <rect x="102.0" y="40" width="556.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="666.0" y="56.0" fill="#1a1a1a">1,585명</text>
+<text x="666.0" y="56.0" fill="#1a1a1a">1,588명</text>
 <text x="92" y="90.0" text-anchor="end" fill="#1a1a1a">전기·전자</text>
-<rect x="102.0" y="74" width="88.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="198.0" y="90.0" fill="#1a1a1a">251명</text>
+<rect x="102.0" y="74" width="89.3" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="199.3" y="90.0" fill="#1a1a1a">255명</text>
 <text x="92" y="124.0" text-anchor="end" fill="#1a1a1a">의료·바이오</text>
-<rect x="102.0" y="108" width="62.4" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="172.4" y="124.0" fill="#1a1a1a">178명</text>
+<rect x="102.0" y="108" width="62.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="172.0" y="124.0" fill="#1a1a1a">177명</text>
 <text x="92" y="158.0" text-anchor="end" fill="#1a1a1a">기타 서비스</text>
-<rect x="102.0" y="142" width="48.8" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="158.8" y="158.0" fill="#1a1a1a">139명</text>
+<rect x="102.0" y="142" width="48.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="158.0" y="158.0" fill="#1a1a1a">137명</text>
 <text x="92" y="192.0" text-anchor="end" fill="#1a1a1a">섬유·패션</text>
 <rect x="102.0" y="176" width="34.0" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="144.0" y="192.0" fill="#1a1a1a">97명</text>
 <text x="92" y="226.0" text-anchor="end" fill="#1a1a1a">기타 제조</text>
-<rect x="102.0" y="210" width="32.3" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="142.3" y="226.0" fill="#1a1a1a">92명</text>
+<rect x="102.0" y="210" width="32.2" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="142.2" y="226.0" fill="#1a1a1a">92명</text>
 <text x="92" y="260.0" text-anchor="end" fill="#1a1a1a">식품</text>
-<rect x="102.0" y="244" width="24.6" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
-<text x="134.6" y="260.0" fill="#1a1a1a">70명</text>
+<rect x="102.0" y="244" width="25.6" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
+<text x="135.6" y="260.0" fill="#1a1a1a">73명</text>
 <text x="92" y="294.0" text-anchor="end" fill="#1a1a1a">화학·에너지</text>
 <rect x="102.0" y="278" width="10.5" height="22" fill="#1B4F9B" style="fill:var(--primary,#1B4F9B)"/>
 <text x="120.5" y="294.0" fill="#1a1a1a">30명</text>

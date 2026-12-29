@@ -17,19 +17,19 @@
 | employed-industry-sido | [시도/산업별 취업자](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1ES3B05J) | H 201401~202602 | 202601 | 51755 | 천명 |
 | export-region-index | [지역별 수출지표 현황](https://kosis.kr/statHtml/statHtml.do?orgId=134&tblId=DT_134006_N015) | Y 2014~2026 | 2025 | 459 | % |
 | export-region | [지역별 수출현황](https://kosis.kr/statHtml/statHtml.do?orgId=134&tblId=DT_134006_N007) | Y 2014~2026 | 2025 | 1700 | 개 |
-| foreign-residents-sido | [시도별 외국인주민 현황](https://kosis.kr/statHtml/statHtml.do?orgId=110&tblId=TX_11025_A000_A) | Y 2020~2026 | 2024 | 2700 | 명 |
-| grdp-sido-expenditure | [시도별 지역내총생산에 대한 지출](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C93) | Y 2014~2026 | 2024 | 1830 | 백만원 %p |
-| grdp-sido-industry-all | [시도별 경제활동별 지역내총생산](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C91) | Y 2014~2026 | 2024 | 19602 | 백만원 %p |
-| grdp-sido-industry | [시도별 경제활동별 지역내총생산](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C91) | Y 2020~2026 | 2024 | 495 | 백만원 %p |
+| foreign-residents-sido | [시도별 외국인주민 현황](https://kosis.kr/statHtml/statHtml.do?orgId=110&tblId=TX_11025_A000_A) | Y 2020~2026 | 2025 | 3240 | 명 |
+| grdp-sido-expenditure | [시도별 지역내총생산에 대한 지출](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C93) | Y 2014~2026 | 2025 | 1998 | 백만원 %p |
+| grdp-sido-industry-all | [시도별 경제활동별 지역내총생산(연간)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C91) | Y 2014~2026 | 2025 | 21384 | 백만원 %p |
+| grdp-sido-industry | [시도별 경제활동별 지역내총생산(연간)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C91) | Y 2020~2026 | 2025 | 594 | 백만원 %p |
 | housing-unsold-sigungu | [시·군·구별 미분양현황](https://kosis.kr/statHtml/statHtml.do?orgId=116&tblId=DT_MLTM_2082) | M 202301~202612 | 202610 | 11316 | 호 |
 | labor-force-sido-annual-all | [행정구역(시도)별 경제활동인구](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1DA7004S) | Y 2014~2026 | 2025 | 1953 | 천명 |
 | labor-force-sido | [행정구역(시도)별 경제활동인구](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1DA7004S) | M 202301~202612 | 202611 | 7821 | 천명 |
 | large-retail-index-sido | [시도별 대형소매점 판매액지수(2020＝100.0)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1K41015) | M 202301~202612 | 202610 | 276 | 2020＝100 |
 | market-bsi-sido | [전통시장 지역별 실적 및 전망](https://kosis.kr/statHtml/statHtml.do?orgId=142&tblId=DT_S0001N_006) | M 202301~202612 | 202612 | 95 | BSI |
 | medical-use-sgg-provider-outside | [의료기관 시군구(부산대구울산경북경남)별 관외 진료현황-전체](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=DT_35003_A36) | Y 2020~2026 | 2024 | 2000 | 명 |
-| medical-use-sido-outside | [시도별 진료현황-관외](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=TX_35003_A006) | Y 2020~2026 | 2024 | 1275 | 명 |
-| medical-use-sido-provider | [의료기관 시도별 진료현황-전체](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=TX_35003_A007) | Y 2020~2026 | 2024 | 1350 | 명 |
-| medical-use-sido-resident | [시도별 진료현황-전체](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=TX_35003_A004) | Y 2020~2026 | 2024 | 1800 | 명 |
+| medical-use-sido-outside | [시도별 진료현황-관외](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=TX_35003_A006) | Y 2020~2026 | 2025 | 1530 | 명 |
+| medical-use-sido-provider | [의료기관 시도별 진료현황-전체](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=TX_35003_A007) | Y 2020~2026 | 2025 | 1620 | 명 |
+| medical-use-sido-resident | [시도별 진료현황-전체](https://kosis.kr/statHtml/statHtml.do?orgId=350&tblId=TX_35003_A004) | Y 2020~2026 | 2025 | 2160 | 명 |
 | mfg-emp-wage-sido | [시도/산업분류별 사업체수 종사자수 및 급여액(10인 이상)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1109) | Y 2020~2026 | 2024 | 4340 | 개 |
 | mfg-production-index-industry | [시도/산업별 광공업생산지수(2020＝100)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1F02001) | M 202301~202612 | 202610 | 3696 | 2020＝100 |
 | mfg-production-index-sido | [광공업생산지수(시도)](https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=INH_1F02001) | M 202301~202612 | 202610 | 828 | 2020＝100 |

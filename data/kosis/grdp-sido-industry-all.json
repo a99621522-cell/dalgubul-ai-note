@@ -1,7 +1,7 @@
 {
  "key": "grdp-sido-industry-all",
  "name": "지역내총생산(GRDP) — 시도·경제활동별, 17개 시도 전체(산업구조지수 계산용)",
- "tbl_nm": "시도별 경제활동별 지역내총생산",
+ "tbl_nm": "시도별 경제활동별 지역내총생산(연간)",
  "org_id": "101",
  "tbl_id": "DT_1C91",
  "prd_se": "Y",
@@ -9,12 +9,12 @@
   "2014",
   "2026"
  ],
- "rows_total": 19602,
- "rows_kept": 19602,
- "latest": "2024",
+ "rows_total": 21384,
+ "rows_kept": 21384,
+ "latest": "2025",
  "unit": "백만원 %p",
  "areas": [],
- "fetched": "2026-12-09",
+ "fetched": "2026-12-29",
  "source_url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1C91",
  "note": "입지계수·산업집중도·산업구조 변화속도(scripts/structure_index.py)는 전국 대비 비교라 모든 시도 행이 필요하다"
 }

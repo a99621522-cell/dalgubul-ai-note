@@ -2,6 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import { REPORT_FILES, hwpExt, reportCounts } from '../../lib/reportFiles';
 import { reportXlsx } from '../../lib/finItems';
+import { reportGroups, reportGroupCounts, keepTopic, GU_ORDER } from '../../lib/reportGroups';
+import { industryName } from '../../lib/industry';
 /** /policy/ — 리포트(메뉴 이름 '리포트', 운영자 지시 2026-09-30): 운영자가 올린 자료의 PDF·Word 내려받기만 둔다.
  *  파일은 public/files/ 에 두고 `src/lib/reportFiles.ts` 의 REPORT_FILES 에 한 줄씩 더한다(첫 화면 회전 카드도 같은 목록). 한글(HWPX)판은 2026-09-30 에 내렸다가 공무원 양식 복제(`scripts/docx_to_hwpx.py`)로 다시 만들어 올렸다(운영자 지시 2026-10-06). PDF 는 Word 를 LibreOffice 로 변환(맑은 고딕 → Pretendard, 운영자 지시 2026-10-01).
  *  정책제안 리포트 목록·산업 정책 글·국비↔시비 매칭 표는 이 페이지에서 뺐다. */
@@ -10,22 +12,43 @@ const FILES = REPORT_FILES;
 const C = reportCounts();
 const rx = reportXlsx();
 const dot = (d: string) => `${d.replaceAll('-', '. ')}.`;
+/* 업종별 보기(docs/prompts/company_reports_by_industry.md, 운영자 지시 2026-12-29): 산업 그룹(config/industry_groups.yml)·상장/비상장·구·군·업종 중분류로 거르고 회사 이름순으로도 본다 */
+const RG = reportGroups();
+const GC = reportGroupCounts();
+const rgOf = (slug: string) => { const r = RG.get(slug); return r && r.market && r.group ? r : null; };
+const nOther = FILES.filter(f => !rgOf(f.slug)).length;
+const gus = GU_ORDER.filter(g => FILES.some(f => rgOf(f.slug)?.district === g));
 ---
 <Base title="리포트" description={`리포트 자료 내려받기 ${FILES.length}건(PDF·Word·한글).`} current="policy">
   <div class="section-head"><h1>리포트</h1><span class="meta">전체 {C.all}건</span></div>
   <p class="r-count" id="r-count">전체 <b>{C.all}건</b> · 최근 {dot(C.latest)} <b>{C.latestN}건</b> 올림 · 주제별 상장기업 {C.listed}건 · 비상장기업 {C.unlisted}건{rx && <> · <a href={rx.href} download="대구기업_리포트_관리표.xlsx">리포트 관리표 엑셀({rx.size})</a></>}</p>
+  <div class="r-groups" role="group" aria-label="업종(산업 그룹)">
+    <button type="button" data-g="" aria-pressed="true">전체 <span>{C.all}</span></button>
+    {GC.map(g => <button type="button" data-g={g.key} aria-pressed="false">{g.name} <span>{g.n}</span></button>)}
+    <button type="button" data-g="-" aria-pressed="false">기업 외 자료 <span>{nOther}</span></button>
+  </div>
   <form class="r-find" role="search" action="/policy/" method="get" onsubmit="return false">
     <label for="r-q">리포트 찾기</label>
     <input id="r-q" name="q" type="search" placeholder="회사 이름·업종·구군·주제(예: 달성군 자동차부품, 의약품 도매)" autocomplete="off" />
     <span class="meta" id="r-hits" aria-live="polite"></span>
   </form>
+  <div class="r-opts">
+    <label>구분 <select id="r-m"><option value="">전체</option><option value="listed">상장기업</option><option value="unlisted">비상장기업</option></select></label>
+    <label>구·군 <select id="r-d"><option value="">전체</option>{gus.map(g => <option value={g}>{g}</option>)}</select></label>
+    <label>업종 중분류 <select id="r-k"><option value="">전체</option></select></label>
+    <label>정렬 <select id="r-sort"><option value="">올린 날 최근 순</option><option value="name">회사 이름 가나다순</option></select></label>
+    <a id="r-glink" hidden href="/policy/">이 업종 묶음 쪽</a>
+  </div>
   <ul class="rlist" id="r-list">
     {FILES.map((f, i) => (
-      <li data-s={`${f.title} ${f.summary} ${f.topics.join(' ')}`}>
+      <li data-s={`${f.title} ${f.summary} ${f.topics.join(' ')} ${rgOf(f.slug) ? industryName(rgOf(f.slug)!.group) + ' ' + rgOf(f.slug)!.ksicName : ''}`} data-i={i} data-g={rgOf(f.slug)?.group ?? '-'} data-m={rgOf(f.slug)?.market ?? ''} data-d={rgOf(f.slug)?.district ?? ''} data-k={rgOf(f.slug)?.ksic.slice(0, 2) ?? ''} data-kn={rgOf(f.slug)?.ksicName ?? ''} data-n={rgOf(f.slug)?.company ?? f.title}>
         <div class="r-main">
           <a class="r-title" href={`/policy/${f.slug}/`}>{f.title}</a>
           <p class="r-sum">{f.summary}</p>
-          <p class="r-meta"><span class="r-no">{C.all - i}</span><span>{f.date.replaceAll('-', '. ')}.</span>{f.topics.map(t => <span class="chip">{t}</span>)}</p>
+          <p class="r-meta"><span class="r-no">{C.all - i}</span><span>{f.date.replaceAll('-', '. ')}.</span>{rgOf(f.slug) ? <>
+            <button type="button" class="chip cg" data-g={rgOf(f.slug)!.group}>{industryName(rgOf(f.slug)!.group)}</button>
+            {f.topics.filter(keepTopic).map(t => <span class="chip">{t}</span>)}
+          </> : f.topics.map(t => <span class="chip">{t}</span>)}</p>
         </div>
         <div class="r-dl" aria-label={`${f.name} 내려받기`}>
           {f.pdf && <a href={f.pdf} download={`${f.name}.pdf`}><b>PDF</b> {f.pdfSize}</a>}
@@ -43,25 +66,76 @@ const dot = (d: string) => `${d.replaceAll('-', '. ')}.`;
     .r-find label { font-weight: 600; }
     .r-find input { flex: 1 1 18rem; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; background: var(--bg); color: inherit; }
     .rlist .chip { cursor: pointer; }
+    .r-groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--s3, 12px); }
+    .r-groups button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--bg); color: var(--ink); font: inherit; font-size: var(--small); cursor: pointer; }
+    .r-groups button span { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 2px; }
+    .r-groups button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .r-groups button[aria-pressed="true"] span { color: #fff; }
+    .r-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 var(--s3, 12px); font-size: var(--small); }
+    .r-opts label { display: inline-flex; align-items: center; gap: 6px; }
+    .r-opts select { min-height: 36px; max-width: 16rem; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; background: var(--bg); color: inherit; }
+    .r-meta button.chip { font: inherit; font-weight: 600; }
   </style>
   <script>
-    /* 리포트 찾기(운영자 지시 2026-12-11 '기업 리포트를 앱에서 검색 가능하게'): 제목·요약·주제에서 낱말을 모두 포함한 리포트만 보인다. 서버 호출 없음. ?q= 로 링크 공유, 주제 칩을 누르면 그 주제로 */
-    const inp = document.getElementById('r-q') as HTMLInputElement;
-    const hits = document.getElementById('r-hits')!;
-    const lis = Array.from(document.querySelectorAll<HTMLLIElement>('#r-list > li'));
+    /* 리포트 찾기(운영자 지시 2026-12-11): 제목·요약·주제에서 낱말을 모두 포함한 리포트만. 업종별 보기(2026-12-29): 산업 그룹 단추 · 구분 · 구·군 · 업종 중분류 · 정렬을 함께 건다.
+       조건은 URL 인자 g/m/d/k/sort/q 로 남는다(링크 공유). 서버 호출 없음 */
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const inp = $<HTMLInputElement>('r-q'), hits = $('r-hits'), list = $('r-list');
+    const selM = $<HTMLSelectElement>('r-m'), selD = $<HTMLSelectElement>('r-d'), selK = $<HTMLSelectElement>('r-k'), selS = $<HTMLSelectElement>('r-sort');
+    const glink = $<HTMLAnchorElement>('r-glink');
+    const gBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.r-groups button'));
+    const lis = Array.from(list.querySelectorAll<HTMLLIElement>(':scope > li'));
     const norm = (s: string) => (s || '').toLowerCase().replace(/\s+/g, '');
     const idx = lis.map(li => norm(li.dataset.s || ''));
-    const apply = () => {
-      const terms = inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm);
-      let n = 0;
-      lis.forEach((li, i) => { const ok = terms.every(t => idx[i].includes(t)); li.hidden = !ok; if (ok) n++; });
-      hits.textContent = terms.length ? `${n.toLocaleString('ko-KR')}건` : '';
-      const u = new URL(location.href); terms.length ? u.searchParams.set('q', inp.value.trim()) : u.searchParams.delete('q'); history.replaceState(null, '', u);
+    let g = '';
+    const kOptions = () => {   // 지금 조건(업종 그룹·구분·구·군) 안에 있는 중분류만, 건수와 함께
+      const cur = selK.value; const seen = new Map<string, [string, number]>();
+      lis.forEach(li => {
+        if ((g && li.dataset.g !== g) || (selM.value && li.dataset.m !== selM.value) || (selD.value && li.dataset.d !== selD.value) || !li.dataset.k) return;
+        const e = seen.get(li.dataset.k); seen.set(li.dataset.k, [li.dataset.kn || li.dataset.k, (e?.[1] ?? 0) + 1]);
+      });
+      selK.innerHTML = '<option value="">전체</option>' + [...seen].sort((a, b) => a[0].localeCompare(b[0])).map(([k, [n, c]]) => `<option value="${k}">${k} ${n} (${c})</option>`).join('');
+      selK.value = seen.has(cur) ? cur : '';
+      selK.disabled = seen.size === 0;
     };
-    inp.value = new URLSearchParams(location.search).get('q') ?? '';
-    inp.addEventListener('input', apply);
-    document.getElementById('r-list')!.addEventListener('click', e => { const c = (e.target as HTMLElement).closest('.chip'); if (c) { inp.value = c.textContent || ''; apply(); inp.focus(); } });
-    if (inp.value) apply();
+    const order = () => {
+      const by = selS.value === 'name' ? (a: HTMLLIElement, b: HTMLLIElement) => (a.dataset.n || '').localeCompare(b.dataset.n || '', 'ko')
+        : (a: HTMLLIElement, b: HTMLLIElement) => +(a.dataset.i || 0) - +(b.dataset.i || 0);
+      [...lis].sort(by).forEach(li => list.appendChild(li));
+    };
+    const apply = (push = true) => {
+      const terms = inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(norm);
+      const m = selM.value, d = selD.value, k = selK.value;
+      let n = 0;
+      lis.forEach((li, i) => {
+        const ok = (!g || li.dataset.g === g) && (!m || li.dataset.m === m) && (!d || li.dataset.d === d) && (!k || li.dataset.k === k) && terms.every(t => idx[i].includes(t));
+        li.hidden = !ok; if (ok) n++;
+      });
+      gBtns.forEach(b => b.setAttribute('aria-pressed', String((b.dataset.g || '') === g)));
+      const any = g || m || d || k || terms.length;
+      hits.textContent = any ? `${n.toLocaleString('ko-KR')}건` : '';
+      glink.hidden = !g || g === '-'; if (g && g !== '-') glink.href = `/policy/industry/${g}/`;
+      if (push) {
+        const u = new URL(location.href);
+        for (const [key, v] of [['g', g], ['m', m], ['d', d], ['k', k], ['sort', selS.value], ['q', inp.value.trim()]] as const) v ? u.searchParams.set(key, v) : u.searchParams.delete(key);
+        history.replaceState(null, '', u);
+      }
+    };
+    const P = new URLSearchParams(location.search);
+    g = P.get('g') ?? ''; inp.value = P.get('q') ?? ''; selM.value = P.get('m') ?? ''; selD.value = P.get('d') ?? ''; selS.value = P.get('sort') === 'name' ? 'name' : '';
+    kOptions(); selK.value = P.get('k') ?? ''; if (selK.selectedIndex < 0) selK.value = '';
+    gBtns.forEach(b => b.addEventListener('click', () => { g = b.dataset.g || ''; kOptions(); apply(); }));
+    inp.addEventListener('input', () => apply());
+    [selM, selD].forEach(s => s.addEventListener('change', () => { kOptions(); apply(); }));
+    selK.addEventListener('change', () => apply());
+    selS.addEventListener('change', () => { order(); apply(); });
+    list.addEventListener('click', e => {
+      const c = (e.target as HTMLElement).closest<HTMLElement>('.chip'); if (!c) return;
+      if (c.dataset.g) { g = c.dataset.g; kOptions(); apply(); document.querySelector('.r-groups')?.scrollIntoView({ block: 'nearest' }); return; }
+      inp.value = c.textContent || ''; apply(); inp.focus();
+    });
+    if (selS.value) order();
+    if (g || inp.value || selM.value || selD.value || selK.value) apply(false);
   </script>
 
   <section id="research-data">

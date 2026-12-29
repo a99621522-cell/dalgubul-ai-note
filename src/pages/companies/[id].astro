@@ -3,6 +3,7 @@ import FinItems from '../../components/FinItems.astro';
 import { finItemsByName, auditOverview } from '../../lib/finItems';
 import hwpxCompat from '../../../data/hwpx/compat.json';
 import Base from '../../layouts/Base.astro';
+import { reportsOfCompany } from '../../lib/reportGroups';
 import PostList from '../../components/PostList.astro';
 import { companies, shortComplex, supportOf, recentSupport, fmtAmount, financialsOf, fmtEokWon, normName, factsOf, sinceLabel } from '../../lib/csv';
 import { futureDisclosures, ymd, employeesOf, n0, mil, rndOf, investOf, purposeOf } from '../../lib/dart';
@@ -14,6 +15,7 @@ export async function getStaticPaths() {
   return companies().map(c => ({ params: { id: c.id }, props: { c } }));
 }
 const { c } = Astro.props;
+const reps = reportsOfCompany(c.id);   // 이 회사 기업 리포트(이름 기준 연결, 2026-12-29)
 const pt = partners(c);
 const supportAll = supportOf(c.id);
 // 창업·벤처 정보(공개 명단 부가 정보, company_facts.csv): 벤처 확인 유형·유효 기간·받은 지, 창업보육센터·입주일 등. 평가 없음, 값 그대로
@@ -88,6 +90,7 @@ const card = {
       <p class="meta eyebrow"><a href={`/companies/?district=${encodeURIComponent(c.district)}`}>{c.district}</a> · {c.complex}</p>
       <h1>{c.name}</h1>
       <p class="lede">{desc}</p>
+      {reps.length > 0 && <p class="meta co-rep">기업 리포트: {reps.map((f, i) => <>{i > 0 && ' · '}<a href={`/policy/${f.slug}/`}>{f.title}</a></>)}</p>}
       <div class="tools co-actions">
         <button type="button" class="btn secondary" id="card-hwp" title="이 기업의 개요·지원 이력·재무·협업 후보를 PDF 한 장으로 받습니다">기업 카드 PDF</button>
         {hwpxCompat.approved && <button type="button" class="btn secondary" id="card-hwpx" title="한글 파일(.hwpx)로 받습니다 — 실물 시험 통과 판">기업 카드 HWP</button>}

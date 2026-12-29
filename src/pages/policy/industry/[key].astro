@@ -1,0 +1,65 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { industryGroups } from '../../../lib/industry';
+import { companyReports, reportGroupCounts } from '../../../lib/reportGroups';
+import { hwpExt } from '../../../lib/reportFiles';
+/** /policy/industry/<key>/ — 산업 그룹 하나의 기업 리포트(docs/prompts/company_reports_by_industry.md, 운영자 지시 2026-12-29).
+ *  업종 중분류(KSIC 2자리)마다 소제목, 그 안은 회사 이름 가나다순. 순위·평가 없음. */
+export function getStaticPaths() {
+  const has = new Set(reportGroupCounts().map(g => g.key));
+  return industryGroups().filter(g => has.has(g.key)).map(g => ({ params: { key: g.key }, props: { g } }));
+}
+const { g } = Astro.props;
+const rows = companyReports().filter(f => f.rg.group === g.key);
+const byK = new Map<string, typeof rows>();
+for (const f of rows) {
+  const k = f.rg.ksic ? `${f.rg.ksic.slice(0, 2)}|${f.rg.ksicName}` : '|업종 코드 없음(리포트 본문으로 정함)';
+  byK.set(k, [...(byK.get(k) ?? []), f]);
+}
+const secs = [...byK].sort((a, b) => (a[0].startsWith('|') ? 1 : 0) - (b[0].startsWith('|') ? 1 : 0) || a[0].localeCompare(b[0]))
+  .map(([k, fs]) => ({ code: k.split('|')[0], name: k.split('|')[1], fs: [...fs].sort((a, b) => a.rg.company.localeCompare(b.rg.company, 'ko')) }));
+const listed = rows.filter(f => f.rg.market === 'listed').length;
+const others = reportGroupCounts().filter(x => x.key !== g.key);
+---
+<Base title={`${g.name} 기업 리포트`} description={`대구 ${g.name} 기업 리포트 ${rows.length}건(상장 ${listed} · 비상장 ${rows.length - listed}) — 업종 중분류별, 회사 이름 가나다순.`} current="policy" crumb={`${g.name} 기업 리포트`}>
+  <div class="section-head"><h1>{g.name} 기업 리포트</h1><span class="meta">{rows.length}건 · 상장 {listed} · 비상장 {rows.length - listed}</span></div>
+  <p class="lede">업종은 사이트의 산업 그룹 규칙(기업 사전·산업 페이지와 같음)으로 정했습니다. 업종 코드는 DART 기업개황·감사보고서 회사 목록 값이고, 없으면 기업 사전 공장등록 업종, 그것도 없으면 리포트 본문으로 정했습니다. 순서는 업종 코드, 그 안은 회사 이름 가나다순입니다.</p>
+  <p class="meta"><a href={`/policy/?g=${g.key}`}>리포트 목록에서 이 업종으로 거르기</a> · <a href={`/industry/${g.key}/`}>{g.name} 산업 현황</a></p>
+  <nav class="toc" aria-label="업종 중분류">
+    {secs.map(s => <a href={`#k${s.code || 'x'}`}>{s.code ? `${s.code} ${s.name}` : s.name} <span>{s.fs.length}</span></a>)}
+  </nav>
+  {secs.map(s => (
+    <section id={`k${s.code || 'x'}`}>
+      <div class="section-head"><h2>{s.code ? `${s.code} ${s.name}` : s.name}</h2><span class="meta">{s.fs.length}건</span></div>
+      <ul class="irl">
+        {s.fs.map(f => (
+          <li>
+            <div>
+              <a class="t" href={`/policy/${f.slug}/`}>{f.rg.company}</a>
+              <span class="meta"> · {f.rg.market === 'listed' ? '상장' : '비상장'}{f.rg.district && ` · ${f.rg.district}`} · {f.date.replaceAll('-', '. ')}.</span>
+              <p class="s">{f.summary}</p>
+            </div>
+            <div class="dl">
+              {f.hwpx && <a href={f.hwpx} download={`${f.name}.${hwpExt(f.hwpx)}`}>한글 {f.hwpxSize}</a>}
+              {f.pdf && <a href={f.pdf} download={`${f.name}.pdf`}>PDF {f.pdfSize}</a>}
+              {f.rg.cid && <a href={`/companies/${f.rg.cid}/`}>기업 사전</a>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p class="meta">다른 업종: {others.map((x, i) => <>{i > 0 && ' · '}<a href={`/policy/industry/${x.key}/`}>{x.name} {x.n}</a></>)}</p>
+  <style>
+    .toc { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--s3) 0; }
+    .toc a { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--small); text-decoration: none; color: var(--ink); }
+    .toc a span { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .irl { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+    .irl > li { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
+    @media (max-width: 767px) { .irl > li { grid-template-columns: 1fr; } }
+    .irl .t { font-weight: 700; }
+    .irl .s { margin: 4px 0 0; font-size: var(--small); color: var(--muted); }
+    .irl .dl { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; font-size: var(--small); }
+    .irl .dl a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); text-decoration: none; color: var(--muted); }
+  </style>
+</Base>

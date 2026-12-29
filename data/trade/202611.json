@@ -1,1 +1,535 @@
-{"month": "2026-11", "note": "값은 보도자료 원문 그대로. 산업통상부 자료는 억 달러(통관기준 잠정치). 증감률은 전년 동월(누계는 전년 동기) 대비 %. 대구본부세관 11월 자료는 발표 전(매달 15일쯤)", "sources": {"motir": {"name": "산업통상부 「2026년 11월 수출입 동향」 보도자료(수출입과, 2026-12-01)", "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172476/view", "raw": "data/trade/raw/motir_202611.txt"}}, "customs_summary": null, "motir_summary": {"unit": "억 달러", "export": 1216.4, "export_yoy": 100.2, "import": 730.3, "import_yoy": 42.4, "balance": 486.1, "daily_export": 52.9, "daily_export_yoy": 95.9, "ytd_export": 10518, "ytd_export_yoy": 64.4, "ytd_balance": 3436}, "daegu_export_items": null, "gb_export_items": null, "national_items": {"unit": "억 달러", "note": "산업통상부 20대 품목(표의 반올림 값, 본문에 소수 값이 있으면 소수)", "rows": [["반도체", 629.8, 264.9], ["컴퓨터", 71.3, 410.3], ["자동차", 62.3, -2.8], ["석유제품", 61.2, 86.7], ["석유화학", 42.6, 36.8], ["일반기계", 42.1, 10.1], ["선박", 25.0, 34.8], ["철강", 22.4, 22.8], ["전기기기", 19.6, 53.0], ["디스플레이", 18.1, 25.7], ["무선통신기기", 17.6, 2.4], ["자동차부품", 17, 9], ["비철금속", 16, 29], ["화장품", 14.5, 52.8], ["바이오헬스", 13.3, -9.2], ["농수산식품", 11.9, 15.2], ["섬유", 9, 5], ["이차전지", 8.2, 22.7], ["생활용품", 8, -13], ["가전", 6, 2]]}, "countries": {"unit": "전국 억 달러", "note": "세관 자료 발표 전이라 전국 값만", "rows": [{"country": "중국", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [306.2, 154.3]}, {"country": "미국", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [262.2, 153.3]}, {"country": "동남아(세관) / 아세안(산업부)", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [223.5, 114.3]}, {"country": "EU", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [66.4, 24.4]}, {"country": "일본", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [31, 33]}, {"country": "인도", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [25, 67]}, {"country": "중남미", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [27, 23]}, {"country": "중동", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [18.1, -16.8]}, {"country": "CIS", "daegu": [null, null], "daegu_ytd": [null, null], "gb": [null, null], "national": [9, -28]}]}}
+{
+ "month": "2026-11",
+ "note": "값은 두 보도자료 원문 그대로. 세관 자료는 백만 달러(업체 소재지 기준, 신고수리일 기준, 수출 FOB·수입 CIF), 산업통상부 자료는 억 달러(통관기준 잠정치). 증감률은 전년 동월(누계는 전년 동기) 대비 %",
+ "sources": {
+  "customs": {
+   "name": "대구본부세관 「2026년 11월 대구·경북지역 수출입 현황」 보도자료(2026-12-15)",
+   "url": "https://www.customs.go.kr/daegu/na/ntt/selectNttList.do?mi=3867&bbsId=1525",
+   "raw": "data/trade/raw/customs_202611_att1.txt"
+  },
+  "motir": {
+   "name": "산업통상부 「2026년 11월 수출입 동향」 보도자료(수출입과, 2026-12-01)",
+   "url": "https://www.motir.go.kr/kor/article/ATCL3f49a5a8c/172476/view",
+   "raw": "data/trade/raw/motir_202611.txt"
+  }
+ },
+ "customs_summary": {
+  "unit": "백만 달러",
+  "rows": [
+   {
+    "area": "대구",
+    "export": 984,
+    "export_prev_year": 762,
+    "export_prev_month": 923,
+    "export_yoy": 29.1,
+    "export_mom": 6.6,
+    "import": 688,
+    "import_yoy": 32.1,
+    "balance_eok": 2.9,
+    "balance_yoy": 20.8,
+    "ytd_export": 9412,
+    "ytd_export_yoy": 15.1,
+    "ytd_import": 7080,
+    "ytd_import_yoy": 27.0
+   },
+   {
+    "area": "경북",
+    "export": 3705,
+    "export_prev_year": 3323,
+    "export_prev_month": 3932,
+    "export_yoy": 11.5,
+    "export_mom": -5.8,
+    "import": 1699,
+    "import_yoy": 25.6,
+    "balance_eok": 20.1,
+    "balance_yoy": 1.5,
+    "ytd_export": 40522,
+    "ytd_export_yoy": 15.5,
+    "ytd_import": 16260,
+    "ytd_import_yoy": 14.8
+   },
+   {
+    "area": "대구·경북",
+    "export": 4689,
+    "export_prev_year": 4085,
+    "export_prev_month": 4855,
+    "export_yoy": 14.8,
+    "export_mom": -3.4,
+    "import": 2387,
+    "import_yoy": 27.4,
+    "balance_eok": 23.0,
+    "balance_yoy": 3.6,
+    "ytd_export": 49934,
+    "ytd_export_yoy": 15.4,
+    "ytd_import": 23340,
+    "ytd_import_yoy": 18.3
+   },
+   {
+    "area": "전국(세관 표)",
+    "export": 121674,
+    "export_prev_year": 60690,
+    "export_prev_month": 115410,
+    "export_yoy": 100.5,
+    "export_mom": 5.4,
+    "import": 73024,
+    "import_yoy": 42.4,
+    "balance_eok": null,
+    "balance_yoy": null,
+    "ytd_export": 1051812,
+    "ytd_export_yoy": 64.7,
+    "ytd_import": 708561,
+    "ytd_import_yoy": 23.3
+   }
+  ]
+ },
+ "motir_summary": {
+  "unit": "억 달러",
+  "export": 1216.4,
+  "export_yoy": 100.2,
+  "import": 730.3,
+  "import_yoy": 42.4,
+  "balance": 486.1,
+  "daily_export": 52.9,
+  "daily_export_yoy": 95.9,
+  "ytd_export": 10518,
+  "ytd_export_yoy": 64.4,
+  "ytd_balance": 3436
+ },
+ "daegu_export_items": {
+  "unit": "천 달러",
+  "cols": [
+   "품목(MTI 성질별)",
+   "2025년 11월",
+   "2026년 11월",
+   "증감률(%)",
+   "2026년 1~11월 누계",
+   "누계 증감률(%)"
+  ],
+  "rows": [
+   [
+    "화공품",
+    162275.3,
+    262124.6,
+    61.5,
+    2755544.6,
+    54.7
+   ],
+   [
+    "기계류와 정밀기기",
+    162266.9,
+    229644.6,
+    41.5,
+    1523254.1,
+    -1.4
+   ],
+   [
+    "전기·전자제품",
+    118384.1,
+    160356.5,
+    35.5,
+    1493156.5,
+    15.8
+   ],
+   [
+    "수송장비",
+    119681.7,
+    111884.8,
+    -6.5,
+    1357109.7,
+    -1.1
+   ],
+   [
+    "  자동차부품",
+    87502.4,
+    92363.9,
+    5.6,
+    1065726.4,
+    7.9
+   ],
+   [
+    "  승용자동차",
+    7319.4,
+    3448.9,
+    -52.9,
+    47507.4,
+    -31.5
+   ],
+   [
+    "철강제품",
+    65449.5,
+    70208.1,
+    7.3,
+    725432.6,
+    4.4
+   ],
+   [
+    "직물",
+    50204.4,
+    51765.2,
+    3.1,
+    511106.4,
+    -4.9
+   ],
+   [
+    "총계",
+    762295.9,
+    983946.6,
+    29.1,
+    9412247.4,
+    15.1
+   ]
+  ]
+ },
+ "gb_export_items": {
+  "unit": "천 달러",
+  "cols": [
+   "품목(MTI 성질별)",
+   "2025년 11월",
+   "2026년 11월",
+   "증감률(%)",
+   "2026년 1~11월 누계",
+   "누계 증감률(%)"
+  ],
+  "rows": [
+   [
+    "전기·전자제품",
+    1631281.8,
+    1731087.9,
+    6.1,
+    18645258.0,
+    24.1
+   ],
+   [
+    "철강제품",
+    643952.8,
+    774483.0,
+    20.3,
+    8733186.8,
+    8.4
+   ],
+   [
+    "화공품",
+    326328.5,
+    429012.4,
+    31.5,
+    4525805.1,
+    5.9
+   ],
+   [
+    "기계류와 정밀기기",
+    180037.1,
+    197891.2,
+    9.9,
+    2496106.0,
+    6.0
+   ],
+   [
+    "수송장비",
+    199048.5,
+    159095.0,
+    -20.1,
+    1785195.4,
+    -2.5
+   ],
+   [
+    "  자동차부품",
+    119604.0,
+    130015.4,
+    8.7,
+    1379754.2,
+    -2.3
+   ],
+   [
+    "총계",
+    3322690.4,
+    3705055.6,
+    11.5,
+    40521518.0,
+    15.5
+   ]
+  ]
+ },
+ "national_items": {
+  "unit": "억 달러",
+  "note": "산업통상부 20대 품목(표의 반올림 값, 본문에 소수 값이 있으면 소수)",
+  "rows": [
+   [
+    "반도체",
+    629.8,
+    264.9
+   ],
+   [
+    "컴퓨터",
+    71.3,
+    410.3
+   ],
+   [
+    "자동차",
+    62.3,
+    -2.8
+   ],
+   [
+    "석유제품",
+    61.2,
+    86.7
+   ],
+   [
+    "석유화학",
+    42.6,
+    36.8
+   ],
+   [
+    "일반기계",
+    42.1,
+    10.1
+   ],
+   [
+    "선박",
+    25.0,
+    34.8
+   ],
+   [
+    "철강",
+    22.4,
+    22.8
+   ],
+   [
+    "전기기기",
+    19.6,
+    53.0
+   ],
+   [
+    "디스플레이",
+    18.1,
+    25.7
+   ],
+   [
+    "무선통신기기",
+    17.6,
+    2.4
+   ],
+   [
+    "자동차부품",
+    17,
+    9
+   ],
+   [
+    "비철금속",
+    16,
+    29
+   ],
+   [
+    "화장품",
+    14.5,
+    52.8
+   ],
+   [
+    "바이오헬스",
+    13.3,
+    -9.2
+   ],
+   [
+    "농수산식품",
+    11.9,
+    15.2
+   ],
+   [
+    "섬유",
+    9,
+    5
+   ],
+   [
+    "이차전지",
+    8.2,
+    22.7
+   ],
+   [
+    "생활용품",
+    8,
+    -13
+   ],
+   [
+    "가전",
+    6,
+    2
+   ]
+  ]
+ },
+ "countries": {
+  "unit": "대구·경북 백만 달러 / 전국 억 달러",
+  "note": "세관의 '동남아'와 산업통상부의 '아세안'은 범위가 같다고 볼 근거가 없어 따로 적음. 세관 표는 대구·경북 각각 상위 5개 국가·지역만 실어 그 밖은 —",
+  "rows": [
+   {
+    "country": "중국",
+    "daegu": [
+     338,
+     51.9
+    ],
+    "daegu_ytd": [
+     2668,
+     20.1
+    ],
+    "gb": [
+     1175,
+     -0.1
+    ],
+    "national": [
+     306.2,
+     154.3
+    ]
+   },
+   {
+    "country": "미국",
+    "daegu": [
+     180,
+     25.9
+    ],
+    "daegu_ytd": [
+     1842,
+     9.8
+    ],
+    "gb": [
+     824,
+     62.0
+    ],
+    "national": [
+     262.2,
+     153.3
+    ]
+   },
+   {
+    "country": "동남아(세관) / 아세안(산업부)",
+    "daegu": [
+     166,
+     33.6
+    ],
+    "daegu_ytd": [
+     1646,
+     14.9
+    ],
+    "gb": [
+     600,
+     5.1
+    ],
+    "national": [
+     223.5,
+     114.3
+    ]
+   },
+   {
+    "country": "EU",
+    "daegu": [
+     59,
+     -20.6
+    ],
+    "daegu_ytd": [
+     824,
+     7.2
+    ],
+    "gb": [
+     274,
+     -17.0
+    ],
+    "national": [
+     66.4,
+     24.4
+    ]
+   },
+   {
+    "country": "일본",
+    "daegu": [
+     null,
+     null
+    ],
+    "daegu_ytd": [
+     null,
+     null
+    ],
+    "gb": [
+     194,
+     25.4
+    ],
+    "national": [
+     31,
+     33
+    ]
+   },
+   {
+    "country": "인도",
+    "daegu": [
+     null,
+     null
+    ],
+    "daegu_ytd": [
+     null,
+     null
+    ],
+    "gb": [
+     null,
+     null
+    ],
+    "national": [
+     25,
+     67
+    ]
+   },
+   {
+    "country": "중남미",
+    "daegu": [
+     66,
+     47.1
+    ],
+    "daegu_ytd": [
+     651,
+     23.6
+    ],
+    "gb": [
+     null,
+     null
+    ],
+    "national": [
+     27,
+     23
+    ]
+   },
+   {
+    "country": "중동",
+    "daegu": [
+     null,
+     null
+    ],
+    "daegu_ytd": [
+     null,
+     null
+    ],
+    "gb": [
+     null,
+     null
+    ],
+    "national": [
+     18.1,
+     -16.8
+    ]
+   },
+   {
+    "country": "CIS",
+    "daegu": [
+     null,
+     null
+    ],
+    "daegu_ytd": [
+     null,
+     null
+    ],
+    "gb": [
+     null,
+     null
+    ],
+    "national": [
+     9,
+     -28
+    ]
+   }
+  ]
+ }
+}

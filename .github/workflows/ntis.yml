@@ -25,7 +25,7 @@ on:
       runner:
         description: "러너: github(미국, IP 가 바뀌어 NTIS 허용 IP 등록 불가) / korea(국내 self-hosted, 라벨 korea, 그 PC 의 공인 IP 를 NTIS 에 등록)"
         required: false
-        default: "github"
+        default: "korea"
 
 permissions:
   contents: write
@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   collect:
-    runs-on: ${{ inputs.runner == 'korea' && fromJSON('["self-hosted","korea"]') || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-latest' || fromJSON('["self-hosted","korea"]') }}   # 기본·매달 실행은 국내 러너(NTIS 에 허용 IP 로 등록한 운영자 PC — 러너가 꺼져 있으면 대기열에서 기다리다 취소됨, 운영자 지시 2026-12-16 'api로 자동으로 니가 가져오는 방법')
     timeout-minutes: 60
     # 국내 실행기가 윈도우 PC 여도 돌게: 셸은 Git Bash, 파이썬은 setup-python 의 python, 입출력 UTF-8
     defaults:

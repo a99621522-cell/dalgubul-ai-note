@@ -8,12 +8,12 @@
   "202201",
   "202612"
  ],
- "rows_total": 19375,
+ "rows_total": 19500,
  "rows_kept": 1500,
  "latest": "202612",
  "unit": null,
  "areas": [],
- "fetched": "2026-12-25",
+ "fetched": "2026-12-29",
  "source_url": "https://ecos.bok.or.kr/#/Short/511Y004",
  "source_note": "한국은행 ECOS 통계표 511Y004",
  "note": ""

@@ -3,10 +3,22 @@
  "name": "KDB 미래전략연구소",
  "group": "국내 연구",
  "home": "https://rd.kdb.co.kr",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
+  {
+   "title": "KDB리포트(2026.12.21)",
+   "url": "https://rd.kdb.co.kr/fileView?groupId=903CE44C-338C-18F1-CC40-59E7FB29AA77&fileId=825D8159-09C0-FE7D-8F93-90B4CD3C3EAA",
+   "date": "2026-12-21",
+   "summary": ""
+  },
+  {
+   "title": "KDB리포트(2026.12.7)",
+   "url": "https://rd.kdb.co.kr/fileView?groupId=903E35E5-EDB5-B641-0B4D-76019DC243A8&fileId=2596D385-9B3A-60CF-EB87-F1D678AECBB9",
+   "date": "2026-12-07",
+   "summary": ""
+  },
   {
    "title": "KDB리포트(2026.11.16)",
    "url": "https://rd.kdb.co.kr/fileView?groupId=DC4D307F-2882-CC13-D3A3-7B598F59D65C&fileId=DB81BA94-A2CA-448E-98F0-5C615340900F",
@@ -23,12 +35,6 @@
    "title": "KDB리포트(2026.10.19)",
    "url": "https://rd.kdb.co.kr/fileView?groupId=8DE77522-C24D-B2D9-AE68-C7E254C0385A&fileId=6EC84FA3-3759-A0C4-30BF-750565D9D88A",
    "date": "2026-10-19",
-   "summary": ""
-  },
-  {
-   "title": "KDB리포트(2026.10.6)",
-   "url": "https://rd.kdb.co.kr/fileView?groupId=0F950BCF-5AE3-C054-0FFD-4CFD55C07742&fileId=4E5559F4-BCEB-DDBB-3698-A7EB48F813E6",
-   "date": "2026-10-06",
    "summary": ""
   }
  ],

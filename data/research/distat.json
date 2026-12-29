@@ -3,10 +3,101 @@
  "name": "대구산업경제동향 온라인 시스템(대구광역시)",
  "group": "대구 기관",
  "home": "https://distat.daegu.go.kr",
- "fetched": "2026-12-06",
- "status": "접속 실패",
- "method": "",
- "items": [],
+ "fetched": "2026-12-27",
+ "status": "OK",
+ "method": "목록 페이지",
+ "items": [
+  {
+   "title": "대구시, '모빌리티부품 제조 AI 확산센터' 내년 상반기 착공…2029년까지 245억 투입",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#대구시-모빌리티부품-제조-AI-확산센터-내년-상반기-착공-2029년까지-",
+   "date": "2026-12-22",
+   "summary": ""
+  },
+  {
+   "title": "대구테크노폴리스 국가로봇테스트필드 건축 인허가 돌입…내년 4월 착공 목표",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#대구테크노폴리스-국가로봇테스트필드-건축-인허가-돌입-내년-4월-착공-목표",
+   "date": "2026-12-21",
+   "summary": ""
+  },
+  {
+   "title": "대구TP, 의료기업 美 진출 위해 공동연구·실증 네트워크 구축",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#대구TP-의료기업-美-진출-위해-공동연구-실증-네트워크-구축",
+   "date": "2026-12-17",
+   "summary": ""
+  },
+  {
+   "title": "침구류부터 전투복·방탄복까지…K-방산 열풍 올라탄 대구섬유",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#침구류부터-전투복-방탄복까지-K-방산-열풍-올라탄-대구섬유",
+   "date": "2026-12-16",
+   "summary": ""
+  },
+  {
+   "title": "대구시, 청년여성 AX 인재양성 나선다…사업비 9억8000만원 확보",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#대구시-청년여성-AX-인재양성-나선다-사업비-9억8000만원-확보",
+   "date": "2026-12-14",
+   "summary": ""
+  },
+  {
+   "title": "추경호 대구시장, 최태원 회장과 지역 경제 활성화 방안 논의",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#추경호-대구시장-최태원-회장과-지역-경제-활성화-방안-논의",
+   "date": "2026-12-09",
+   "summary": ""
+  },
+  {
+   "title": "경북대, 대구 에너지산업 이끌 AX 인재 키운다",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#경북대-대구-에너지산업-이끌-AX-인재-키운다",
+   "date": "2026-12-07",
+   "summary": ""
+  },
+  {
+   "title": "대구시, 물산업 예산 55억 원 규모로 대폭 확대",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#대구시-물산업-예산-55억-원-규모로-대폭-확대",
+   "date": "2026-12-04",
+   "summary": ""
+  },
+  {
+   "title": "엑스코 인프라·대구 관광 앞세워 MICE 유치전",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#엑스코-인프라-대구-관광-앞세워-MICE-유치전",
+   "date": "2026-11-26",
+   "summary": ""
+  },
+  {
+   "title": "악취 규제 강화에 온도차…염색업계 “속도조절” 대구시 “적정 수준”",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#악취-규제-강화에-온도차-염색업계-속도조절-대구시-적정-수준-",
+   "date": "2026-11-25",
+   "summary": ""
+  },
+  {
+   "title": "AI·로봇·모빌리티 품은 대구특구, 딥테크 거점 ‘날갯짓’",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#AI-로봇-모빌리티-품은-대구특구-딥테크-거점-날갯짓-",
+   "date": "2026-11-24",
+   "summary": ""
+  },
+  {
+   "title": "'젠슨 황 쇼크'에도…대구경북 소부장 '증설 러시'",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#-젠슨-황-쇼크-에도-대구경북-소부장-증설-러시-",
+   "date": "2026-11-20",
+   "summary": ""
+  },
+  {
+   "title": "대구 섬유 수출마케팅에 AI 접목…바이어 맞춤 소재 추천",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#대구-섬유-수출마케팅에-AI-접목-바이어-맞춤-소재-추천",
+   "date": "2026-11-18",
+   "summary": ""
+  },
+  {
+   "title": "'2026 대구국제기계산업대전' 개막…제조혁신의 미래를 연다",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#-2026-대구국제기계산업대전-개막-제조혁신의-미래를-연다",
+   "date": "2026-11-16",
+   "summary": ""
+  },
+  {
+   "title": "대구 AI 산업 성장세 더뎌…지역 특화 육성 전략 필요",
+   "url": "https://distat.daegu.go.kr/site/bbs/BoardControll.do?bbsId=BBSMSTR_000000000011#대구-AI-산업-성장세-더뎌-지역-특화-육성-전략-필요",
+   "date": "2026-11-12",
+   "summary": ""
+  }
+ ],
  "note": "",
  "areas": [
   "mobility",

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "check:vat": "tsc -p tsconfig.vat.json",
     "preview": "astro preview",
     "collect": "python3 scripts/collect.py",
     "deploy": "astro build && wrangler pages deploy"

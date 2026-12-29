@@ -3,68 +3,20 @@
  "name": "BCG Publications",
  "group": "해외 컨설팅",
  "home": "https://www.bcg.com",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "목록 페이지",
  "items": [
   {
-   "title": "Manufacturing",
-   "url": "https://www.bcg.com/capabilities/manufacturing/overview",
-   "date": "2026-12-04",
+   "title": "Marketing and Sales",
+   "url": "https://www.bcg.com/capabilities/marketing-sales/overview",
+   "date": "2026-12-18",
    "summary": ""
   },
   {
-   "title": "How Agentic Productivity Gains Change the Factory Upgrade-or-Relocate Decision",
-   "url": "https://www.bcg.com/publications/2026/agentic-ai-factory-relocation-decisions",
-   "date": "2026-12-04",
-   "summary": ""
-  },
-  {
-   "title": "Economic Development",
-   "url": "https://www.bcg.com/industries/public-sector/economic-development",
-   "date": "2026-12-04",
-   "summary": ""
-  },
-  {
-   "title": "How Cities Rank on Talent Attractiveness and Influence",
-   "url": "https://www.bcg.com/publications/2026/global-talent-mobility-how-cities-rank",
-   "date": "2026-12-04",
-   "summary": ""
-  },
-  {
-   "title": "Digital, Technology, and Data",
-   "url": "https://www.bcg.com/capabilities/digital-technology-data/overview",
-   "date": "2026-12-04",
-   "summary": ""
-  },
-  {
-   "title": "Good Governance Speeds Up AI",
-   "url": "https://www.bcg.com/publications/2026/how-ai-governance-speeds-up-ai-maturity",
-   "date": "2026-12-04",
-   "summary": ""
-  },
-  {
-   "title": "Reinventing Oil and Gas Production with Autonomous Operations",
-   "url": "https://www.bcg.com/publications/2026/autonomous-operations-cut-oil-gas-costs",
-   "date": "2026-12-03",
-   "summary": ""
-  },
-  {
-   "title": "Automotive Industry",
-   "url": "https://www.bcg.com/industries/automotive/overview",
-   "date": "2026-12-03",
-   "summary": ""
-  },
-  {
-   "title": "The Auto Industry Is Investing in AI. Why Are Car Buyers Still Frustrated?",
-   "url": "https://www.bcg.com/publications/2026/ai-car-buying-buyer-frustration",
-   "date": "2026-12-03",
-   "summary": ""
-  },
-  {
-   "title": "Winning the AI-First Banking Customer",
-   "url": "https://www.bcg.com/publications/2026/ai-retail-banking-customer-behavior",
-   "date": "2026-12-03",
+   "title": "AI in Auto Sales: Making Every Lead Count",
+   "url": "https://www.bcg.com/publications/2026/how-automakers-use-ai-lead-management",
+   "date": "2026-12-18",
    "summary": ""
   }
  ],

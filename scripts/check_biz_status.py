@@ -42,7 +42,8 @@ def main():
     if a.nos:
         pairs = [x.partition("=") for x in a.nos.split(";") if x.strip()]
         want = {"".join(ch for ch in (no or nm) if ch.isdigit()): nm.strip() for nm, _, no in pairs}
-        for d in status([n for n in want if len(n) == 10], key):
+        ok = [n for n in want if len(n) == 10]   # 국세청은 한 번에 100개까지(넘으면 413 TOO_LARGE_REQUEST)
+        for d in [d for i in range(0, len(ok), 100) for d in status(ok[i:i + 100], key)]:
             print(f"  {want.get(d.get('b_no'), '')} {d.get('b_no')} | {d.get('b_stt') or '국세청에 없는 번호'} | {d.get('tax_type')} | 폐업일 {d.get('end_dt') or '-'} | 과세유형 전환일 {d.get('tax_type_change_dt') or '-'} | 단위과세 {d.get('utcc_yn') or '-'}", flush=True)
         return
     keep = {}

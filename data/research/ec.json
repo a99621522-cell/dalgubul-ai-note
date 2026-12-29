@@ -3,69 +3,69 @@
  "name": "EU 집행위 Press corner",
  "group": "해외 정부",
  "home": "https://ec.europa.eu",
- "fetched": "2026-12-06",
+ "fetched": "2026-12-27",
  "status": "OK",
  "method": "rss(/commission/presscorner/api/rss?language)",
  "items": [
   {
-   "title": "Remarks by Commissioner Kubilius at the press conference after the Competitiveness Council (space)",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2708",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Dear Minister Dillon, dear Alan, Dear members of the press, Ladies and Gentlemen, We had a very productive Competitiveness Council. I thank the Irish Presiden..."
+   "title": "Statement by President von der Leyen on the violation of the Finnish airspace",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2927",
+   "date": "2026-12-25",
+   "summary": "European Commission Statement Brussels, 25 Dec 2026 On Christmas Day, we receive worrying confirmation of yet another violation of European airspace. This time, by a missile charged with explosives, very likely from Russia, flying over Finnish territory."
   },
   {
-   "title": "Statement by the EU, E5, NATO and Ukraine on today's Ukraine Peace and Security Consultation",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2707",
-   "date": "2026-12-04",
-   "summary": "European Commission Statement Brussels, 04 Dec 2026 Today, we joined a virtual meeting as part of ongoing efforts to end the war in Ukraine. Senior representatives of the European Union, National Security Adviso..."
+   "title": "Statement by the President of the European Commission, the President of the European Council, the President of France, the Chancellor of Germany, the President of the Council of Ministers of Italy, and the Prime Ministers of Poland and the United Kingdom",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2925",
+   "date": "2026-12-23",
+   "summary": "European Commission Statement Brussels, 24 Dec 2026 We welcome the holiday ceasefires in Ukraine announced by President Trump from December 24th through December 26th, from December 31st through January 2nd and f..."
   },
   {
-   "title": "Statement by Commissioner Andrius Kubilius in the COMPET Council (Space) in the policy debate “From Innovation to Market: Enabling Growth and Scale Up in Europe's Space Ecosystem”",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2706",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Dear Chair, dear Alan, Ministers, Excellencies, Ladies and Gentlemen, This debate comes at the right moment. Our space sector is being reshaped. Fast. Space d..."
+   "title": "Daily News 23 / 12 / 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2921",
+   "date": "2026-12-23",
+   "summary": "European Commission Daily news Brussels, 23 Dec 2026 Commission disburses more than €38 billion to Bulgaria, Croatia, Greece, Hungary, the Netherlands and Poland under NextGenerationEU * Today, the European Commis..."
   },
   {
-   "title": "Commissioner Hansen's remarks at the 9th European Food Security Crisis preparedness and response Mechanism (EFSCM) Focus meeting on the feed market situation",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2702",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Ladies and gentlemen, Thank you for joining us to the European Food Security Crisis Preparedness and Response Mechanism, also known by its acronym EFSCM. The na..."
+   "title": "Commission disburses more than €38 billion to Bulgaria, Croatia, Greece, Hungary, the Netherlands and Poland under NextGenerationEU*",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2920",
+   "date": "2026-12-23",
+   "summary": "European Commission Press release Brussels, 23 Dec 2026 Today, the European Commission disbursed more than €38 billion to Bulgaria, Croatia, Greece, Hungary, the Netherlands and Poland to support key investments and reforms included in their national recovery and resilience plans."
   },
   {
-   "title": "Daily News 04 / 12 / 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/mex_26_2701",
-   "date": "2026-12-04",
-   "summary": "European Commission Daily news Brussels, 04 Dec 2026 France receives first €2.3 billion payment under SAFE defence instrument Today, France received its first payment of €2.3 billion under the Security Action for ..."
+   "title": "Factsheet: Europe chooses science - 2026 in review",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2919",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: Europe chooses science - 2026 in review Factsheet: Europe chooses science - 2026 in review"
   },
   {
-   "title": "Speech by Commissioner Lahbib at the Access City Awards",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/speech_26_2700",
-   "date": "2026-12-04",
-   "summary": "European Commission Speech Brussels, 04 Dec 2026 Welcome to this day of celebration. Today is about you and what your cities have achieved. On your way in this morning, maybe you used a ramp or took the lift. ..."
+   "title": "Factsheet: A strong Europe in a volatile world",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2918",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: A strong Europe in a volatile world Factsheet: A strong Europe in a volatile world"
   },
   {
-   "title": "Commission disburses nearly €1.8 billion to Ukraine for drones, ammunition and air and anti-missile defence systems",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2699",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 Today, the European Commission disbursed €1.79 billion to Ukraine, under €90 billion Ukraine Support Loan. The funding is provided in response to Ukraine's urgent military needs, as it continues to require capability support to defend itself ag"
+   "title": "Factsheet: EU Solidarity in action in 2026",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2917",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: EU Solidarity in action in 2026 Factsheet: EU Solidarity in action in 2026"
   },
   {
-   "title": "Madrid wins 2027 Access City Award for leading the way in accessibility for persons with disabilities",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2698",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 Madrid, Spain's capital, won the 2027 Access City Award, for its outstanding efforts to make the city accessible for persons with disabilities, backed by significant planning and investment. Through its Accessibility 3.0 model and Strategic Pla"
+   "title": "Factsheet: A safe, fair and sovereign digital Europe",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2916",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: A safe, fair and sovereign digital Europe Factsheet: A safe, fair and sovereign digital Europe"
   },
   {
-   "title": "EU provides €94 million in humanitarian aid for South Sudan in 2026",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2697",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 The European Commission has allocated €94 million throughout 2026 in humanitarian aid to South Sudan in response to the humanitarian crisis unfolding in the country."
+   "title": "Factsheet: EU support to European farmers",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/fs_26_2915",
+   "date": "2026-12-23",
+   "summary": "European Commission Factsheet Brussels, 23 Dec 2026 Factsheet: EU support to European farmers Factsheet: EU support to European farmers"
   },
   {
-   "title": "Overwhelming majority of Europeans favour maintaining or increasing EU humanitarian aid",
-   "url": "https://ec.europa.eu/commission/presscorner/detail/en/ip_26_2696",
-   "date": "2026-12-04",
-   "summary": "European Commission Press release Brussels, 04 Dec 2026 86% of European citizens favour maintaining or increasing EU humanitarian aid funding, according to a new Eurobarometer survey published today. At a time when global humanitarian funding is falling far short of needs, the findings show continue"
+   "title": "Read-out from delegation trip to Israel*",
+   "url": "https://ec.europa.eu/commission/presscorner/detail/en/read_26_2914",
+   "date": "2026-12-23",
+   "summary": "European Commission Read-out Brussels, 23 Dec 2026 As stated by the President of the European Commission Ursula von der Leyen, the incoming government led by Prime Minister Gadi Eisenkot presents us with an oppo..."
   }
  ],
  "note": "",

@@ -3215,6 +3215,12 @@
 "region": "경기도 이천시",
 "stock_code": "013700"
 },
+"00129493": {
+"checked": "2026-12-18",
+"daegu": false,
+"name": "한컴",
+"region": "서울특별시 강남구"
+},
 "00129509": {
 "checked": "2026-10-05",
 "corp_cls": "Y",
@@ -8986,7 +8992,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "14199",
-"name": "(주)기도산업",
+"name": "기도산업",
 "region": "서울특별시 강서구",
 "stock_code": "282620"
 },
@@ -12202,7 +12208,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "31114",
-"name": "메디콕스",
+"name": "중앙오션",
 "region": "서울특별시 강남구",
 "stock_code": "054180"
 },
@@ -16105,7 +16111,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "292",
-"name": "(주)디티에스",
+"name": "디티에스",
 "region": "전북특별자치도 군산시",
 "stock_code": "0015M0"
 },
@@ -16948,7 +16954,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "28111",
-"name": "(주)져스텍",
+"name": "져스텍",
 "region": "경기 평택시",
 "stock_code": "153890"
 },
@@ -17002,7 +17008,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "25114",
-"name": "(주)영광",
+"name": "영광",
 "region": "울산광역시 울주군",
 "stock_code": "359410"
 },
@@ -17848,7 +17854,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "211",
-"name": "에이치엘지노믹스(주)",
+"name": "에이치엘지노믹스",
 "region": "경기도 용인시",
 "stock_code": "0156T0"
 },
@@ -19369,7 +19375,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "29271",
-"name": "(주)동원파츠",
+"name": "동원파츠",
 "region": "경기도 시흥시",
 "stock_code": "0162D0"
 },
@@ -20357,6 +20363,12 @@
 "region": "경기도 화성시",
 "stock_code": "396470"
 },
+"00866691": {
+"checked": "2026-12-16",
+"daegu": false,
+"name": "씨제이포디플렉스",
+"region": "서울특별시 마포구"
+},
 "00866965": {
 "checked": "2026-10-05",
 "corp_cls": "E",
@@ -20713,6 +20725,12 @@
 "name": "에이치와이티씨",
 "region": "경기도 군포시",
 "stock_code": "148930"
+},
+"00886659": {
+"checked": "2026-12-16",
+"daegu": false,
+"name": "에스케이인텔릭스서비스",
+"region": "서울특별시 금천구"
 },
 "00886792": {
 "checked": "2026-10-05",
@@ -21082,7 +21100,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "26429",
-"name": "(주)케이앤에스아이앤씨",
+"name": "케이앤에스아이앤씨",
 "region": "대전광역시 유성구",
 "stock_code": "487400"
 },
@@ -21535,7 +21553,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "25929",
-"name": "(주)영광와이케이엠씨",
+"name": "영광와이케이엠씨",
 "region": "충청남도 아산시",
 "stock_code": "345290"
 },
@@ -22409,6 +22427,12 @@
 "region": "서울특별시 영등포구",
 "stock_code": ""
 },
+"01015805": {
+"checked": "2026-12-24",
+"daegu": false,
+"name": "카카오엔터테인먼트",
+"region": "경기도 성남시"
+},
 "01016309": {
 "checked": "2026-10-05",
 "corp_cls": "K",
@@ -22597,7 +22621,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "31322",
-"name": "(주)하나에어로다이내믹스",
+"name": "하나에어로",
 "region": "경상남도 사천시",
 "stock_code": "271160"
 },
@@ -22669,7 +22693,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "292",
-"name": "멜콘 주식회사",
+"name": "멜콘",
 "region": "경기도 화성시",
 "stock_code": "179880"
 },
@@ -22903,7 +22927,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "582",
-"name": "넥써쓰",
+"name": "원",
 "region": "경기도 성남시",
 "stock_code": "205500"
 },
@@ -23482,7 +23506,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "468",
-"name": "사토시홀딩스",
+"name": "한국첨단솔루션",
 "region": "서울특별시 강남구",
 "stock_code": "223310"
 },
@@ -24148,7 +24172,7 @@
 },
 "01118643": {
 "checked": "2026-10-05",
-"corp_cls": "N",
+"corp_cls": "E",
 "daegu": false,
 "induty_code": "739",
 "name": "솔루믹스",
@@ -24493,6 +24517,12 @@
 "name": "이지트로닉스",
 "region": "경기도 화성시",
 "stock_code": "377330"
+},
+"01141562": {
+"checked": "2026-12-15",
+"daegu": false,
+"name": "제이디솔루션",
+"region": "서울특별시 금천구"
 },
 "01141599": {
 "checked": "2026-10-05",
@@ -25126,7 +25156,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "713",
-"name": "케어랩스",
+"name": "원익에이치앤엑스",
 "region": "서울특별시 강남구",
 "stock_code": "263700"
 },
@@ -26483,6 +26513,12 @@
 "region": "서울특별시 강남구",
 "stock_code": "291230"
 },
+"01277548": {
+"checked": "2026-12-23",
+"daegu": false,
+"name": "에스피청주일반사모부동산투자회사",
+"region": "서울특별시 영등포구"
+},
 "01279360": {
 "checked": "2026-11-05",
 "daegu": false,
@@ -26494,7 +26530,7 @@
 "corp_cls": "K",
 "daegu": true,
 "induty_code": "28119",
-"name": "채비(주)",
+"name": "채비",
 "region": "대구광역시 수성구",
 "stock_code": "0011T0"
 },
@@ -26918,6 +26954,12 @@
 "region": "서울특별시 용산구",
 "stock_code": "294870"
 },
+"01310463": {
+"checked": "2026-12-10",
+"daegu": false,
+"name": "민간임대허브제5호위탁관리부동산투자회사",
+"region": "서울특별시 영등포구"
+},
 "01310515": {
 "checked": "2026-10-05",
 "corp_cls": "E",
@@ -27220,7 +27262,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "475",
-"name": "조이웍스앤코",
+"name": "온길 넥스트",
 "region": "서울특별시 서초구",
 "stock_code": "309930"
 },
@@ -27505,12 +27547,12 @@
 },
 "01354953": {
 "checked": "2026-10-05",
-"corp_cls": "E",
+"corp_cls": "N",
 "daegu": false,
 "induty_code": "27199",
 "name": "미라셀",
 "region": "서울특별시 강남구",
-"stock_code": ""
+"stock_code": "258890"
 },
 "01357446": {
 "checked": "2026-10-05",
@@ -27818,12 +27860,21 @@
 "region": "경기도 성남시",
 "stock_code": ""
 },
+"01378005": {
+"checked": "2026-12-16",
+"corp_cls": "K",
+"daegu": false,
+"induty_code": "292",
+"name": "(주)이에스티",
+"region": "경기도 오산시",
+"stock_code": "495910"
+},
 "01379129": {
 "checked": "2026-11-23",
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "713",
-"name": "주식회사 매드업",
+"name": "매드업",
 "region": "서울특별시 서초구",
 "stock_code": "0039P0"
 },
@@ -27859,7 +27910,7 @@
 "corp_cls": "E",
 "daegu": true,
 "induty_code": "21309",
-"name": "엔도비전",
+"name": "휴빅사이언스",
 "region": "대구광역시 동구",
 "stock_code": ""
 },
@@ -28393,7 +28444,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "58222",
-"name": "주식회사 레몬헬스케어",
+"name": "레몬헬스케어",
 "region": "서울특별시 금천구",
 "stock_code": "365660"
 },
@@ -28807,7 +28858,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "47911",
-"name": "(주)딜리셔스",
+"name": "딜리셔스",
 "region": "서울특별시 종로구",
 "stock_code": "483350"
 },
@@ -29179,7 +29230,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "27111",
-"name": "주식회사 레메디",
+"name": "레메디",
 "region": "강원특별자치도 춘천시",
 "stock_code": "387690"
 },
@@ -29749,7 +29800,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "33999",
-"name": "(주)크리에이츠",
+"name": "크리에이츠",
 "region": "경기도 수원시",
 "stock_code": "439270"
 },
@@ -29758,7 +29809,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "29174",
-"name": "(주)티앤이코리아",
+"name": "티앤이코리아",
 "region": "충청북도 청주시",
 "stock_code": "0053F0"
 },
@@ -29852,6 +29903,15 @@
 "region": "서울특별시 강남구",
 "stock_code": "424960"
 },
+"01557541": {
+"checked": "2026-12-16",
+"corp_cls": "N",
+"daegu": false,
+"induty_code": "423",
+"name": "해드림에너지(주)",
+"region": "대전광역시 서구",
+"stock_code": "0159C0"
+},
 "01559433": {
 "checked": "2026-11-11",
 "daegu": false,
@@ -29914,7 +29974,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "26112",
-"name": "(주)글로벌테크놀로지",
+"name": "글로벌테크놀로지",
 "region": "경기도 화성시",
 "stock_code": "486510"
 },
@@ -30199,7 +30259,7 @@
 },
 "01583953": {
 "checked": "2026-10-05",
-"corp_cls": "N",
+"corp_cls": "E",
 "daegu": false,
 "induty_code": "72129",
 "name": "티엘엔지니어링",
@@ -30256,7 +30316,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "27199",
-"name": "주식회사 스카이랩스",
+"name": "스카이랩스",
 "region": "경기도 성남시",
 "stock_code": "386380"
 },
@@ -30292,7 +30352,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "58221",
-"name": "주식회사 니어스랩",
+"name": "니어스랩",
 "region": "서울특별시 송파구",
 "stock_code": "417030"
 },
@@ -30424,7 +30484,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "29299",
-"name": "주식회사 세미티에스",
+"name": "세미티에스",
 "region": "경기도 용인시",
 "stock_code": "0017J0"
 },
@@ -30527,6 +30587,12 @@
 "region": "서울특별시 강남구",
 "stock_code": ""
 },
+"01603789": {
+"checked": "2026-12-17",
+"daegu": false,
+"name": "두산에이치투이노베이션",
+"region": "서울특별시 중구"
+},
 "01604371": {
 "checked": "2026-10-05",
 "corp_cls": "E",
@@ -30553,6 +30619,12 @@
 "name": "버넥트",
 "region": "서울특별시 용산구",
 "stock_code": "438700"
+},
+"01607855": {
+"checked": "2026-12-23",
+"daegu": false,
+"name": "에이케이아이에스",
+"region": "서울특별시 마포구"
 },
 "01611098": {
 "checked": "2026-10-30",
@@ -30643,7 +30715,7 @@
 "corp_cls": "E",
 "daegu": false,
 "induty_code": "582",
-"name": "보이스아이",
+"name": "에스지에이브이이",
 "region": "경기도 의왕시",
 "stock_code": ""
 },
@@ -30826,7 +30898,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "5822",
-"name": "주식회사 인텔리빅스",
+"name": "인텔리빅스",
 "region": "서울특별시 서초구",
 "stock_code": "420610"
 },
@@ -30889,7 +30961,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "272",
-"name": "(주)옵토닉스",
+"name": "옵토닉스",
 "region": "광주광역시 북구",
 "stock_code": "493260"
 },
@@ -31430,6 +31502,15 @@
 "region": "서울특별시 마포구",
 "stock_code": "476080"
 },
+"01705573": {
+"checked": "2026-12-16",
+"corp_cls": "K",
+"daegu": false,
+"induty_code": "26429",
+"name": "주식회사 유캐스트",
+"region": "경기도 성남시",
+"stock_code": "0175C0"
+},
 "01705625": {
 "checked": "2026-10-05",
 "corp_cls": "E",
@@ -31498,7 +31579,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "582",
-"name": "(주)마키나락스",
+"name": "마키나락스",
 "region": "서울특별시 서초구",
 "stock_code": "477850"
 },
@@ -31519,6 +31600,12 @@
 "name": "엔에이치기업인수목적29호",
 "region": "서울특별시 영등포구",
 "stock_code": "451700"
+},
+"01712944": {
+"checked": "2026-12-16",
+"daegu": false,
+"name": "울산에너루트2호",
+"region": "울산광역시 남구"
 },
 "01713068": {
 "checked": "2026-10-05",
@@ -31615,7 +31702,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "58222",
-"name": "빅웨이브로보틱스(주)",
+"name": "빅웨이브로보틱스",
 "region": "서울특별시 강남구",
 "stock_code": "0035S0"
 },
@@ -31733,6 +31820,15 @@
 "region": "경기도 성남시",
 "stock_code": ""
 },
+"01743661": {
+"checked": "2026-12-16",
+"corp_cls": "N",
+"daegu": false,
+"induty_code": "259",
+"name": "(주)에이치스틸",
+"region": "충청북도 음성군",
+"stock_code": "0061P0"
+},
 "01743856": {
 "checked": "2026-10-19",
 "daegu": false,
@@ -31780,7 +31876,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "27199",
-"name": "(주)엠에스바이오",
+"name": "엠에스바이오",
 "region": "경기도 성남시",
 "stock_code": "0013Y0"
 },
@@ -31798,7 +31894,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "58222",
-"name": "(주)엘리스그룹",
+"name": "엘리스",
 "region": "서울특별시 강남구",
 "stock_code": "0158S0"
 },
@@ -31891,6 +31987,12 @@
 "name": "케이비제26호기업인수목적",
 "region": "서울특별시 영등포구",
 "stock_code": "458320"
+},
+"01766574": {
+"checked": "2026-12-15",
+"daegu": false,
+"name": "에프지코리아",
+"region": "서울특별시 강남구"
 },
 "01766741": {
 "checked": "2026-10-05",
@@ -32153,6 +32255,12 @@
 "region": "서울특별시 중구",
 "stock_code": "471050"
 },
+"01795859": {
+"checked": "2026-12-17",
+"daegu": false,
+"name": "엔키화이트햇",
+"region": "서울특별시 송파구"
+},
 "01796858": {
 "checked": "2026-10-05",
 "corp_cls": "E",
@@ -32176,16 +32284,16 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "292",
-"name": "(주)에이엘로봇",
+"name": "에이엘로봇",
 "region": "경기도 부천시",
 "stock_code": "471800"
 },
 "01798722": {
 "checked": "2026-10-05",
-"corp_cls": "K",
+"corp_cls": "E",
 "daegu": false,
 "induty_code": "66199",
-"name": "SK증권제12호스팩",
+"name": "에스케이증권제12호기업인수목적",
 "region": "서울특별시 영등포구",
 "stock_code": "473000"
 },
@@ -32212,7 +32320,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "29299",
-"name": "주식회사 브릴스",
+"name": "브릴스",
 "region": "인천광역시 연수구",
 "stock_code": "468670"
 },
@@ -32230,7 +32338,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "27199",
-"name": "코스모로보틱스 주식회사",
+"name": "코스모로보틱스",
 "region": "서울특별시 구로구",
 "stock_code": "439960"
 },
@@ -32263,10 +32371,10 @@
 },
 "01804476": {
 "checked": "2026-10-05",
-"corp_cls": "K",
+"corp_cls": "E",
 "daegu": false,
 "induty_code": "661",
-"name": "유안타제16호스팩",
+"name": "유안타제16호기업인수목적",
 "region": "서울특별시 영등포구",
 "stock_code": "474490"
 },
@@ -32281,10 +32389,10 @@
 },
 "01807729": {
 "checked": "2026-10-05",
-"corp_cls": "K",
+"corp_cls": "E",
 "daegu": false,
 "induty_code": "66199",
-"name": "하나33호스팩",
+"name": "하나33호기업인수목적",
 "region": "서울특별시 영등포구",
 "stock_code": "475250"
 },
@@ -32299,10 +32407,10 @@
 },
 "01807747": {
 "checked": "2026-10-05",
-"corp_cls": "K",
+"corp_cls": "E",
 "daegu": false,
 "induty_code": "661",
-"name": "신한제13호스팩",
+"name": "신한제13호기업인수목적",
 "region": "서울특별시 영등포구",
 "stock_code": "474930"
 },
@@ -32533,7 +32641,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "639",
-"name": "주식회사 바로팜",
+"name": "바로팜",
 "region": "서울특별시 동작구",
 "stock_code": "0153R0"
 },
@@ -32590,6 +32698,12 @@
 "name": "하나34호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "484130"
+},
+"01849451": {
+"checked": "2026-12-18",
+"daegu": false,
+"name": "신세계프라퍼티투자운용",
+"region": "서울특별시 강남구"
 },
 "01851650": {
 "checked": "2026-10-05",
@@ -32677,7 +32791,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "70113",
-"name": "주식회사 넥스아이",
+"name": "넥스아이",
 "region": "서울특별시 송파구",
 "stock_code": "493410"
 },
@@ -32704,7 +32818,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "475",
-"name": "주식회사 와이즈플래닛컴퍼니",
+"name": "와이즈플래닛컴퍼니",
 "region": "서울특별시 금천구",
 "stock_code": "0010S0"
 },
@@ -32743,6 +32857,18 @@
 "name": "기원테크",
 "region": "서울특별시 구로구",
 "stock_code": ""
+},
+"01871140": {
+"checked": "2026-12-22",
+"daegu": false,
+"name": "엠디엠위탁관리부동산투자회사",
+"region": "서울특별시 강남구"
+},
+"01871803": {
+"checked": "2026-12-10",
+"daegu": false,
+"name": "제리코파트너스",
+"region": "서울특별시 종로구"
 },
 "01872219": {
 "checked": "2026-10-05",
@@ -32818,7 +32944,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "58222",
-"name": "네오사피엔스 주식회사",
+"name": "네오사피엔스",
 "region": "서울특별시 강남구",
 "stock_code": "0161M0"
 },
@@ -32881,6 +33007,12 @@
 "name": "대신밸류리츠",
 "region": "서울특별시 중구",
 "stock_code": "0030R0"
+},
+"01895788": {
+"checked": "2026-12-22",
+"daegu": false,
+"name": "에이엠시사이언스",
+"region": "서울특별시 송파구"
 },
 "01897023": {
 "checked": "2026-11-18",
@@ -33118,7 +33250,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "58221",
-"name": "래블업 주식회사",
+"name": "래블업",
 "region": "서울특별시 강남구",
 "stock_code": "0147B0"
 },
@@ -33160,7 +33292,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "661",
-"name": "신한제18호기업인수목적주식회사",
+"name": "신한제18호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0129K0"
 },
@@ -33169,7 +33301,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "661",
-"name": "신한제17호기업인수목적 주식회사",
+"name": "신한제17호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0130D0"
 },
@@ -33178,7 +33310,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "66199",
-"name": "키움히어로제2호기업인수목적 주식회사",
+"name": "키움히어로제2호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0131D0"
 },
@@ -33187,7 +33319,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "66199",
-"name": "한화플러스제6호기업인수목적(주)",
+"name": "한화플러스제6호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0127E0"
 },
@@ -33223,7 +33355,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "661",
-"name": "엔에이치기업인수목적33호(주)",
+"name": "엔에이치스팩33호",
 "region": "서울특별시 영등포구",
 "stock_code": "0130H0"
 },
@@ -33238,9 +33370,15 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "66199",
-"name": "대신밸런스제20호기업인수목적(주)",
+"name": "대신밸런스제20호스팩",
 "region": "서울특별시 중구",
 "stock_code": "0134X0"
+},
+"01979071": {
+"checked": "2026-12-10",
+"daegu": false,
+"name": "에스케이에어코어",
+"region": "충청북도 청주시"
 },
 "01979257": {
 "checked": "2026-10-05",
@@ -33266,12 +33404,18 @@
 "name": "갤럭시아에셋매니지먼트",
 "region": "서울특별시 성북구"
 },
+"01987122": {
+"checked": "2026-12-16",
+"daegu": false,
+"name": "케이스퀘어부산장림데이터센터피에프브이",
+"region": "경기도 용인시"
+},
 "01987779": {
 "checked": "2026-11-23",
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "66199",
-"name": "한국제16호기업인수목적 주식회사",
+"name": "한국제16호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0164H0"
 },
@@ -33286,7 +33430,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "66199",
-"name": "메리츠제2호기업인수목적(주)",
+"name": "메리츠제2호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0165X0"
 },
@@ -33294,6 +33438,12 @@
 "checked": "2026-11-06",
 "daegu": false,
 "name": "에스피글로벌디벨롭먼트",
+"region": "서울특별시 강남구"
+},
+"02001401": {
+"checked": "2026-12-17",
+"daegu": false,
+"name": "호두나무",
 "region": "서울특별시 강남구"
 },
 "02005258": {
@@ -33307,7 +33457,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "661",
-"name": "한국제17호기업인수목적 주식회사",
+"name": "한국제17호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0200G0"
 },
@@ -33316,7 +33466,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "661",
-"name": "엔에이치기업인수목적34호 주식회사",
+"name": "엔에이치스팩34호",
 "region": "서울특별시 영등포구",
 "stock_code": "0197V0"
 },
@@ -33334,7 +33484,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "661",
-"name": "케이비제34호기업인수목적(주)",
+"name": "KB제34호스팩",
 "region": "서울특별시 영등포구",
 "stock_code": "0209J0"
 },
@@ -33343,7 +33493,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "661",
-"name": "에스케이증권제14호기업인수목적 주식회사",
+"name": "에스케이증권제14호기업인수목적",
 "region": "서울특별시 영등포구",
 "stock_code": "0205H0"
 },
@@ -33352,7 +33502,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "66199",
-"name": "아이엠기업인수목적1호 주식회사",
+"name": "아이엠스팩1호",
 "region": "서울특별시 영등포구",
 "stock_code": "0222E0"
 },
@@ -33361,7 +33511,7 @@
 "corp_cls": "K",
 "daegu": false,
 "induty_code": "265",
-"name": "(주)네오뷰",
+"name": "네오뷰",
 "region": "경기도 안양시",
 "stock_code": "0218L0"
 },
@@ -33385,8 +33535,14 @@
 "corp_cls": "Y",
 "daegu": false,
 "induty_code": "64992",
-"name": "한화머시너리앤서비스홀딩스 주식회사",
+"name": "한화머시너리앤서비스홀딩스",
 "region": "서울특별시 중구",
 "stock_code": "0220W0"
+},
+"02070881": {
+"checked": "2026-12-18",
+"daegu": false,
+"name": "현대홈쇼핑지주",
+"region": "서울특별시 강동구"
 }
 }

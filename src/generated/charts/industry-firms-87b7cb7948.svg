@@ -1,47 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="100%" role="img" aria-label="로봇 기업 수 추이. 2023-12부터 2026-10까지 35개월(자료 없는 달 20개는 점선으로 건너뜀). 로봇 최근 134곳" style="max-width:720px;height:auto;font-size:14px">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="100%" role="img" aria-label="로봇 기업 수 추이. 2023-12부터 2026-11까지 36개월(자료 없는 달 20개는 점선으로 건너뜀). 로봇 최근 138곳" style="max-width:720px;height:auto;font-size:14px">
 <title>로봇 기업 수 추이</title>
 <line x1="72" x2="668" y1="296.0" y2="296.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="301.0" text-anchor="end" fill="#767676">125</text>
-<line x1="72" x2="668" y1="227.0" y2="227.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="232.0" text-anchor="end" fill="#767676">130</text>
-<line x1="72" x2="668" y1="158.0" y2="158.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="163.0" text-anchor="end" fill="#767676">135</text>
-<line x1="72" x2="668" y1="89.0" y2="89.0" stroke="#e0e0e0" stroke-width="1"/>
-<text x="64" y="94.0" text-anchor="end" fill="#767676">140</text>
+<text x="64" y="301.0" text-anchor="end" fill="#767676">130</text>
+<line x1="72" x2="668" y1="204.0" y2="204.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="64" y="209.0" text-anchor="end" fill="#767676">135</text>
+<line x1="72" x2="668" y1="112.0" y2="112.0" stroke="#e0e0e0" stroke-width="1"/>
+<text x="64" y="117.0" text-anchor="end" fill="#767676">140</text>
 <line x1="72" x2="668" y1="20.0" y2="20.0" stroke="#e0e0e0" stroke-width="1"/>
 <text x="64" y="25.0" text-anchor="end" fill="#767676">145</text>
-<text x="89.5" y="320" text-anchor="middle" fill="#767676">24.1</text>
-<text x="142.1" y="320" text-anchor="middle" fill="#767676">24.4</text>
-<text x="194.7" y="320" text-anchor="middle" fill="#767676">24.7</text>
-<text x="247.3" y="320" text-anchor="middle" fill="#767676">24.10</text>
-<text x="299.9" y="320" text-anchor="middle" fill="#767676">25.1</text>
-<text x="352.5" y="320" text-anchor="middle" fill="#767676">25.4</text>
-<text x="405.1" y="320" text-anchor="middle" fill="#767676">25.7</text>
-<text x="457.6" y="320" text-anchor="middle" fill="#767676">25.10</text>
-<text x="510.2" y="320" text-anchor="middle" fill="#767676">26.1</text>
-<text x="562.8" y="320" text-anchor="middle" fill="#767676">26.4</text>
-<text x="615.4" y="320" text-anchor="middle" fill="#767676">26.7</text>
-<text x="668.0" y="320" text-anchor="middle" fill="#767676">26.10</text>
+<text x="157.1" y="320" text-anchor="middle" fill="#767676">24.5</text>
+<text x="259.3" y="320" text-anchor="middle" fill="#767676">24.11</text>
+<text x="361.5" y="320" text-anchor="middle" fill="#767676">25.5</text>
+<text x="463.7" y="320" text-anchor="middle" fill="#767676">25.11</text>
+<text x="565.8" y="320" text-anchor="middle" fill="#767676">26.5</text>
+<text x="668.0" y="320" text-anchor="middle" fill="#767676">26.11</text>
 <line x1="72" x2="668" y1="296" y2="296" stroke="#767676" stroke-width="1"/>
-<path d="M89.5,171.8 L142.1,171.8 M142.1,171.8 L177.2,171.8 M194.7,171.8 L247.3,171.8 M317.4,171.8 L387.5,171.8 M387.5,171.8 L510.2,171.8 M510.2,171.8 L615.4,171.8 M632.9,171.8 L668.0,171.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
-<path d="M72.0,171.8 L89.5,171.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="72.0" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="89.5" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="142.1" cy="171.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M177.2,171.8 L194.7,171.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="177.2" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="194.7" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M247.3,171.8 L264.8,171.8 L282.4,171.8 L299.9,171.8 L317.4,171.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="247.3" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="264.8" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="282.4" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="299.9" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="317.4" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="387.5" cy="171.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="510.2" cy="171.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<path d="M615.4,171.8 L632.9,171.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="615.4" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="632.9" cy="171.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="668.0" cy="171.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<circle cx="668.0" cy="171.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
-<text x="676.0" y="176.8" fill="#1a1a1a" font-weight="600">134곳</text></svg>
+<path d="M89.0,148.8 L140.1,148.8 M140.1,148.8 L174.2,148.8 M191.2,148.8 L242.3,148.8 M310.4,148.8 L378.5,148.8 M378.5,148.8 L497.7,148.8 M497.7,148.8 L599.9,148.8 M616.9,148.8 L651.0,148.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="1.5" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7"/>
+<path d="M72.0,148.8 L89.0,148.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="72.0" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="89.0" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="140.1" cy="148.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M174.2,148.8 L191.2,148.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="174.2" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="191.2" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M242.3,148.8 L259.3,148.8 L276.3,148.8 L293.4,148.8 L310.4,148.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="242.3" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="259.3" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="276.3" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="293.4" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="310.4" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="378.5" cy="148.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="497.7" cy="148.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M599.9,148.8 L616.9,148.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="599.9" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="616.9" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<path d="M651.0,148.8 L668.0,148.8" fill="none" stroke="#1B4F9B" style="stroke:var(--primary,#1B4F9B)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="651.0" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="668.0" cy="148.8" r="3" style="fill:var(--primary,#1B4F9B)"/>
+<circle cx="668.0" cy="148.8" r="3.5" style="fill:var(--primary,#1B4F9B)"/>
+<text x="676.0" y="153.8" fill="#1a1a1a" font-weight="600">138곳</text></svg>

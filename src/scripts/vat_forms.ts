@@ -130,7 +130,7 @@ export function renderUnitSummary(org: Org, P: { name: string }, facs: OrgFacili
 }
 
 /** 절감 사유 ② '공통매입세액(면세와 과세) 중 면세부분 매입세액 최소화' — 공통(파랑) 지출을 금액순으로 늘어놓고 전용(실지귀속)으로 바꿀 때 돌아오는 세액, 면세비율 1%p 효과, 안분 생략 기준까지의 거리, 등록 단위·수탁 구조 선택지를 숫자로. 평가 아님, 결정은 기관 */
-export function renderSavings(D: Data, org: Org, P: { kind: 'P' | 'F'; name: string }, groups: Filing['groups'], prelimIn: FormCtx['prelimIn'], used: UsedRow[], groupName: (k: string) => string): string {
+export function renderSavings(D: Data, org: Org, P: { y: number; half: number; kind: 'P' | 'F'; name: string }, groups: Filing['groups'], prelimIn: FormCtx['prelimIn'], used: UsedRow[], groupName: (k: string) => string): string {
   const sk = D.rules.common.skip; const r5 = sk.find(s => s.key === 'ratio5'); const limit = r5?.amount_lt ?? 5_000_000, rlim = r5?.ratio_lt ?? 0.05;
   const gUse = groups.filter(g => g.common_tax > 0); if (!gUse.length) return '<h3>절감 분석 — 공통매입세액의 면세부분 줄이기</h3><p class="meta">이 기간에 공통(파랑) 지출이 없어 줄일 면세분이 없습니다.</p>' + renderEntityUnit(D, org, P, groups, prelimIn) + renderRatioMgmt(D, org, P, groups, used, groupName);
   const out: string[] = [];

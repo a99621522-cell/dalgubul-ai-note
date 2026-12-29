@@ -793,6 +793,16 @@
   {
    "key": "employment",
    "label": "고용현황",
+   "period": "2026Q3",
+   "file": "employment_FILE_000000007783398.csv",
+   "orig": "(2026.3분기)주요국가산업단지 산업동향_단지별 고용현황_수정.csv",
+   "atch": "FILE_000000007783398",
+   "pk": "15085890",
+   "rows": 1
+  },
+  {
+   "key": "employment",
+   "label": "고용현황",
    "period": "2033Q3",
    "file": "employment_FILE_000000002754402.csv",
    "orig": "(2022.1월)주요국가산업단지 산업동향_단지별 고용현황.csv",
@@ -1663,6 +1673,16 @@
   {
    "key": "export",
    "label": "수출실적",
+   "period": "2026Q3",
+   "file": "export_FILE_000000007783366.csv",
+   "orig": "(2026.3분기)주요국가산업단지 산업동향_단지별 수출실적_수정.csv",
+   "atch": "FILE_000000007783366",
+   "pk": "15085892",
+   "rows": 1
+  },
+  {
+   "key": "export",
+   "label": "수출실적",
    "period": "2055Q3",
    "file": "export_FILE_000000002658172.csv",
    "orig": "(2021.9월)주요국가산업단지 산업동향_단지별 수출실적.csv",
@@ -2521,6 +2541,16 @@
    "rows": 1
   },
   {
+   "key": "firms",
+   "label": "입주업체 현황",
+   "period": "2026Q3",
+   "file": "firms_FILE_000000007771170.csv",
+   "orig": "(2026.3분기)주요국가산업단지 산업동향_단지별 입주업체 현황.csv",
+   "atch": "FILE_000000007771170",
+   "pk": "15085894",
+   "rows": 1
+  },
+  {
    "key": "operation",
    "label": "가동률",
    "period": "",
@@ -3287,6 +3317,16 @@
    "file": "operation_FILE_000000007660484.csv",
    "orig": "(연간보정)(2026.2분기)주요국가산업단지 산업동향_단지별 가동률.csv",
    "atch": "FILE_000000007660484",
+   "pk": "15085889",
+   "rows": 1
+  },
+  {
+   "key": "operation",
+   "label": "가동률",
+   "period": "2026Q3",
+   "file": "operation_FILE_000000007783418.csv",
+   "orig": "(2026.3분기)주요국가산업단지 산업동향_단지별 가동률_수정.csv",
+   "atch": "FILE_000000007783418",
    "pk": "15085889",
    "rows": 1
   },
@@ -4163,6 +4203,16 @@
   {
    "key": "operation_detail",
    "label": "단지별 가동률 세부내역",
+   "period": "2026Q3",
+   "file": "operation_detail_FILE_000000007783358.csv",
+   "orig": "(2026.3분기)주요국가산업단지 산업동향_단지별 가동률 세부내역_수정.csv",
+   "atch": "FILE_000000007783358",
+   "pk": "15085888",
+   "rows": 1
+  },
+  {
+   "key": "operation_detail",
+   "label": "단지별 가동률 세부내역",
    "period": "2072Q1",
    "file": "operation_detail_FILE_000000002644115.csv",
    "orig": "(2021.2월)주요국가산업단지 산업동향_단지별 가동률 세부내역.csv",
@@ -4977,6 +5027,16 @@
    "file": "production_FILE_000000007660472.csv",
    "orig": "(연간보정)(2026.2분기)주요국가산업단지 산업동향_단지별 생산실적.csv",
    "atch": "FILE_000000007660472",
+   "pk": "15085891",
+   "rows": 1
+  },
+  {
+   "key": "production",
+   "label": "생산실적",
+   "period": "2026Q3",
+   "file": "production_FILE_000000007783412.csv",
+   "orig": "(2026.3분기)주요국가산업단지 산업동향_단지별 생산실적_수정.csv",
+   "atch": "FILE_000000007783412",
    "pk": "15085891",
    "rows": 1
   },

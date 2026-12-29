@@ -52,6 +52,7 @@ const hCell = (k: string): string => { if (!h) return '—';
   const m: Record<string, string | undefined> = { revenue: h.cur.revenue_cum, operating_income: h.cur.operating_income_cum, net_income: h.cur.net_income_cum,
     total_assets: h.cur.total_assets, total_liabilities: h.cur.total_liabilities, total_equity: h.cur.total_equity };
   return f(m[k]); };
+import { reportsOfCorp } from '../../lib/reportGroups';
 ---
 <Base title={`${c.name} 매출액·영업이익·직원 수·평균 급여 — 대구시 상장기업`} description={`${c.name}(${c.cls}${c.stock ? ' ' + c.stock : ''}, 대구 ${c.district}) DART 공시: 최근 3개 사업연도 매출액·영업이익·직원 수·1인 평균 급여·남녀별 급여와 근속·임원 보수 총액·연구개발비·타법인 출자·미래 산업 관련 공시.`} current="listed" crumb={c.name}>
   <div class="section-head"><h1>{c.name}</h1><span class="meta">{listed ? `${c.cls} 상장` : '비상장(사업보고서 제출)'}{c.stock && ` · 종목코드 ${c.stock}`}</span></div>
@@ -60,6 +61,7 @@ const hCell = (k: string): string => { if (!h) return '—';
     <div><dt>분야(업종)</dt><dd>{c.ksicName || c.group}<span class="meta"> · {c.ksic || '—'}</span></dd></div>
     <div><dt>산업 그룹</dt><dd>{c.group}</dd></div>
     <div><dt>DART</dt><dd><a href={`https://dart.fss.or.kr/dsab007/main.do?option=corp&textCrpNm=${encodeURIComponent(c.name)}`} rel="noopener">공시 목록</a></dd></div>
+    {reportsOfCorp(c.code).length > 0 && <div><dt>기업 리포트</dt><dd>{reportsOfCorp(c.code).map((f, i) => <>{i > 0 && ' · '}<a href={`/policy/${f.slug}/`}>{f.title}</a></>)}</dd></div>}
     {c.companyId && <div><dt>기업 사전</dt><dd><a href={`/companies/${c.companyId}/`}>공장등록 기업 페이지</a></dd></div>}
   </dl>
   {c.companyId && <p class="meta">기업 사전 연결은 회사 이름이 공장등록 이름과 같은 경우입니다. 같은 이름의 다른 사업장일 수 있습니다.</p>}

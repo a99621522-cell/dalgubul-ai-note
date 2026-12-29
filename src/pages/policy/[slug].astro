@@ -2,6 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import AttachList from '../../components/AttachList.astro';
 import { REPORT_FILES, hwpExt, type ReportFile } from '../../lib/reportFiles';
+import { reportGroupOf } from '../../lib/reportGroups';
+import { industryName } from '../../lib/industry';
 /** /policy/<slug>/ — 리포트 자료 상세(리디자인 v3 2026-10-12, 참조 디자인의 간행물 상세: 제목 띠 · 주제 칩 · 첨부 목록 · 문서 미리보기).
  *  내용은 운영자가 올린 파일 그대로, 요약 한 줄은 reportFiles.ts summary. 조회수·담당 전화는 싣지 않는다. */
 export function getStaticPaths() { return REPORT_FILES.map(f => ({ params: { slug: f.slug }, props: { f } })); }
@@ -19,6 +21,7 @@ const others = REPORT_FILES.filter(x => x.slug !== f.slug);
   <div class="section-head report-head"><h1>{f.title}</h1><span class="meta">리포트 자료 · {f.date.replaceAll('-', '. ')}.</span></div>
   <p class="lede">{f.summary}</p>
   <p class="topics" aria-label="주제">{f.topics.map(t => <span class="chip">{t}</span>)}</p>
+  {(() => { const rg = reportGroupOf(f.slug); return rg?.market && rg.group ? <p class="meta">업종: <a href={`/policy/industry/${rg.group}/`}>{industryName(rg.group)} 기업 리포트</a>{rg.ksicName && ` · ${rg.ksic.slice(0, 2)} ${rg.ksicName}`}{rg.cid && <> · <a href={`/companies/${rg.cid}/`}>기업 사전</a></>}</p> : null; })()}
   <AttachList items={items} />
   {f.pdf && (
     <details class="viewer" open={mb(f.pdfSize) <= 3 ? true : undefined} data-src={f.pdf}>

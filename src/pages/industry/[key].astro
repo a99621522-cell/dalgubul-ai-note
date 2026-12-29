@@ -7,11 +7,13 @@ import { monthly, monthLabel, fmt, statMonths, basisHead, foMonth } from '../../
 const nMonths = statMonths().length;
 import { industryGroups } from '../../lib/industry';
 import { supportHistory, recentSupport, companies } from '../../lib/csv';
+import { companyReports } from '../../lib/reportGroups';
 /** /industry/<key>/ — 산업 그룹 하나: 큰 숫자 → 월별 추이(고용·기업 수, 자료 있는 달만) → 단지·입지 분포 → 지원 이력(3년) 요약 → 기업 목록 링크. 평가·순위 없음. */
 export async function getStaticPaths() {
   return industryGroups().map(g => ({ params: { key: g.key }, props: { g } }));
 }
 const { g } = Astro.props;
+const nRep = companyReports().filter(f => f.rg.group === g.key).length;   // 이 업종 기업 리포트(2026-12-29)
 const m = monthly();
 const s = m?.by_industry[g.name] ?? null;
 const ym = m ? monthLabel(m.month) : '';
@@ -33,6 +35,7 @@ const description = s ? `${g.name} — 대구 기업 ${fmt(s.firms)}곳, 고용 
 ---
 <Base title={g.name} description={description} current="industry" crumb={g.name}>
   <div class="section-head"><h1>{g.name}</h1><span class="meta">{basisHead(m)}</span></div>
+  {nRep > 0 && <p class="meta"><a href={`/policy/industry/${g.key}/`}>이 업종 기업 리포트 {nRep.toLocaleString('ko-KR')}건</a></p>}
   {s ? (
     <>
       <StatTiles tiles={tiles} />

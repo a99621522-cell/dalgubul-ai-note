@@ -5,12 +5,12 @@
  "stat_code": "512Y019",
  "cycle": "M",
  "period": [
-  "202201",
-  "202612"
+  "202301",
+  "202712"
  ],
  "rows_total": 20000,
  "rows_kept": 1922,
- "latest": "202509",
+ "latest": "202609",
  "unit": null,
  "areas": [
   "manufacturing-ax",
@@ -19,7 +19,7 @@
   "textile",
   "root"
  ],
- "fetched": "2026-12-31",
+ "fetched": "2027-01-01",
  "source_url": "https://ecos.bok.or.kr/#/Short/512Y019",
  "source_note": "한국은행 ECOS 통계표 512Y019",
  "note": ""

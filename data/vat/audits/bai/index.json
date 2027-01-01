@@ -4504,5 +4504,47 @@
   "files": [
    "공개문 전문.pdf"
   ]
+ },
+ "3419": {
+  "srno": 3419,
+  "title": "국민건강보험공단 총인건비 운영실태 점검",
+  "openDt": "20261229",
+  "field": "재정",
+  "kind": "특정사안",
+  "url": "https://www.bai.go.kr/bai/result/branch/detail?srno=3419",
+  "status": "done",
+  "hits": 0,
+  "core": 0,
+  "files": [
+   "공개문 전문.pdf"
+  ]
+ },
+ "3413": {
+  "srno": 3413,
+  "title": "완도군 기관정기감사",
+  "openDt": "20261221",
+  "field": "지방자치단체",
+  "kind": "기관정기",
+  "url": "https://www.bai.go.kr/bai/result/branch/detail?srno=3413",
+  "status": "done",
+  "hits": 0,
+  "core": 0,
+  "files": [
+   "공개문 전문.pdf"
+  ]
+ },
+ "3411": {
+  "srno": 3411,
+  "title": "부산광역시 정기감사",
+  "openDt": "20261216",
+  "field": "지방자치단체",
+  "kind": "기관정기",
+  "url": "https://www.bai.go.kr/bai/result/branch/detail?srno=3411",
+  "status": "done",
+  "hits": 0,
+  "core": 0,
+  "files": [
+   "공개문 전문.pdf"
+  ]
  }
 }

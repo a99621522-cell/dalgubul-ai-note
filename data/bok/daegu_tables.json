@@ -1,6 +1,6 @@
 {
  "source": "한국은행 대구경북본부 「대구경북지역 주요 경제지표」(경제통계)",
- "issue": "2026-10",
+ "issue": "2026-11",
  "region": "대구",
  "tables": [
   {
@@ -20,9 +20,9 @@
     "매출어음",
     "RP"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "deposits_demand",
@@ -40,9 +40,9 @@
     "공금예금",
     "기타"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "deposits_savings",
@@ -60,9 +60,9 @@
     "주택부금",
     "기타"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "loans_fund",
@@ -79,9 +79,9 @@
     "기타",
     "재정자금"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "loans_borrower",
@@ -98,9 +98,9 @@
     "운전자금",
     "시설자금"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "loans_corp",
@@ -117,9 +117,9 @@
     "중소기업 시설자금",
     "중소기업 대출비중(%)"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "loans_industry",
@@ -142,9 +142,9 @@
     "가계 대출금",
     "대출금 총계"
    ],
-   "periods": 28,
+   "periods": 29,
    "first": "2020",
-   "last": "2026-Q2"
+   "last": "2026-Q3"
   },
   {
    "key": "nonbank_deposits",
@@ -163,9 +163,9 @@
     "새마을금고",
     "우체국예금"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "nonbank_loans",
@@ -183,9 +183,9 @@
     "새마을금고",
     "기타"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "nonbank_loans_borrower",
@@ -200,9 +200,9 @@
     "가계",
     "가계 중 주택담보대출"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   },
   {
    "key": "bills_newcorp",
@@ -219,9 +219,9 @@
     "부도 개인",
     "신설법인수"
    ],
-   "periods": 38,
+   "periods": 39,
    "first": "2020",
-   "last": "2026-08"
+   "last": "2026-09"
   }
  ]
 }

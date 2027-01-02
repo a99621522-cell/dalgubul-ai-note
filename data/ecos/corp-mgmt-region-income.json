@@ -5,15 +5,15 @@
  "stat_code": "503Y002",
  "cycle": "A",
  "period": [
-  "2022",
-  "2026"
+  "2023",
+  "2027"
  ],
- "rows_total": 22824,
- "rows_kept": 22824,
- "latest": "2024",
+ "rows_total": 23472,
+ "rows_kept": 23472,
+ "latest": "2025",
  "unit": "백만원",
  "areas": [],
- "fetched": "2026-12-10",
+ "fetched": "2027-01-02",
  "source_url": "https://ecos.bok.or.kr/#/Short/503Y002",
  "source_note": "한국은행 ECOS 통계표 503Y002",
  "note": "대구 법인 전체 매출액 — 외감 회사 매출이 차지하는 몫 계산용(2026-11-03)"

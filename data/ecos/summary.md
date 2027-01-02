@@ -1,6 +1,6 @@
 # 한국은행 ECOS 수집 결과
 
-갱신 2027-01-01 · 표 12개 · 설정 config/ecos_tables.yml
+갱신 2027-01-02 · 표 12개 · 설정 config/ecos_tables.yml
 
 | key | 표 | 코드 | 주기 | 최근 | 대구 행 | 단위 |
 |---|---|---|---|---|---:|---|
@@ -12,7 +12,7 @@
 | bsi-region | 6.1.5.1. 지역별 기업경기조사(실적(2013.1~)) | 512Y019 | M | 202609 | 1922 | None |
 | ccsi-region | 6.2.4. 소비자동향조사(지역, 월) | 511Y004 | M | 202612 | 1500 | None |
 | corp-mgmt-region-growth | 5.9.1.1. 성장성 지표 | 503Y005 | A | 2025 | 5172 | % |
-| corp-mgmt-region-income | 5.9.1.7. 손익계산서 | 503Y002 | A | 2024 | 22824 | 백만원 |
+| corp-mgmt-region-income | 5.9.1.7. 손익계산서 | 503Y002 | A | 2025 | 23472 | 백만원 |
 | corp-mgmt-region-profit | 5.9.1.2. 손익 지표 | 503Y006 | A | 2024 | 21538 | % |
 | corp-mgmt-region-stability | 5.9.1.3. 자산/자본 지표 | 503Y007 | A | 2025 | 11206 | % |
 | default-rate-region | 7.1.2. 지역별 어음부도율 | 801Y003 | M | 202611 | 59 | % |

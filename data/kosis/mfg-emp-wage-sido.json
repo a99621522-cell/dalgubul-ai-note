@@ -6,15 +6,15 @@
  "tbl_id": "DT_1FS1109",
  "prd_se": "Y",
  "period": [
-  "2020",
-  "2026"
+  "2021",
+  "2027"
  ],
- "rows_total": 57169,
- "rows_kept": 4340,
+ "rows_total": 45716,
+ "rows_kept": 3478,
  "latest": "2024",
  "unit": "개",
  "areas": [],
- "fetched": "2026-12-31",
+ "fetched": "2027-01-02",
  "source_url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1109",
  "note": ""
 }

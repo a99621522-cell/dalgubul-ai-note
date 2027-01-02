@@ -6,11 +6,11 @@
  "tbl_id": "DT_1FS1104",
  "prd_se": "Y",
  "period": [
-  "2020",
-  "2026"
+  "2021",
+  "2027"
  ],
- "rows_total": 98492,
- "rows_kept": 7501,
+ "rows_total": 78724,
+ "rows_kept": 6016,
  "latest": "2024",
  "unit": "개",
  "areas": [
@@ -21,7 +21,7 @@
   "root",
   "semiconductor"
  ],
- "fetched": "2026-12-31",
+ "fetched": "2027-01-02",
  "source_url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1FS1104",
  "note": ""
 }

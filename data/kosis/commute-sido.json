@@ -6,15 +6,15 @@
  "tbl_id": "DT_1PC2011",
  "prd_se": "F",
  "period": [
-  "2014",
-  "2026"
+  "2015",
+  "2027"
  ],
  "rows_total": 41976,
  "rows_kept": 8226,
  "latest": "2020",
  "unit": "명",
  "areas": [],
- "fetched": "2026-12-31",
+ "fetched": "2027-01-02",
  "source_url": "https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1PC2011",
  "note": ""
 }
